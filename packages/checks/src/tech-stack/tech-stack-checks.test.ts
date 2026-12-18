@@ -54,6 +54,13 @@ describe("tech-stack/cms", () => {
       "Wix: cabeçalho x-wix-request-id",
     ],
     [
+      "Wix by generator",
+      '<meta name="generator" content="Wix.com Website Builder">',
+      {},
+      "Plataforma: Wix",
+      'Wix: <meta name="generator" content="Wix.com Website Builder">',
+    ],
+    [
       "Shopify",
       '<script src="https://cdn.shopify.com/s/files/x.js"></script>',
       {},
@@ -112,6 +119,21 @@ describe("tech-stack/cms", () => {
     const finding = await run(cmsCheck, withPage('<p>Olá</p><a href="/wordpress-dicas">blog</a>'));
     expect(finding.title).toBe("Plataforma do site não identificada");
     expect(finding.evidence).toContain("Nenhuma assinatura");
+  });
+
+  it("does not take a name that only contains a platform's domain for that platform", async () => {
+    for (const generator of ["NotWix.company", "Builder for Wix.com.br clones"]) {
+      const finding = await run(
+        cmsCheck,
+        withPage(`<meta name="generator" content="${generator}">`),
+      );
+      expect(finding.title).toBe("Plataforma do site não identificada");
+    }
+    const impostor = await run(
+      hostingCheck,
+      withPage("<p>x</p>", { server: "GitHub.com.example.net" }),
+    );
+    expect(impostor.title).toBe("Servidor e CDN não identificados");
   });
 
   it("cleans a hostile generator before it reaches the title", async () => {

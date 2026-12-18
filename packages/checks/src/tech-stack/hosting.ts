@@ -40,7 +40,7 @@ export const HOSTING_FINGERPRINTS: readonly Fingerprint[] = [
     detect: anyOf(headerPresent("x-amz-cf-id"), headerMatching("via", /CloudFront/i)),
   },
   { name: "Fastly", detect: headerPresent("x-fastly-request-id") },
-  { name: "GitHub Pages", detect: headerMatching("server", /^GitHub\.com/i) },
+  { name: "GitHub Pages", detect: headerMatching("server", /^GitHub\.com$/i) },
   { name: "nginx", detect: headerMatching("server", /^nginx(?:\/([\d.]+))?/i) },
   { name: "Apache", detect: headerMatching("server", /^Apache(?:\/([\d.]+))?/i) },
   { name: "LiteSpeed", detect: headerMatching("server", /LiteSpeed/i) },

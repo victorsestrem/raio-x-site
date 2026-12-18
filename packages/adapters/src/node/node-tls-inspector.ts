@@ -74,6 +74,8 @@ export class NodeTlsInspector implements TlsInspector {
         // URL keeps the brackets of an IPv6 literal; the socket wants the bare address.
         const bare = host.replace(/^\[|\]$/g, "");
         const sni = isIP(bare) === 0 ? { servername: bare } : {};
+        // On purpose: the inspector must read expired or untrusted certificates to report them.
+        // It sends no data over this socket, and trust is measured from socket.authorized.
         socket = this.connect({ host: bare, port: 443, ...sni, rejectUnauthorized: false });
       } catch (thrown: unknown) {
         resolve(err({ kind: "network", message: messageOf(thrown) }));

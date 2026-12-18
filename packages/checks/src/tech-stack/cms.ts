@@ -38,7 +38,7 @@ export const CMS_FINGERPRINTS: readonly Fingerprint[] = [
   {
     name: "Wix",
     detect: anyOf(
-      generatorMatching(/Wix\.com/i),
+      generatorMatching(/^Wix\.com(?:\s|$)/i),
       headerPresent("x-wix-request-id"),
       urlContaining("static.wixstatic.com"),
     ),
