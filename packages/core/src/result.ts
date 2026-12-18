@@ -15,4 +15,6 @@ export type DomainError =
   | { readonly kind: "check-failed"; readonly checkId: string; readonly message: string }
   | { readonly kind: "network"; readonly message: string }
   | { readonly kind: "timeout"; readonly afterMs: number }
-  | { readonly kind: "unavailable"; readonly message: string };
+  | { readonly kind: "unavailable"; readonly message: string }
+  /** Refused on purpose: private address (SSRF), forbidden path or a host that is not public. */
+  | { readonly kind: "blocked"; readonly reason: string };

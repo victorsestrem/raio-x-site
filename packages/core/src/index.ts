@@ -1,7 +1,8 @@
 export { AREAS, type Area } from "./area.js";
-export { notCheckedFinding, runCheck, runChecks, type Check } from "./check.js";
+export { describeError, notCheckedFinding, runCheck, runChecks, type Check } from "./check.js";
 export type { Finding, FindingStatus } from "./finding.js";
 export type {
+  AddressGuard,
   BrowserPage,
   Clock,
   DnsResolver,
@@ -9,6 +10,7 @@ export type {
   HttpRequest,
   HttpResponse,
   Logger,
+  MxRecord,
   Ports,
   Viewport,
 } from "./ports.js";

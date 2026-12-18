@@ -41,6 +41,7 @@ export const makePorts = (): Ports & { logger: RecordingLogger } => {
     http: { request: () => Promise.resolve(err(offline)) },
     dns: {
       resolveTxt: () => Promise.resolve(err(offline)),
+      resolveMx: () => Promise.resolve(err(offline)),
       resolveAddresses: () => Promise.resolve(err(offline)),
     },
     clock: { now: () => new Date("2026-12-18T12:00:00.000Z") },
