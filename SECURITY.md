@@ -27,6 +27,12 @@ against sites you own or a local fixture. We aim to acknowledge reports within 7
 - Abuse of the public service beyond its limits (rate limiting, Turnstile bypass) once it exists.
 - Secrets or credentials committed to the repository, or weaknesses in the CI workflows.
 
+## Third parties
+
+The domain being analyzed is sent to the public DNS-over-HTTPS resolvers of Cloudflare
+(`cloudflare-dns.com`) and, if that fails, Google (`dns.google`) to read its TXT and MX records.
+Nothing else about the analysis leaves the machine running it.
+
 ## Out of scope
 
 - Findings the tool reports about **other people's websites**: contact the owner of that site.

@@ -39,6 +39,8 @@ o motor é limitado de propósito:
 - **Educado:** no máximo 1 pedido por segundo ao site, até 15 páginas por análise, respeita o
   `robots.txt` além da página inicial e se identifica no User-Agent com link para este repositório.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
+- **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
+  (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`).
 
 Essas regras moram no adaptador HTTP (`packages/adapters`) e na coleta, e têm teste: lista de caminhos
 proibidos que o motor nunca pede, endereço interno e de metadados de nuvem recusado a cada

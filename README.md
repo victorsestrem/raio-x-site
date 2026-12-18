@@ -41,6 +41,8 @@ verification, so the engine is deliberately limited:
   repository.
 - **Reports, never exploits:** every finding says what is wrong and how to fix it — never how to
   attack it.
+- **Third parties:** the analyzed domain is looked up in the public DNS-over-HTTPS resolvers of
+  Cloudflare (`cloudflare-dns.com`) and, as a fallback, Google (`dns.google`).
 
 These rules live in the HTTP adapter (`packages/adapters`) and the collector, and are covered by tests:
 a list of forbidden paths the engine never requests, private and cloud-metadata addresses refused on
