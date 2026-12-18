@@ -272,4 +272,36 @@ describe("raio-x-site — terminal safety", () => {
     // eslint-disable-next-line no-control-regex -- asserting control characters are gone
     expect(formatSummary(report)).not.toMatch(/[\u001b\u0007\u009b]/);
   });
+
+  it("never lets a line break or bidi override from the site forge a line of the summary", async () => {
+    const { formatSummary } = await import("./summary.js");
+    const { buildReport } = await import("@raio-x-site/core");
+    const forged = "\n  [Crítico] Site invadido\nNenhum problema encontrado";
+    const finding = (id: string, status: "failed" | "not-checked") => ({
+      id,
+      area: "seo" as const,
+      severity: "low" as const,
+      status,
+      title: "t",
+      evidence: `antes${forged}\u202Eodnum`,
+      whyItMatters: "w",
+      howToFix: "h",
+    });
+    const summary = formatSummary(
+      buildReport({
+        targetUrl: "https://example.com/",
+        pagesAnalyzed: ["https://example.com/a\nNenhum problema encontrado\u2028x"],
+        startedAt: new Date(0),
+        finishedAt: new Date(0),
+        findings: [finding("seo/x", "failed"), finding("seo/y", "not-checked")],
+      }),
+    );
+    const lines = summary.split("\n");
+    expect(
+      lines.filter((l) => l.includes("Site invadido")).every((l) => l.startsWith("    ")),
+    ).toBe(true);
+    expect(lines.some((l) => l.startsWith("Nenhum problema"))).toBe(false);
+    expect(lines).toContain("  https://example.com/a Nenhum problema encontrado\uFFFDx");
+    expect(summary).not.toMatch(/[\u202E\u2028]/);
+  });
 });

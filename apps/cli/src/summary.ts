@@ -33,6 +33,9 @@ const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
  */
 const safe = stripControlCharacters;
 
+/** For values that must stay on one line (URLs): a line break from the site cannot start a new one. */
+const safeLine = (text: string): string => safe(text).replaceAll("\n", " ");
+
 const plural = (n: number, one: string, many: string): string =>
   `${String(n)} ${n === 1 ? one : many}`;
 
@@ -60,7 +63,7 @@ export const formatSummary = (report: Report): string => {
   const scored = report.areas.filter((a) => a.score !== null);
 
   const lines = [
-    `Raio-X do Site — ${safe(report.targetUrl)}`,
+    `Raio-X do Site — ${safeLine(report.targetUrl)}`,
     `${plural(report.pagesAnalyzed.length, "página lida", "páginas lidas")} em ${seconds(report.durationMs)}`,
     "",
     `Nota geral: ${report.overallScore === null ? "sem nota" : `${String(report.overallScore)}/100`}`,
@@ -79,13 +82,13 @@ export const formatSummary = (report: Report): string => {
   if (notChecked.length > 0) {
     lines.push(
       "Não conferido (não entra na nota):",
-      ...notChecked.map((f) => `  - ${f.title}: ${safe(f.evidence)}`),
+      ...notChecked.map((f) => `  - ${f.title}\n${indent(safe(f.evidence), "    ")}`),
       "",
     );
   }
   lines.push(
     "Páginas lidas:",
-    ...report.pagesAnalyzed.map((url) => `  ${safe(url)}`),
+    ...report.pagesAnalyzed.map((url) => `  ${safeLine(url)}`),
     "",
     "Relatório completo: acrescente --json",
   );
