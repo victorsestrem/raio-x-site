@@ -22,10 +22,11 @@ const MARKDOWN_PUNCTUATION = /[\\`*_[\]{}|~!#]/g;
  * of the report. Applied to every field, including our own texts, so nothing is forgotten.
  */
 export const escapeMarkdown = (text: string): string => {
-  const clean = stripControlCharacters(text).replace(/\s*\n\s*/g, " ");
-  const capped =
-    clean.length > MAX_FIELD_LENGTH ? `${clean.slice(0, MAX_FIELD_LENGTH - 1)}…` : clean;
-  return capped
+  // Cut before folding, so the whitespace regex never sees more than MAX_FIELD_LENGTH characters.
+  const clean = stripControlCharacters(text);
+  const cut = clean.length > MAX_FIELD_LENGTH ? `${clean.slice(0, MAX_FIELD_LENGTH - 1)}…` : clean;
+  return cut
+    .replace(/\s*\n\s*/g, " ")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
