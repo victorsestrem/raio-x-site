@@ -1,9 +1,17 @@
-import type { HeadingSnapshot, PageDocument } from "@raio-x-site/core";
+import type {
+  FormSnapshot,
+  HeadingSnapshot,
+  PageDocument,
+  ResourceKind,
+  ResourceRef,
+} from "@raio-x-site/core";
 import { Parser } from "htmlparser2";
 
 import { collapseWhitespace } from "./text.js";
 
 const MAX_LINKS = 1000;
+const MAX_RESOURCES = 500;
+const MAX_FORMS = 50;
 const HEADING = /^h([1-6])$/;
 
 type Attributes = Readonly<Record<string, string>>;
@@ -30,6 +38,14 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
   const openGraph: Record<string, string> = {};
   const twitter: Record<string, string> = {};
   const jsonLd: string[] = [];
+  let generator: string | null = null;
+  const rawForms: { action: string; method: string }[] = [];
+  const rawResources: { kind: ResourceKind; href: string }[] = [];
+  const addResource = (kind: ResourceKind, href: string | undefined): void => {
+    if (href !== undefined && rawResources.length < MAX_RESOURCES) {
+      rawResources.push({ kind, href: href.trim() });
+    }
+  };
 
   let svgDepth = 0;
   let titleText: string | null = null;
@@ -44,6 +60,7 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
     else if (name === "robots") metaRobots ??= content.toLowerCase().trim();
     else if (name.startsWith("og:")) openGraph[name] ??= content.trim();
     else if (name.startsWith("twitter:")) twitter[name] ??= content.trim();
+    else if (name === "generator") generator ??= collapseWhitespace(content);
   };
 
   const parser = new Parser(
@@ -79,14 +96,30 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
             if (href === undefined) break;
             if (rel.includes("canonical")) canonical ??= href.trim();
             if (rel.some((token) => token.includes("icon"))) icons.push(href.trim());
+            if (rel.includes("stylesheet")) addResource("stylesheet", href);
             break;
           }
+          case "img":
+            addResource("image", attributes["src"]);
+            break;
+          case "iframe":
+            addResource("iframe", attributes["src"]);
+            break;
+          case "form":
+            if (rawForms.length < MAX_FORMS) {
+              rawForms.push({
+                action: (attributes["action"] ?? "").trim(),
+                method: (attributes["method"] ?? "get").trim().toLowerCase() || "get",
+              });
+            }
+            break;
           case "a": {
             const href = attributes["href"];
             if (href !== undefined && rawLinks.length < MAX_LINKS) rawLinks.push(href.trim());
             break;
           }
           case "script":
+            addResource("script", attributes["src"]);
             if ((attributes["type"] ?? "").toLowerCase().trim() === "application/ld+json")
               script = "";
             break;
@@ -120,6 +153,7 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
   parser.write(html);
   parser.end();
 
+  const base = baseUrl(baseHref, pageUrl);
   return {
     lang,
     title,
@@ -128,37 +162,63 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
     metaRobots,
     canonical,
     headings,
-    links: resolveLinks(rawLinks, baseHref, pageUrl),
+    links: resolveLinks(rawLinks, base),
     icons,
     openGraph,
     twitter,
     jsonLd,
+    generator,
+    forms: rawForms.map((form): FormSnapshot => ({
+      action: form.action === "" ? pageUrl : (resolveHttp(form.action, base) ?? form.action),
+      method: form.method,
+    })),
+    resources: resolveResources(rawResources, base),
   };
 };
 
-const resolveLinks = (
-  raw: readonly string[],
-  baseHref: string | null,
-  pageUrl: string,
-): string[] => {
-  let base = pageUrl;
-  if (baseHref !== null) {
-    try {
-      base = new URL(baseHref, pageUrl).href;
-    } catch {
-      // An invalid <base> is ignored by browsers too.
-    }
+/** The page URL, or the `<base href>` resolved against it. An invalid `<base>` is ignored, as browsers do. */
+const baseUrl = (baseHref: string | null, pageUrl: string): string => {
+  if (baseHref === null) return pageUrl;
+  try {
+    return new URL(baseHref, pageUrl).href;
+  } catch {
+    return pageUrl;
   }
+};
+
+/** Absolute http(s) URL without fragment, or `null` (not a URL, `javascript:`, `data:`…). */
+const resolveHttp = (href: string, base: string): string | null => {
+  try {
+    const url = new URL(href, base);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    url.hash = "";
+    return url.href;
+  } catch {
+    // Not a URL (e.g. "http://[bad"): browsers ignore it as well.
+    return null;
+  }
+};
+
+const resolveLinks = (raw: readonly string[], base: string): string[] => {
   const seen = new Set<string>();
   for (const href of raw) {
-    try {
-      const url = new URL(href, base);
-      if (url.protocol !== "http:" && url.protocol !== "https:") continue;
-      url.hash = "";
-      seen.add(url.href);
-    } catch {
-      // Not a URL (e.g. "http://[bad"): browsers ignore it as well.
-    }
+    const url = resolveHttp(href, base);
+    if (url !== null) seen.add(url);
   }
   return [...seen];
+};
+
+const resolveResources = (
+  raw: readonly { kind: ResourceKind; href: string }[],
+  base: string,
+): ResourceRef[] => {
+  const seen = new Set<string>();
+  const resources: ResourceRef[] = [];
+  for (const { kind, href } of raw) {
+    const url = resolveHttp(href, base);
+    if (url === null || seen.has(url)) continue;
+    seen.add(url);
+    resources.push({ kind, url });
+  }
+  return resources;
 };

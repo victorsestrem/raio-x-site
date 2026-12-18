@@ -1,4 +1,4 @@
-import { err, type Ports, type SiteSnapshot } from "@raio-x-site/core";
+import { err, ok, type Ports, type SiteSnapshot, type TlsInspector } from "@raio-x-site/core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,7 +6,9 @@ import {
   collectSnapshot,
   finishCollection,
   isCollectionDone,
+  MAX_RDAP_ATTEMPTS,
   startCollection,
+  type CollectOptions,
   type CollectState,
 } from "./collect.js";
 import {
@@ -15,6 +17,8 @@ import {
   fixedClock,
   html,
   HTML,
+  JSON_HEADERS,
+  rdapBody,
   target,
   type Hit,
   type SitePage,
@@ -65,28 +69,36 @@ const exampleSite = (): Record<string, SitePage> => ({
   "https://example.com/blog": { headers: HTML, body: html("<h1>Blog</h1>") },
   "https://example.com/servicos": { headers: HTML, body: html("<h1>Serviços</h1>") },
   "https://example.com/privado/segredo": { headers: HTML, body: html("never read") },
+  "https://rdap.org/domain/example.com": {
+    headers: JSON_HEADERS,
+    body: rdapBody("2027-03-01T12:00:00Z"),
+  },
 });
 
 const portsFor = (
   site: ReturnType<typeof fakeSite>,
   dns = fakeDns(),
-): Pick<Ports, "http" | "dns" | "clock"> => ({
+  tls?: TlsInspector,
+): Pick<Ports, "http" | "dns" | "clock" | "tls"> => ({
   http: site.http,
   dns,
   clock: fixedClock,
+  ...(tls === undefined ? {} : { tls }),
 });
 
+/** Collection only (no link check) unless the options say otherwise. */
 const collect = async (
   pages: Record<string, SitePage>,
   start = "http://example.com/",
   maxPages?: number,
+  options: CollectOptions & { tls?: TlsInspector } = { links: false },
 ) => {
   const site = fakeSite(pages);
-  const result = await collectSnapshot(
-    target(start),
-    portsFor(site),
-    maxPages === undefined ? {} : { maxPages },
-  );
+  const { tls, ...collectOptions } = options;
+  const result = await collectSnapshot(target(start), portsFor(site, fakeDns(), tls), {
+    ...collectOptions,
+    ...(maxPages === undefined ? {} : { maxPages }),
+  });
   if (!result.ok) throw new Error(JSON.stringify(result.error));
   return { snapshot: result.value, hits: site.hits };
 };
@@ -139,7 +151,18 @@ describe("collectSnapshot — end to end against an in-memory site", () => {
       hostname: "example.com",
       txt: ["v=spf1 -all"],
       mx: [{ exchange: "mail.example.com", priority: 10 }],
+      dmarc: ["v=DMARC1; p=reject"],
     });
+    expect(snapshot.rdap).toEqual({
+      domain: "example.com",
+      expiresAt: "2027-03-01T12:00:00.000Z",
+      error: null,
+    });
+    expect(snapshot.tls).toEqual({
+      kind: "unavailable",
+      reason: "no TLS inspector in this runtime",
+    });
+    expect(snapshot.links).toBeNull();
   });
 
   it("never reads a page robots.txt disallows, and says so", async () => {
@@ -209,6 +232,7 @@ describe("collectSnapshot — end to end against an in-memory site", () => {
       "HEAD https://example.com/",
       "HEAD https://www.example.com/",
       "HEAD https://example.com/",
+      "GET https://rdap.org/domain/example.com",
       "GET https://example.com/sobre",
       "GET https://example.com/contato",
       "GET https://example.com/blog",
@@ -238,7 +262,9 @@ describe("collectBatch — resumable batches", () => {
 
     const site = fakeSite(exampleSite());
     const ports = portsFor(site);
-    let state: CollectState = startCollection(target("http://example.com/"), ports);
+    let state: CollectState = startCollection(target("http://example.com/"), ports, {
+      links: false,
+    });
     let calls = 0;
     while (!isCollectionDone(state)) {
       const restored = JSON.parse(JSON.stringify(state)) as CollectState;
@@ -408,7 +434,7 @@ describe("collectSnapshot — failures and edge cases", () => {
     const snapshot = (result as { value: SiteSnapshot }).value;
     expect(snapshot.hostTwinProbe).toMatchObject({ finalUrl: null, status: null });
     expect(snapshot.hostTwinProbe?.error).toContain("not on the fake site");
-    expect(snapshot.dns).toEqual({ hostname: "example.com", txt: null, mx: null });
+    expect(snapshot.dns).toEqual({ hostname: "example.com", txt: null, mx: null, dmarc: null });
   });
 
   it("probes the bare domain when the site lives on www", async () => {
@@ -432,5 +458,161 @@ describe("collectSnapshot — failures and edge cases", () => {
     delete pages["https://example.com/servicos"];
     const { snapshot } = await collect(pages);
     expect(snapshot.failures.map((f) => f.url)).toContain("https://example.com/servicos");
+  });
+});
+
+const certificate = {
+  issuer: "Let's Encrypt",
+  validFrom: new Date("2026-10-01T00:00:00Z"),
+  validTo: new Date("2026-12-30T00:00:00Z"),
+  protocol: "TLSv1.3",
+  trusted: true,
+  trustError: null,
+};
+
+describe("collectSnapshot — TLS certificate through the optional port", () => {
+  it("records the certificate of the site's host", async () => {
+    const asked: string[] = [];
+    const tls: TlsInspector = {
+      inspect: (hostname) => {
+        asked.push(hostname);
+        return Promise.resolve(ok(certificate));
+      },
+    };
+    const { snapshot } = await collect(exampleSite(), undefined, undefined, { links: false, tls });
+    expect(asked).toEqual(["example.com"]);
+    expect(snapshot.tls).toEqual({
+      kind: "inspected",
+      certificate: {
+        hostname: "example.com",
+        issuer: "Let's Encrypt",
+        validFrom: "2026-10-01T00:00:00.000Z",
+        validTo: "2026-12-30T00:00:00.000Z",
+        protocol: "TLSv1.3",
+        trusted: true,
+        trustError: null,
+      },
+    });
+  });
+
+  it("records why the certificate could not be read", async () => {
+    const failing: TlsInspector = {
+      inspect: () => Promise.resolve(err({ kind: "network", message: "ECONNRESET" })),
+    };
+    const broken: TlsInspector = {
+      inspect: () => Promise.resolve(ok({ ...certificate, validTo: new Date("nonsense") })),
+    };
+    const failed = await collect(exampleSite(), undefined, undefined, {
+      links: false,
+      tls: failing,
+    });
+    expect(failed.snapshot.tls).toEqual({ kind: "failed", reason: "Network error: ECONNRESET" });
+    const unreadable = await collect(exampleSite(), undefined, undefined, {
+      links: false,
+      tls: broken,
+    });
+    expect(unreadable.snapshot.tls).toEqual({
+      kind: "failed",
+      reason: "the certificate has unreadable dates",
+    });
+  });
+
+  it("does not look for a certificate when the site does not end on https", async () => {
+    const pages: Record<string, SitePage> = {
+      "http://example.com/": { headers: HTML, body: html("<h1>Sem cadeado</h1>") },
+    };
+    const { snapshot } = await collect(pages);
+    expect(snapshot.tls).toBeNull();
+  });
+});
+
+describe("collectSnapshot — RDAP", () => {
+  const shop = (): Record<string, SitePage> => ({
+    "https://loja.example.com.br/": { headers: HTML, body: html("<h1>Loja</h1>") },
+  });
+
+  it("walks up from a subdomain to the registered domain", async () => {
+    const pages = {
+      ...shop(),
+      "https://rdap.org/domain/loja.example.com.br": { status: 404 },
+      "https://rdap.org/domain/example.com.br": {
+        headers: JSON_HEADERS,
+        body: rdapBody("2027-01-10T00:00:00Z"),
+      },
+    };
+    const { snapshot, hits } = await collect(pages, "https://loja.example.com.br/");
+    expect(snapshot.rdap).toEqual({
+      domain: "example.com.br",
+      expiresAt: "2027-01-10T00:00:00.000Z",
+      error: null,
+    });
+    expect(hits.filter((h) => h.url.startsWith("https://rdap.org/"))).toHaveLength(2);
+  });
+
+  it(`gives up after ${String(MAX_RDAP_ATTEMPTS)} lookups or at two labels`, async () => {
+    const deep: Record<string, SitePage> = {
+      "https://a.b.c.example.com/": { headers: HTML, body: html("<h1>x</h1>") },
+      "https://rdap.org/domain/a.b.c.example.com": { status: 404 },
+      "https://rdap.org/domain/b.c.example.com": { status: 404 },
+      "https://rdap.org/domain/c.example.com": { status: 404 },
+    };
+    const { snapshot, hits } = await collect(deep, "https://a.b.c.example.com/");
+    expect(snapshot.rdap).toEqual({
+      domain: "c.example.com",
+      expiresAt: null,
+      error: "RDAP has no record of c.example.com",
+    });
+    expect(hits.filter((h) => h.url.startsWith("https://rdap.org/"))).toHaveLength(3);
+
+    const two: Record<string, SitePage> = {
+      "https://example.com/": { headers: HTML, body: html("<h1>x</h1>") },
+      "https://rdap.org/domain/example.com": { status: 404 },
+    };
+    expect((await collect(two, "https://example.com/")).snapshot.rdap?.error).toBe(
+      "RDAP has no record of example.com",
+    );
+  });
+
+  it.each([
+    [{ status: 503 }, "RDAP answered HTTP 503"],
+    [{ headers: JSON_HEADERS, body: "<html>" }, "RDAP answered something that is not JSON"],
+  ])("records an RDAP answer it cannot use", async (route: SitePage, error) => {
+    const pages = { ...shop(), "https://rdap.org/domain/loja.example.com.br": route };
+    const { snapshot } = await collect(pages, "https://loja.example.com.br/");
+    expect(snapshot.rdap?.expiresAt).toBeNull();
+    expect(snapshot.rdap?.error).toContain(error);
+  });
+
+  it("records an RDAP server that cannot be reached, and skips RDAP for IP addresses", async () => {
+    const { snapshot } = await collect(shop(), "https://loja.example.com.br/");
+    expect(snapshot.rdap?.error).toContain("not on the fake site");
+    const ip = { "https://93.184.215.14/": { headers: HTML, body: html("<h1>x</h1>") } };
+    const { hits, snapshot: byIp } = await collect(ip, "https://93.184.215.14/");
+    expect(byIp.rdap).toBeNull();
+    expect(hits.some((h) => h.url.includes("rdap"))).toBe(false);
+  });
+});
+
+describe("collectSnapshot — with the link check", () => {
+  it("checks the links of the pages read after the collection", async () => {
+    const pages: Record<string, SitePage> = {
+      ...exampleSite(),
+      "https://outro.com.br/": { status: 200 },
+    };
+    const { snapshot, hits } = await collect(pages, undefined, undefined, {});
+    expect(snapshot.links?.results.find((r) => r.url === "https://outro.com.br/")).toMatchObject({
+      kind: "external",
+      method: "HEAD",
+      status: 200,
+    });
+    expect(snapshot.links?.skippedByRobots).toEqual(["https://example.com/privado/segredo"]);
+    expect(hits.some((h) => h.url.includes("/privado/"))).toBe(false);
+  });
+
+  it("accepts link ceilings", async () => {
+    const { snapshot } = await collect(exampleSite(), undefined, undefined, {
+      links: { maxExternal: 0 },
+    });
+    expect(snapshot.links?.skippedOverLimit.external).toBe(1);
   });
 });

@@ -37,6 +37,29 @@ export interface PageDocument {
   readonly twitter: Readonly<Record<string, string>>;
   /** Raw text of every `<script type="application/ld+json">`. */
   readonly jsonLd: readonly string[];
+  /** `content` of the first `<meta name="generator">` (WordPress, Wix, Ghost…), trimmed. */
+  readonly generator: string | null;
+  /** Every `<form>`, in page order (capped). */
+  readonly forms: readonly FormSnapshot[];
+  /**
+   * What the page loads: `<img src>`, `<script src>`, `<link rel="stylesheet">` and `<iframe src>`,
+   * absolute http(s) URLs without fragment, deduplicated, in page order (capped).
+   */
+  readonly resources: readonly ResourceRef[];
+}
+
+export interface FormSnapshot {
+  /** Absolute URL the form submits to; the page URL when `action` is missing or empty. */
+  readonly action: string;
+  /** `get` or `post` (lower-cased; anything else is kept as written). */
+  readonly method: string;
+}
+
+export type ResourceKind = "image" | "script" | "stylesheet" | "iframe";
+
+export interface ResourceRef {
+  readonly kind: ResourceKind;
+  readonly url: string;
 }
 
 export interface PageSnapshot {
@@ -87,6 +110,76 @@ export interface DnsSnapshot {
   /** `null` when the lookup failed (not when the name has no records: that is `[]`). */
   readonly txt: readonly string[] | null;
   readonly mx: readonly MxRecord[] | null;
+  /** TXT records of `_dmarc.<hostname>`; `null` when the lookup failed. */
+  readonly dmarc: readonly string[] | null;
+}
+
+/** The TLS certificate the site presented, as an optional `TlsInspector` port saw it. */
+export interface TlsCertificateInfo {
+  readonly hostname: string;
+  /** Issuer organization or common name, e.g. "Let's Encrypt". */
+  readonly issuer: string;
+  /** ISO 8601. */
+  readonly validFrom: string;
+  /** ISO 8601. */
+  readonly validTo: string;
+  /** Negotiated protocol, e.g. `TLSv1.3`. */
+  readonly protocol: string | null;
+  /** True when the chain is trusted and the certificate matches the host name. */
+  readonly trusted: boolean;
+  /** Why the certificate is not trusted (`CERT_HAS_EXPIRED`…), `null` when trusted. */
+  readonly trustError: string | null;
+}
+
+/**
+ * - `inspected`: the certificate was read.
+ * - `unavailable`: this runtime has no `TlsInspector` (the Worker), so it was never tried.
+ * - `failed`: the inspector tried and could not read it.
+ */
+export type TlsSnapshot =
+  | { readonly kind: "inspected"; readonly certificate: TlsCertificateInfo }
+  | { readonly kind: "unavailable"; readonly reason: string }
+  | { readonly kind: "failed"; readonly reason: string };
+
+/** Registration data of the domain, read from RDAP (the successor of WHOIS). */
+export interface RdapSnapshot {
+  /** The domain that was looked up (registrable domain, e.g. `example.com.br`). */
+  readonly domain: string;
+  /** ISO 8601 expiration date, `null` when the registry does not publish one or the lookup failed. */
+  readonly expiresAt: string | null;
+  /** Why the lookup failed, `null` on success. */
+  readonly error: string | null;
+}
+
+/**
+ * - `internal`: an `<a href>` on the site's own host.
+ * - `external`: an `<a href>` to another host.
+ * - `resource`: something a page loads (image, script, stylesheet, iframe), on any host.
+ */
+export type LinkKind = "internal" | "external" | "resource";
+
+/** One link or resource checked with HEAD (GET only when HEAD is refused). */
+export interface LinkResult {
+  readonly url: string;
+  readonly kind: LinkKind;
+  /** The first page that shows it. */
+  readonly foundOn: string;
+  readonly method: "HEAD" | "GET";
+  /** `null` when no response arrived; `errorKind` says why. */
+  readonly status: number | null;
+  readonly finalUrl: string | null;
+  /** Redirect hops before the final answer. */
+  readonly redirects: number;
+  readonly errorKind: "network" | "timeout" | "blocked" | "invalid-url" | "unavailable" | null;
+  readonly error: string | null;
+}
+
+export interface LinkCheckSnapshot {
+  readonly results: readonly LinkResult[];
+  /** Links found but not requested because a ceiling was reached, per kind. */
+  readonly skippedOverLimit: Readonly<Record<LinkKind, number>>;
+  /** Internal links not requested because robots.txt disallows them. */
+  readonly skippedByRobots: readonly string[];
 }
 
 /** A URL the collector wanted to read and could not, with the reason. */
@@ -111,6 +204,11 @@ export interface SiteSnapshot {
   /** The www / bare-domain twin of the start page: both should end on the same host. */
   readonly hostTwinProbe: RedirectProbe | null;
   readonly dns: DnsSnapshot | null;
+  /** `null` when the collection did not get that far (the start page is not https, for example). */
+  readonly tls: TlsSnapshot | null;
+  readonly rdap: RdapSnapshot | null;
+  /** `null` when links were not checked in this run. */
+  readonly links: LinkCheckSnapshot | null;
   /** Internal pages skipped because robots.txt disallows them. */
   readonly disallowedByRobots: readonly string[];
   readonly failures: readonly CollectionFailure[];
