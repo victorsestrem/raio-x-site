@@ -1,5 +1,12 @@
 import { notChecked, snapshotCheck, verdict, type Rule } from "../define.js";
-import { coverage, describeBroken, isBroken, LINKS_NOT_CHECKED, resultsOf } from "./shared.js";
+import {
+  brokenEvidence,
+  coverage,
+  describeBroken,
+  isBroken,
+  LINKS_NOT_CHECKED,
+  resultsOf,
+} from "./shared.js";
 
 export const externalBroken: Rule = {
   id: "links/external-broken",
@@ -22,7 +29,7 @@ export const externalBrokenCheck = snapshotCheck(
       verdict(
         externalBroken,
         broken,
-        (list) => list,
+        brokenEvidence(snapshot, "external"),
         coverage(snapshot, "external", "links externos"),
       ),
     ];

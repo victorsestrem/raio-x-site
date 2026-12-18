@@ -1,5 +1,12 @@
 import { notChecked, snapshotCheck, verdict, type Rule } from "../define.js";
-import { coverage, describeBroken, isBroken, LINKS_NOT_CHECKED, resultsOf } from "./shared.js";
+import {
+  brokenEvidence,
+  coverage,
+  describeBroken,
+  isBroken,
+  LINKS_NOT_CHECKED,
+  resultsOf,
+} from "./shared.js";
 
 export const internalBroken: Rule = {
   id: "links/internal-broken",
@@ -22,7 +29,7 @@ export const internalBrokenCheck = snapshotCheck(
       verdict(
         internalBroken,
         broken,
-        (list) => list,
+        brokenEvidence(snapshot, "internal"),
         coverage(snapshot, "internal", "links internos"),
       ),
     ];

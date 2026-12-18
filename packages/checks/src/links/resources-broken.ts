@@ -1,5 +1,12 @@
 import { notChecked, snapshotCheck, verdict, type Rule } from "../define.js";
-import { coverage, describeBroken, isBroken, LINKS_NOT_CHECKED, resultsOf } from "./shared.js";
+import {
+  brokenEvidence,
+  coverage,
+  describeBroken,
+  isBroken,
+  LINKS_NOT_CHECKED,
+  resultsOf,
+} from "./shared.js";
 
 export const resourcesBroken: Rule = {
   id: "links/resources-broken",
@@ -19,7 +26,12 @@ export const resourcesBrokenCheck = snapshotCheck(
     if (snapshot.links === null) return [notChecked(resourcesBroken, LINKS_NOT_CHECKED)];
     const broken = resultsOf(snapshot, "resource").filter(isBroken).map(describeBroken);
     return [
-      verdict(resourcesBroken, broken, (list) => list, coverage(snapshot, "resource", "arquivos")),
+      verdict(
+        resourcesBroken,
+        broken,
+        brokenEvidence(snapshot, "resource"),
+        coverage(snapshot, "resource", "arquivos"),
+      ),
     ];
   },
 );

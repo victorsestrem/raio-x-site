@@ -125,6 +125,34 @@ describe("links — a site with broken links", () => {
   });
 });
 
+describe("links — sites that turn robots away", () => {
+  const shielded = withLinks([
+    link("https://www.linkedin.com/company/padaria", "external", 999),
+    link("https://www.instagram.com/padaria", "external", 429),
+    link("https://protegido.com.br/", "external", 403),
+    link("https://sumiu.com.br/", "external", 404),
+    link("https://cdn.terceiro.net/app.js", "resource", 403),
+    link("https://example.com/area-do-cliente", "internal", 401),
+  ]);
+
+  it("never calls 401, 403, 429 or 999 broken, and says they were not checked", async () => {
+    const external = await run(externalBrokenCheck, shielded);
+    expect(external[0]).toMatchObject({ status: "failed" });
+    expect(external[0]?.evidence).toBe(
+      "https://sumiu.com.br/ (404) em /. Fora da conta: 3 recusaram a conferência automática (401, 403, 429 ou 999): abra à mão para ter certeza.",
+    );
+    expect(await statuses(resourcesBrokenCheck, shielded)).toEqual({
+      "links/resources-broken": "passed",
+    });
+    expect(await evidence(resourcesBrokenCheck, shielded)).toBe(
+      "0 arquivos conferidos, nenhum quebrado; 1 recusou a conferência automática (401, 403, 429 ou 999): abra à mão para ter certeza.",
+    );
+    expect(await statuses(internalBrokenCheck, shielded)).toEqual({
+      "links/internal-broken": "passed",
+    });
+  });
+});
+
 describe("links/pages-not-found", () => {
   it("reports pages that answered an error, says when they are in the sitemap, and does not count a broken link twice", async () => {
     const snapshot = withLinks([link("https://example.com/sumiu", "internal", 404)], {
