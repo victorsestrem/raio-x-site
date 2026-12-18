@@ -2,7 +2,15 @@ import { ok, type Ports } from "@raio-x-site/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { startFixtureServer, type FixtureRoute, type FixtureServer } from "./test-helpers.js";
-import { EXIT_CRITICAL, EXIT_ERROR, EXIT_OK, readVersion, run, type CliIo } from "./main.js";
+import {
+  EXIT_CRITICAL,
+  EXIT_ERROR,
+  EXIT_OK,
+  readVersion,
+  run,
+  terminalSafeJson,
+  type CliIo,
+} from "./main.js";
 import { createNodePorts } from "./node-ports.js";
 
 const HTML = { "content-type": "text/html; charset=utf-8" };
@@ -303,5 +311,60 @@ describe("raio-x-site — terminal safety", () => {
     expect(lines.some((l) => l.startsWith("Nenhum problema"))).toBe(false);
     expect(lines).toContain("  https://example.com/a Nenhum problema encontrado\uFFFDx");
     expect(summary).not.toMatch(/[\u202E\u2028]/);
+  });
+
+  it("never prints escape or bidi characters from a hostile redirect", async () => {
+    const evil = "http://[\u001b[31m\u202Epwned";
+    const hostile = {
+      status: 302,
+      headers: new Map([["location", evil]]),
+      body: null,
+    } as unknown as Response;
+    const { code, stdout, stderr } = await cli(["https://hostil.test/"], (io) =>
+      createNodePorts({
+        version: "test",
+        stderr: io.stderr,
+        fetch: () => Promise.resolve(hostile),
+        dns: fakeDns,
+        allowPrivateForTesting: true,
+      }),
+    );
+    expect(code).toBe(EXIT_ERROR);
+    expect(stderr).toContain("Não foi possível analisar o site");
+    // eslint-disable-next-line no-control-regex -- asserting control characters are gone
+    expect(stderr + stdout).not.toMatch(/[\u001b\u202E]/);
+  });
+
+  it("sanitizes every error line at the exit, whatever the adapter put in it", async () => {
+    const raw = "\u001b]0;pwned\u0007\u202E";
+    const ports: Ports = {
+      http: {
+        request: () => Promise.resolve({ ok: false, error: { kind: "network", message: raw } }),
+      },
+      dns: fakeDns,
+      clock: { now: () => new Date(0) },
+      logger: {
+        debug: () => undefined,
+        info: () => undefined,
+        warn: () => undefined,
+        error: () => undefined,
+      },
+    };
+    const { code, stderr } = await cli(["https://hostil.test/"], () => ports);
+    expect(code).toBe(EXIT_ERROR);
+    expect(stderr).toContain("pwned");
+    // eslint-disable-next-line no-control-regex -- asserting control characters are gone
+    expect(stderr).not.toMatch(/[\u001b\u0007\u202E]/);
+    const typed = await cli(["--max-pages", "\u001b[2J"]);
+    expect(typed.code).toBe(EXIT_ERROR);
+    expect(typed.stderr).not.toContain("\u001b");
+  });
+
+  it("writes terminal-unsafe characters in the JSON as escapes that parse back", () => {
+    const value = { title: "a\u009bb\u202Ec\u2028d\u007fe ação" };
+    const json = terminalSafeJson(value);
+    expect(json).not.toMatch(/[\u007f-\u009f\u202E\u2028]/);
+    expect(json).toContain("\\u009b");
+    expect(JSON.parse(json)).toEqual(value);
   });
 });

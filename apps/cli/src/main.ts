@@ -38,6 +38,19 @@ export const readVersion = (): string => {
     : "0.0.0";
 };
 
+/** Characters JSON.stringify leaves raw that a terminal may act on: DEL, C1 controls, bidi, separators. */
+const TERMINAL_UNSAFE = /[\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+
+/**
+ * JSON output stays lossless (it is for machines) but safe to print: characters a terminal could
+ * act on are written as `\uXXXX` escapes, which parse back to the same string.
+ */
+export const terminalSafeJson = (value: unknown): string =>
+  JSON.stringify(value, null, 2).replace(
+    TERMINAL_UNSAFE,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
 const defaultPorts = (io: CliIo, version: string): Ports =>
   createNodePorts({ version, stderr: io.stderr });
 
@@ -50,11 +63,18 @@ export const run = async (
   io: CliIo,
   deps: CliDeps = {},
 ): Promise<number> => {
+  // Error text can quote the site (a redirect target, a header): stderr never prints it raw.
+  const safeIo: CliIo = {
+    stdout: io.stdout,
+    stderr: (text) => {
+      io.stderr(stripControlCharacters(text));
+    },
+  };
   try {
-    return await runUnsafe(argv, io, deps);
+    return await runUnsafe(argv, safeIo, deps);
   } catch (thrown: unknown) {
     const message = thrown instanceof Error ? thrown.message : String(thrown);
-    io.stderr(`Erro inesperado: ${stripControlCharacters(message)}\n`);
+    safeIo.stderr(`Erro inesperado: ${message}\n`);
     return EXIT_ERROR;
   }
 };
@@ -93,7 +113,7 @@ const runUnsafe = async (argv: readonly string[], io: CliIo, deps: CliDeps): Pro
   }
 
   const { report } = analysis.value;
-  io.stdout(args.options.json ? `${JSON.stringify(report, null, 2)}\n` : formatSummary(report));
+  io.stdout(args.options.json ? `${terminalSafeJson(report)}\n` : formatSummary(report));
   const critical = report.findings.some((f) => f.status === "failed" && f.severity === "critical");
   return critical ? EXIT_CRITICAL : EXIT_OK;
 };
