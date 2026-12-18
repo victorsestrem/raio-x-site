@@ -176,6 +176,25 @@ describe("PoliteHttpClient — redirects", () => {
     },
   );
 
+  it("quotes a hostile malformed Location cut short and without control or bidi characters", async () => {
+    const evil = `http://[\u001b[31m\u202Eevil${"x".repeat(500)}`;
+    // A real Headers object refuses these characters, but bytes on the wire can carry them.
+    const response = {
+      status: 302,
+      headers: new Map([["location", evil]]),
+      body: null,
+    } as unknown as Response;
+    const { client } = setup({ "https://example.com/": () => Promise.resolve(response) });
+    const result = await client.request(get("https://example.com/"));
+    expect(result).toMatchObject({ ok: false, error: { kind: "invalid-url" } });
+    const reason = result.ok || result.error.kind !== "invalid-url" ? "" : result.error.reason;
+    // eslint-disable-next-line no-control-regex -- asserting control characters are gone
+    expect(reason).not.toMatch(/[\u001b\u202E]/);
+    expect(reason).toContain("\uFFFD[31m\uFFFDevil");
+    expect(reason.length).toBeLessThan(260);
+    expect(reason.endsWith("…")).toBe(true);
+  });
+
   it("asks refuseRedirect before each hop and sends nothing to a refused one", async () => {
     const { client, calls } = setup({
       "https://example.com/a": redirect("/b"),

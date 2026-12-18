@@ -1,6 +1,7 @@
 import {
   err,
   ok,
+  stripControlCharacters,
   type AddressGuard,
   type HttpClient,
   type HttpRequest,
@@ -188,12 +189,25 @@ export class PoliteHttpClient implements HttpClient {
   }
 }
 
-/** A malformed `Location` refuses the hop instead of throwing: the client never throws. */
+/** How much of a raw `Location` header an error message may quote. */
+const MAX_QUOTED_LOCATION = 200;
+
+/**
+ * A malformed `Location` refuses the hop instead of throwing: the client never throws. The header
+ * comes straight from the site, so the error quotes it cut short and without control characters.
+ */
 const resolveLocation = (location: string, base: string): Result<string> => {
   try {
     return ok(new URL(location, base).href);
   } catch {
-    return err({ kind: "invalid-url", reason: `Redirect to an invalid address: ${location}` });
+    const cut =
+      location.length > MAX_QUOTED_LOCATION
+        ? `${location.slice(0, MAX_QUOTED_LOCATION)}…`
+        : location;
+    return err({
+      kind: "invalid-url",
+      reason: `Redirect to an invalid address: ${stripControlCharacters(cut)}`,
+    });
   }
 };
 
