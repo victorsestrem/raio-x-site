@@ -76,7 +76,6 @@ describe("classifyIp — names and garbage are not IPs", () => {
   it.each([
     "example.com",
     "localhost",
-    "256.1.1.1",
     "1.2.3",
     "1:2:3",
     "1::2::3",
@@ -92,6 +91,21 @@ describe("parsers", () => {
   it("parses dotted IPv4", () => {
     expect(parseIpv4("192.168.0.1")).toEqual([192, 168, 0, 1]);
     expect(parseIpv4("1.2.3.256")).toBeNull();
+    expect(parseIpv4("0.0.0.0")).toEqual([0, 0, 0, 0]);
+  });
+
+  it.each([["010.0.0.1"], ["8.8.8.08"], ["00.1.2.3"], ["127.000.0.1"]])(
+    "refuses the ambiguous leading-zero IPv4 %s and classifies it as reserved",
+    (text) => {
+      expect(parseIpv4(text)).toBeNull();
+      expect(classifyIp(text)).toBe("reserved");
+    },
+  );
+
+  it("classifies a dotted quad with a part over 255 as reserved, never as a host name", () => {
+    expect(classifyIp("1.2.3.256")).toBe("reserved");
+    expect(classifyIp("256.1.1.1")).toBe("reserved");
+    expect(classifyIp("1.2.3.4000")).toBe("reserved");
   });
 
   it("expands IPv6 compression and embedded IPv4", () => {

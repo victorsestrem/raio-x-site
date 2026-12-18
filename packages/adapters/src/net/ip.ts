@@ -9,12 +9,20 @@
 type Ipv4 = readonly [number, number, number, number];
 
 const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+/** Four groups of digits separated by dots, of any length: anything a resolver might read as IPv4. */
+const IPV4_LOOKALIKE = /^\d+\.\d+\.\d+\.\d+$/;
 
-/** Parses strict dotted-quad IPv4 (`URL` already normalizes hex, octal and integer forms to this). */
+/**
+ * Parses strict dotted-quad IPv4 (`URL` already normalizes hex, octal and integer forms to this). A
+ * part with a leading zero (`010`) is refused: some resolvers read it as octal (8), others as
+ * decimal (10), so the address it names is ambiguous.
+ */
 export const parseIpv4 = (text: string): Ipv4 | null => {
   const match = IPV4_PATTERN.exec(text);
   if (!match) return null;
-  const parts = match.slice(1, 5).map(Number);
+  const texts = match.slice(1, 5);
+  if (texts.some((t) => t.length > 1 && t.startsWith("0"))) return null;
+  const parts = texts.map(Number);
   if (parts.some((p) => p > 255)) return null;
   return parts as unknown as Ipv4;
 };
@@ -133,6 +141,8 @@ export type IpClassification = "public" | "reserved" | "not-an-ip";
 export const classifyIp = (text: string): IpClassification => {
   const v4 = parseIpv4(text);
   if (v4) return isReservedIpv4(v4) ? "reserved" : "public";
+  // Looks like IPv4 but is not strict (leading zeros, a part over 255): never resolve it, refuse it.
+  if (IPV4_LOOKALIKE.test(text)) return "reserved";
   const v6 = parseIpv6(text);
   if (v6) return isReservedIpv6(v6) ? "reserved" : "public";
   return "not-an-ip";
