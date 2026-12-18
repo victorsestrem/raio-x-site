@@ -204,3 +204,40 @@ describe("raio-x-site — arguments", () => {
     expect(stderr).toContain("Endereço inválido");
   });
 });
+
+describe("raio-x-site — terminal safety", () => {
+  it("never prints escape sequences that come from the site", async () => {
+    const { formatSummary } = await import("./summary.js");
+    const { buildReport } = await import("@raio-x-site/core");
+    const report = buildReport({
+      targetUrl: "https://example.com/",
+      pagesAnalyzed: ["https://example.com/\u001b[2J"],
+      startedAt: new Date(0),
+      finishedAt: new Date(0),
+      findings: [
+        {
+          id: "seo/x",
+          area: "seo",
+          severity: "low",
+          status: "failed",
+          title: "t",
+          evidence: "\u001b]0;pwned\u0007",
+          whyItMatters: "w",
+          howToFix: "h",
+        },
+        {
+          id: "seo/y",
+          area: "seo",
+          severity: "info",
+          status: "not-checked",
+          title: "n",
+          evidence: "\u009b31m",
+          whyItMatters: "w",
+          howToFix: "h",
+        },
+      ],
+    });
+    // eslint-disable-next-line no-control-regex -- asserting control characters are gone
+    expect(formatSummary(report)).not.toMatch(/[\u001b\u0007\u009b]/);
+  });
+});
