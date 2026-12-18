@@ -104,23 +104,26 @@ const embeddedIpv4 = (ip: Ipv6, from: number): Ipv4 => {
 const startsWith = (ip: Ipv6, prefix: readonly number[]): boolean =>
   prefix.every((group, i) => ip[i] === group);
 
+/**
+ * IPv6 is judged by allow-list: only global unicast (2000::/3) can be public, minus the special
+ * ranges inside it. Forms that carry an IPv4 address (mapped, compatible, well-known NAT64, 6to4)
+ * are judged by that IPv4 address. Anything else — including ranges assigned after this was written —
+ * is reserved by default.
+ */
 const isReservedIpv6 = (ip: Ipv6): boolean => {
   const first = ip[0] ?? 0;
-  if (ip.every((g) => g === 0)) return true; // :: unspecified
-  if (ip.slice(0, 7).every((g) => g === 0) && ip[7] === 1) return true; // ::1 loopback
   // IPv4-mapped (::ffff:a.b.c.d) and IPv4-compatible (::a.b.c.d): judge the IPv4 inside.
+  // `::` and `::1` fall here too and are reserved as 0.0.0.0/8.
   if (ip.slice(0, 5).every((g) => g === 0) && (ip[5] === 0xffff || ip[5] === 0)) {
-    return isReservedIpv4(embeddedIpv4(ip, 6));
+    return ip[5] === 0 && ip[6] === 0 ? true : isReservedIpv4(embeddedIpv4(ip, 6));
   }
-  if (startsWith(ip, [0x64, 0xff9b])) return isReservedIpv4(embeddedIpv4(ip, 6)); // NAT64
+  // Well-known NAT64 prefix 64:ff9b::/96 only (the local-use 64:ff9b:1::/48 stays reserved).
+  if (startsWith(ip, [0x64, 0xff9b, 0, 0, 0, 0])) return isReservedIpv4(embeddedIpv4(ip, 6));
+  if ((first & 0xe000) !== 0x2000) return true; // outside global unicast 2000::/3
   if (first === 0x2002) return isReservedIpv4(embeddedIpv4(ip, 1)); // 6to4
+  if (first === 0x2001 && (ip[1] ?? 0) < 0x0200) return true; // 2001::/23 IETF protocol assignments (Teredo, ORCHID…)
   if (startsWith(ip, [0x2001, 0x0db8])) return true; // documentation
-  if (startsWith(ip, [0x2001, 0x0000])) return true; // Teredo (tunnels to arbitrary IPv4)
-  if (startsWith(ip, [0x0100, 0, 0, 0])) return true; // discard-only
-  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
-  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
-  if ((first & 0xffc0) === 0xfec0) return true; // fec0::/10 deprecated site-local
-  if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+  if ((first & 0xfff0) === 0x3ff0) return true; // 3fff::/20 documentation
   return false;
 };
 

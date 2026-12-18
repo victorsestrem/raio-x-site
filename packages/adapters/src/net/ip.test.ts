@@ -40,6 +40,14 @@ describe("classifyIp — reserved addresses are refused", () => {
     "2001:db8::1",
     "2001:0:4136:e378::1", // Teredo
     "100::1",
+    "64:ff9b:1::a00:1", // local-use NAT64 (RFC 8215)
+    "64:ff9b:1::808:808",
+    "2001:2::1", // benchmarking
+    "2001:10::1", // ORCHID
+    "3fff::1", // documentation (RFC 9637)
+    "5f00::1", // SRv6 SIDs, outside 2000::/3
+    "4000::1",
+    "::0.0.0.1",
   ])("%s", (ip) => {
     expect(classifyIp(ip)).toBe("reserved");
   });
@@ -57,6 +65,8 @@ describe("classifyIp — public addresses are allowed", () => {
     "::ffff:8.8.8.8",
     "64:ff9b::808:808",
     "2002:808:808::",
+    "2001:200::1",
+    "2a00:1450:4001::200e",
   ])("%s", (ip) => {
     expect(classifyIp(ip)).toBe("public");
   });
