@@ -4,7 +4,7 @@ Raio-X do Site — https://padaria.test/
 Nota geral: 73/100
   SEO            70/100   6 problemas · 17 ok
   Links         100/100   0 problemas · 5 ok
-  Segurança      48/100   7 problemas · 15 ok
+  Segurança      48/100   7 problemas · 16 ok
 
 De que é feito:
   Plataforma do site não identificada

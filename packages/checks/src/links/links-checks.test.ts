@@ -88,7 +88,7 @@ describe("links — a healthy site", () => {
 describe("links — a site with broken links", () => {
   it("names each broken link, its status and the page that shows it", async () => {
     expect(await evidence(internalBrokenCheck, broken)).toBe(
-      "https://example.com/sumiu (404) em /, https://example.com/caiu (500) em /contato?x=1",
+      "https://example.com/sumiu (404) em /, https://example.com/caiu (500) em /contato?x=1. Fora da conta: 1 sem resposta a tempo ou não pedidos.",
     );
     expect(await evidence(externalBrokenCheck, broken)).toBe(
       "https://parceiro-antigo.com.br/ (não responde) em /",

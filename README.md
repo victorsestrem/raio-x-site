@@ -169,7 +169,7 @@ Raio-X do Site — https://padaria.test/
 Nota geral: 73/100
   SEO            70/100   6 problemas · 17 ok
   Links         100/100   0 problemas · 5 ok
-  Segurança      48/100   7 problemas · 15 ok
+  Segurança      48/100   7 problemas · 16 ok
 
 De que é feito:
   Plataforma do site não identificada
@@ -235,13 +235,13 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 
 ## Resumo
 
-**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 20 itens ok · 0 não conferidos
+**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 21 itens ok · 0 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | SEO | 46/100 | 8 | 12 | 0 | 0 |
 | Links | 60/100 | 3 | 2 | 0 | 0 |
-| Segurança | 0/100 | 15 | 6 | 0 | 1 |
+| Segurança | 0/100 | 15 | 7 | 0 | 1 |
 | De que é feito | — | 0 | 0 | 0 | 3 |
 
 A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).
