@@ -288,12 +288,21 @@ describe("collectSnapshot — failures and edge cases", () => {
     expect(finishCollection(state, { clock: fixedClock })).toMatchObject({ ok: false });
   });
 
-  it("clamps maxPages to 1–15", () => {
+  it("clamps maxPages to 1–15 and falls back to 15 for nonsense", () => {
     const at = (maxPages: number) =>
       startCollection(target("https://a.com/"), { clock: fixedClock }, { maxPages }).maxPages;
     expect(at(40)).toBe(15);
-    expect(at(0)).toBe(1);
+    expect(at(0)).toBe(15);
+    expect(at(-3)).toBe(15);
+    expect(at(Number.NaN)).toBe(15);
+    expect(at(Number.POSITIVE_INFINITY)).toBe(15);
+    expect(at(0.5)).toBe(1);
     expect(at(2.7)).toBe(2);
+    const timeout = (timeoutMs: number) =>
+      startCollection(target("https://a.com/"), { clock: fixedClock }, { timeoutMs }).timeoutMs;
+    expect(timeout(Number.NaN)).toBe(10_000);
+    expect(timeout(-1)).toBe(10_000);
+    expect(timeout(3000)).toBe(3000);
   });
 
   it("crawls freely and falls back to /sitemap.xml when robots.txt is missing", async () => {

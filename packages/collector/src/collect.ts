@@ -67,6 +67,15 @@ export interface CollectState {
   readonly failures: readonly CollectionFailure[];
 }
 
+const positiveOr = (value: number | undefined, fallback: number): number =>
+  value !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
+
+/** Anything that is not a sensible page count (NaN, Infinity, ≤ 0, > 15) means the ceiling, 15. */
+const clampMaxPages = (requested: number | undefined): number => {
+  const pages = positiveOr(requested, MAX_PAGES_LIMIT);
+  return Math.min(MAX_PAGES_LIMIT, Math.max(1, Math.trunc(pages)));
+};
+
 export const startCollection = (
   target: TargetUrl,
   ports: Pick<Ports, "clock">,
@@ -74,8 +83,8 @@ export const startCollection = (
 ): CollectState => ({
   version: 1,
   targetUrl: target.href,
-  maxPages: Math.min(MAX_PAGES_LIMIT, Math.max(1, Math.trunc(options.maxPages ?? MAX_PAGES_LIMIT))),
-  timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+  maxPages: clampMaxPages(options.maxPages),
+  timeoutMs: positiveOr(options.timeoutMs, DEFAULT_TIMEOUT_MS),
   startedAt: ports.clock.now().toISOString(),
   queue: [{ kind: "start-page" }],
   startPage: null,
