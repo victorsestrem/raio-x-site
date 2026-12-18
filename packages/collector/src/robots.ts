@@ -48,7 +48,9 @@ export const parseRobots = (text: string, productToken = ROBOTS_PRODUCT_TOKEN): 
   let lastWasAgent = false;
 
   for (const rawLine of text.split(/\r\n|\r|\n/)) {
-    const line = rawLine.replace(/#.*$/, "").trim();
+    // indexOf, not a regex: `/#.*$/` backtracks quadratically on many `#` before a U+2028.
+    const hash = rawLine.indexOf("#");
+    const line = (hash === -1 ? rawLine : rawLine.slice(0, hash)).trim();
     const colon = line.indexOf(":");
     if (colon === -1) continue;
     const key = line.slice(0, colon).trim().toLowerCase();

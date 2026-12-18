@@ -112,3 +112,23 @@ describe("parseRobots / isAllowedByRobots", () => {
     ]);
   });
 });
+
+describe("parseRobots — hostile input stays fast", () => {
+  it.each([
+    ["50 000 spaces and tabs before garbage", `${" \t".repeat(25_000)}lixo\u2028sem dois-pontos`],
+    ["50 000 # before a line separator", `${"#".repeat(50_000)}\u2028x`],
+    ["50 000 # after a rule", `Disallow: /a${"#".repeat(50_000)}\u2028`],
+    ["a 1 MB line of colons", `User-agent: *\nDisallow: ${":".repeat(1_000_000)}`],
+  ])("parses %s in well under a second", (_label, line) => {
+    const started = performance.now();
+    const robots = parseRobots(`User-agent: *\n${line}\nDisallow: /privado/\n`);
+    expect(performance.now() - started).toBeLessThan(250);
+    expect(isAllowedByRobots(robots, "/privado/x")).toBe(false);
+  });
+
+  it("still strips comments", () => {
+    const robots = parseRobots("User-agent: * # todos\nDisallow: /a # comentário\n#Disallow: /b");
+    expect(isAllowedByRobots(robots, "/a")).toBe(false);
+    expect(isAllowedByRobots(robots, "/b")).toBe(true);
+  });
+});
