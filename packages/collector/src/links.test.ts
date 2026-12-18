@@ -210,6 +210,33 @@ describe("checkLinksBatch — checking", () => {
     expect(site.hits.some((h) => h.url.includes(".git"))).toBe(false);
   });
 
+  it("refuses links to internal and cloud-metadata addresses without a single request", async () => {
+    const snapshot = snapshotOf({
+      pages: [
+        pageOf(
+          "https://example.com/",
+          html(
+            [
+              '<a href="http://169.254.169.254/latest/meta-data/">metadados</a>',
+              '<a href="http://localhost/">local</a>',
+              '<a href="http://127.0.0.1:8080/">loopback</a>',
+              '<img src="http://10.0.0.1/x.png">',
+            ].join(""),
+          ),
+        ),
+      ],
+    });
+    const site = fakeSite({});
+    const links = await runAll(snapshot, site);
+    expect(links.results.map((r) => [r.url, r.status, r.errorKind])).toEqual([
+      ["http://169.254.169.254/latest/meta-data/", null, "blocked"],
+      ["http://localhost/", null, "blocked"],
+      ["http://127.0.0.1:8080/", null, "blocked"],
+      ["http://10.0.0.1/x.png", null, "blocked"],
+    ]);
+    expect(site.hits).toEqual([]);
+  });
+
   it("does not retry a timeout with GET", async () => {
     const asked: HttpRequest[] = [];
     const slow: HttpClient = {
