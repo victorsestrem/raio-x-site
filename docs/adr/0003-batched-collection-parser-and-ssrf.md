@@ -92,5 +92,8 @@ gets one attempt with a deadline, and answers are validated with zod.
   is tracked for the pre-launch security audit.
 - `robots.txt` that cannot be read (network error or 5xx) means **no internal page is read**, as RFC
   9309 asks. The report still covers the start page.
+- A compressed sitemap (`sitemap.xml.gz`) is never read: `.gz` is on the forbidden-path list
+  (backups and dumps), so the sitemap check reports it as unreadable. Accepted for Phase 1; allowing
+  `.xml.gz` under a sitemap name is a possible follow-up.
 - Finding ids follow the core convention `<area>/<slug>` (`seo/title-missing`), not dotted ids, so
   there is one id format across the project.
