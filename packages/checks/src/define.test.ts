@@ -1,7 +1,16 @@
 import { runCheck } from "@raio-x-site/core";
 import { describe, expect, it } from "vitest";
 
-import { listOf, pagesCount, pathOf, snapshotCheck, startPage } from "./define.js";
+import {
+  cleanEvidence,
+  failed,
+  listOf,
+  pagesCount,
+  pathOf,
+  snapshotCheck,
+  startPage,
+  type Rule,
+} from "./define.js";
 import { page, site } from "./test-helpers.js";
 
 describe("define helpers", () => {
@@ -12,6 +21,26 @@ describe("define helpers", () => {
 
   it("keeps path and query of a URL", () => {
     expect(pathOf("https://example.com/busca?q=pão")).toBe("/busca?q=p%C3%A3o");
+  });
+
+  it("neutralizes terminal escapes and caps the evidence length", () => {
+    expect(cleanEvidence("Título\u001b[2J\u001b]0;pwned\u0007\u009b31m")).toBe(
+      "Título�[2J�]0;pwned��31m",
+    );
+    expect(cleanEvidence("linha 1\nlinha 2")).toBe("linha 1\nlinha 2");
+    const long = cleanEvidence("x".repeat(2000));
+    expect(long).toHaveLength(500);
+    expect(long.endsWith("…")).toBe(true);
+    const rule = {
+      id: "seo/x",
+      area: "seo",
+      severity: "low",
+      title: "t",
+      passedTitle: "p",
+      whyItMatters: "w",
+      howToFix: "h",
+    } satisfies Rule;
+    expect(failed(rule, "\u001b[31mred").evidence).toBe("�[31mred");
   });
 
   it("counts pages in Portuguese", () => {

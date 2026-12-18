@@ -1,5 +1,6 @@
 import {
   ok,
+  stripControlCharacters,
   type Area,
   type Check,
   type Finding,
@@ -26,13 +27,25 @@ export interface Rule {
   readonly howToFix: string;
 }
 
+export const MAX_EVIDENCE_LENGTH = 500;
+
+/**
+ * Evidence quotes the website (titles, header values, URLs): untrusted text that ends up on a
+ * terminal and, later, on a web page. Control characters (terminal escape sequences included) are
+ * replaced and the text is capped, so a hostile page cannot rewrite the reader's screen.
+ */
+export const cleanEvidence = (text: string): string => {
+  const clean = stripControlCharacters(text);
+  return clean.length > MAX_EVIDENCE_LENGTH ? `${clean.slice(0, MAX_EVIDENCE_LENGTH - 1)}…` : clean;
+};
+
 const finding = (rule: Rule, status: Finding["status"], evidence: string): Finding => ({
   id: rule.id,
   area: rule.area,
   severity: rule.severity,
   status,
   title: status === "passed" ? rule.passedTitle : rule.title,
-  evidence,
+  evidence: cleanEvidence(evidence),
   whyItMatters: rule.whyItMatters,
   howToFix: rule.howToFix,
 });

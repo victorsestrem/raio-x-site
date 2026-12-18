@@ -36,3 +36,4 @@ export type {
   TextResource,
 } from "./snapshot.js";
 export { parseTargetUrl, type TargetUrl } from "./target-url.js";
+export { stripControlCharacters } from "./text.js";
