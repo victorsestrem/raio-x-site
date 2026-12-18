@@ -148,6 +148,38 @@ describe("raio-x-site — against a local HTTP fixture", () => {
     expect(stderr).toContain("Não foi possível analisar o site");
     expect(stderr).toContain("fetch failed");
   });
+
+  it("exits 2, not 1, when the start page redirects to a malformed address", async () => {
+    const { code, stderr } = await cli(["https://quebrado.test/"], (io) =>
+      createNodePorts({
+        version: "test",
+        stderr: io.stderr,
+        fetch: () =>
+          Promise.resolve(new Response(null, { status: 302, headers: { location: "http://[" } })),
+        dns: fakeDns,
+        allowPrivateForTesting: true,
+      }),
+    );
+    expect(code).toBe(EXIT_ERROR);
+    expect(stderr).toContain("Não foi possível analisar o site");
+  });
+
+  it("exits 2 with a short message when something throws unexpectedly", async () => {
+    const { code, stderr } = await cli(["https://padaria.test/"], () => {
+      throw new Error("bug \u001b[2J here");
+    });
+    expect(code).toBe(EXIT_ERROR);
+    expect(stderr).toBe("Erro inesperado: bug \uFFFD[2J here\n");
+  });
+
+  it("exits 2 when something throws a non-Error value", async () => {
+    const { code, stderr } = await cli(["https://padaria.test/"], () => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- simulating a broken dependency
+      throw "boom";
+    });
+    expect(code).toBe(EXIT_ERROR);
+    expect(stderr).toBe("Erro inesperado: boom\n");
+  });
 });
 
 describe("raio-x-site — SSRF protection with the real adapters", () => {

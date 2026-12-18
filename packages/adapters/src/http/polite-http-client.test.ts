@@ -166,6 +166,16 @@ describe("PoliteHttpClient — redirects", () => {
     expect(calls).toHaveLength(6);
   });
 
+  it.each([["http://["], ["https://a.b:99999/"]])(
+    "refuses a malformed Location (%s) instead of throwing",
+    async (location) => {
+      const { client, calls } = setup({ "https://example.com/": redirect(location) });
+      const result = await client.request(get("https://example.com/"));
+      expect(result).toMatchObject({ ok: false, error: { kind: "invalid-url" } });
+      expect(calls).toHaveLength(1);
+    },
+  );
+
   it("drops the fragment of a redirect target", async () => {
     const { client } = setup({
       "https://example.com/": redirect("/page#top"),

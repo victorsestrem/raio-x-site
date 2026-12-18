@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 
-import { describeError, parseTargetUrl, type Ports } from "@raio-x-site/core";
+import {
+  describeError,
+  parseTargetUrl,
+  stripControlCharacters,
+  type Ports,
+} from "@raio-x-site/core";
 
 import { analyze } from "./analyze.js";
 import { parseCliArgs, USAGE } from "./args.js";
@@ -36,12 +41,25 @@ export const readVersion = (): string => {
 const defaultPorts = (io: CliIo, version: string): Ports =>
   createNodePorts({ version, stderr: io.stderr });
 
-/** The whole CLI as a function: arguments in, exit code out. `bin.ts` only wires it to the process. */
+/**
+ * The whole CLI as a function: arguments in, exit code out. `bin.ts` only wires it to the process.
+ * A bug that throws must never look like "critical finding" (exit 1): it is an error (exit 2).
+ */
 export const run = async (
   argv: readonly string[],
   io: CliIo,
   deps: CliDeps = {},
 ): Promise<number> => {
+  try {
+    return await runUnsafe(argv, io, deps);
+  } catch (thrown: unknown) {
+    const message = thrown instanceof Error ? thrown.message : String(thrown);
+    io.stderr(`Erro inesperado: ${stripControlCharacters(message)}\n`);
+    return EXIT_ERROR;
+  }
+};
+
+const runUnsafe = async (argv: readonly string[], io: CliIo, deps: CliDeps): Promise<number> => {
   const args = parseCliArgs(argv);
   const version = readVersion();
   switch (args.kind) {

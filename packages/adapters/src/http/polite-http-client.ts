@@ -91,8 +91,10 @@ export class PoliteHttpClient implements HttpClient {
             message: `More than ${String(this.#maxRedirects)} redirects starting at ${request.url}`,
           });
         }
+        const next = resolveLocation(location, gate.value.href);
+        if (!next.ok) return next;
         redirects.push(gate.value.href);
-        url = new URL(location, gate.value.href).href;
+        url = next.value;
         if (response.status === 303) method = "GET";
         continue;
       }
@@ -176,6 +178,15 @@ export class PoliteHttpClient implements HttpClient {
     }
   }
 }
+
+/** A malformed `Location` refuses the hop instead of throwing: the client never throws. */
+const resolveLocation = (location: string, base: string): Result<string> => {
+  try {
+    return ok(new URL(location, base).href);
+  } catch {
+    return err({ kind: "invalid-url", reason: `Redirect to an invalid address: ${location}` });
+  }
+};
 
 const toDomainError = (
   thrown: unknown,
