@@ -159,8 +159,24 @@ Tamanho em sessões de trabalho (chip), não em datas: o ritmo depende das suas 
 | 1 · Motor | coleta (HTTP educado + SSRF + Playwright) e os checks de SEO, links, segurança visível e "de que é feito"; CLI com saída JSON/Markdown | 2–3 chips |
 | 2 · Celular, erros, a11y, LGPD, venda | prints em 6 tamanhos, console, axe, rastreador antes do aceite (com a regra conferida na ANPD), heurísticas de venda, velocidade | 2–3 chips |
 | 3 · Web | Next.js: formulário, fila pg-boss, worker, página do relatório com prints e os dois cards, Turnstile e limites | 2–3 chips |
-| 4 · Lançamento | QA (`/slabs-qa`), varredura de segurança, README final com gif, deploy na VPS, repositório público, post no LinkedIn — **cada gesto público com o seu "sim"** | 1–2 chips |
+| 4 · Auditoria completa e lançamento | auditoria inteira (abaixo) → correções → **retest** até fechar; README final com gif; deploy grátis (Pages + Cloudflare); post no LinkedIn — **cada gesto público com o seu "sim"** | 2–3 chips |
 | 1.1 | GitHub Action e `/analise` da SLabs usando o motor | depois |
+
+### Auditoria completa antes do lançamento (pedido do Victor, 18/12/2026 11:46)
+
+"não esquece da auditoria completa depois de finalizado". Nada é lançado sem passar por todos:
+
+| Eixo | Como |
+|---|---|
+| QA funcional e laudo com IDs | `/slabs-qa` → `docs/qa/LAUDO-<data>.md` |
+| Pentest (do próprio Raio-X: SSRF, abuso, injeção no relatório, cabeçalhos) | `/slabs-qa` eixo segurança + `/varredura-seguranca` (claude-security) |
+| Vulnerabilidades e dependências | `pnpm audit`, `/deps-audit`, CodeQL, Dependabot |
+| Responsividade | `varrer.mjs` da `/ui-ux`: 24 tamanhos, iPhone/iPad no WebKit, laudo |
+| Acessibilidade, performance e SEO da página | portões da `/ui-ux` (WCAG 2.2 AA, Lighthouse celular) |
+| Arquitetura e código limpo | auditor em contexto fresco (`slabs-auditor`) contra as 7 regras e a seção 4 |
+| Otimização de código | `/simplify`, `/remove-dead-code`, tamanho do bundle do Worker |
+| Inglês do GitHub (README, commits, PRs, issues, comentários) | revisão de inglês americano nativo, termo a termo |
+| **Retest** | relê o laudo e marca cada ID fechado/aberto/piorou com prova; só lança com zero crítico/alto aberto |
 
 ## 7. Fora do escopo (v1)
 
