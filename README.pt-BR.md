@@ -6,9 +6,9 @@
 [![CodeQL](https://github.com/victorsestrem/raio-x-site/actions/workflows/codeql.yml/badge.svg)](https://github.com/victorsestrem/raio-x-site/actions/workflows/codeql.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
-> **Status: em desenvolvimento.** O motor já roda pelo terminal com as conferências de SEO; segurança,
-> links, celular, acessibilidade, LGPD e a página chegam nas próximas fases. Nada foi publicado no npm
-> ainda.
+> **Status: em desenvolvimento.** O motor já roda pelo terminal com as conferências de SEO, segurança
+> visível, links quebrados e "de que é feito", e escreve o relatório em Markdown ou JSON; velocidade,
+> celular, acessibilidade, LGPD e a página chegam nas próximas fases. Nada foi publicado no npm ainda.
 
 Um **raio-x de site** grátis e de código aberto. Você digita o endereço e recebe um relatório do que dá
 para melhorar — velocidade, SEO, links quebrados, erros do front, segurança visível, celular,
@@ -38,14 +38,34 @@ o motor é limitado de propósito:
   texto malicioso em formulário, varrer portas ou forçar qualquer coisa.
 - **Educado:** no máximo 1 pedido por segundo ao site, até 15 páginas por análise, respeita o
   `robots.txt` além da página inicial e se identifica no User-Agent com link para este repositório.
+- **Links, com calma:** só os links e arquivos que as páginas lidas mostram, `HEAD` primeiro (`GET` só
+  quando o `HEAD` é recusado), no máximo 100 links internos, 50 externos e 50 arquivos por análise.
+  Link para outro site é conferido só ele — nada atrás dele é rastreado.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
 - **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
-  (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`).
+  (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`), e o registro dele no RDAP pelo
+  `rdap.org`, que repassa ao registro do domínio.
 
 Essas regras moram no adaptador HTTP (`packages/adapters`) e na coleta, e têm teste: lista de caminhos
 proibidos que o motor nunca pede, endereço interno e de metadados de nuvem recusado a cada
 redirecionamento, ritmo conferido com relógio falso e robots.txt respeitado em toda página além da
 primeira.
+
+## O que o relatório confere hoje
+
+Cada achado tem um id (`<área>/<nome>`), uma gravidade, a evidência vista, por que importa e como
+corrigir. O que não deu para conferir aparece como tal e nunca baixa a nota.
+
+| Área           | Conferências                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEO            | título e descrição, títulos h1–h6, `lang`, canônico, `noindex`, robots.txt, sitemap, https e www, Open Graph e cartão do X, favicon, dados estruturados, títulos e descrições repetidos                                                                                                                                                                                                  |
+| Segurança      | https e o redirecionamento de http para https, certificado TLS (vencido, não reconhecido, vencendo, protocolo antigo), HSTS, CSP, proteção contra iframe, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, versão do servidor à mostra, marcas dos cookies (só o nome, nunca o valor), formulário enviando por http, conteúdo misto, SPF, DMARC, vencimento do domínio |
+| Links          | links internos e externos quebrados, arquivos que não carregam, páginas que respondem erro, redirecionamentos em cadeia                                                                                                                                                                                                                                                                  |
+| De que é feito | plataforma (CMS), servidor e CDN, bibliotecas com a versão que o endereço do arquivo declara — só informação, sem nota                                                                                                                                                                                                                                                                   |
+
+O certificado é lido por uma conexão TLS, que só o terminal consegue abrir; no Worker ele vai aparecer
+como não conferido. O DKIM não dá para ver de fora (o seletor é privado), então sai como informação.
+Veja o [ADR 0004](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md).
 
 ## Arquitetura
 
@@ -83,20 +103,21 @@ flowchart LR
   REP --> CORE
 ```
 
-| Pacote / app         | Papel                                                                                     | Situação  |
-| -------------------- | ----------------------------------------------------------------------------------------- | --------- |
-| `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node       | ✅ Fase 0 |
-| `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS | ✅ Fase 1 |
-| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (SEO ✅)                 | Fases 1–2 |
-| `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS ✅; navegador depois | Fases 1–2 |
-| `packages/report`    | Saída em JSON (com schema), Markdown e HTML                                               | Fase 1    |
-| `apps/cli`           | `raio-x-site <url>` com resumo ou `--json` ✅; prints depois                              | Fases 1–2 |
-| `apps/worker`        | Cloudflare Worker que roda o motor em lotes pequenos                                      | Fase 3    |
-| `apps/web`           | Página estática no GitHub Pages                                                           | Fase 3    |
+| Pacote / app         | Papel                                                                                                            | Situação  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- | --------- |
+| `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node                              | ✅ Fase 0 |
+| `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS, TLS, RDAP, links      | ✅ Fase 1 |
+| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (SEO, segurança, links, de que é feito ✅)      | Fases 1–2 |
+| `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS, leitor de TLS no Node ✅; navegador depois | Fases 1–2 |
+| `packages/report`    | Markdown ✅ (o JSON com schema fica no `core`); HTML depois                                                      | Fase 1    |
+| `apps/cli`           | `raio-x-site <url>` com resumo, `--md`, `--json` e `--out` ✅; prints depois                                     | Fases 1–2 |
+| `apps/worker`        | Cloudflare Worker que roda o motor em lotes pequenos                                                             | Fase 3    |
+| `apps/web`           | Página estática no GitHub Pages                                                                                  | Fase 3    |
 
 Por que assim: [ADR 0001 — monorepo em Ports & Adapters](docs/adr/0001-ports-and-adapters-monorepo.md),
 [ADR 0002 — hospedagem grátis em Cloudflare e GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
-e [ADR 0003 — coleta em lotes, leitor de HTML e SSRF em duas camadas](docs/adr/0003-batched-collection-parser-and-ssrf.md).
+[ADR 0003 — coleta em lotes, leitor de HTML e SSRF em duas camadas](docs/adr/0003-batched-collection-parser-and-ssrf.md)
+e [ADR 0004 — porta de TLS opcional, links em lotes e RDAP](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md).
 
 ## Rodar no seu computador
 
@@ -119,14 +140,17 @@ Ainda não está no npm: compile a partir do repositório e aponte para qualquer
 ```bash
 pnpm install && pnpm build
 node apps/cli/dist/bin.js exemplo.com.br                  # resumo no terminal
+node apps/cli/dist/bin.js exemplo.com.br --md --out r.md  # relatório completo em Markdown, salvo num arquivo
 node apps/cli/dist/bin.js exemplo.com.br --json > r.json  # relatório completo (packages/core/report.schema.json)
 node apps/cli/dist/bin.js exemplo.com.br --max-pages 5 --timeout 15
 ```
 
 Saída: `0` sem problema crítico, `1` achou problema crítico (útil no CI), `2` erro (endereço inválido,
 site fora do ar). Endereço que aponta para dentro de uma rede (`localhost`, `10.0.0.1`,
-`169.254.169.254`…) é recusado antes de qualquer pedido. Um exemplo real de saída está no
-[README em inglês](README.md#use-the-cli).
+`169.254.169.254`…) é recusado antes de qualquer pedido. Exemplos reais de saída, gerados pelos testes
+contra sites de mentira servidos localmente: o [resumo](apps/cli/src/__snapshots__/summary-padaria.txt)
+e o [relatório `--md`](apps/cli/src/__snapshots__/report-ruim.md) (também no
+[README em inglês](README.md#use-the-cli)).
 
 ## Como contribuir
 
