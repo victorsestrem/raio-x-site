@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist/
+coverage/
+.wrangler/
+.changeset/*.md
+docs/layouts/
+ESCOPO.md

@@ -1,0 +1,58 @@
+# Based on the SestremLabs gitignore-base (slabs-kit scaffold, 2026-12-05), plus project entries at the end.
+
+# Dependencies. No trailing slash: a symlink to node_modules is a file, not a folder.
+node_modules
+.pnpm-store/
+
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+ACESSOS.md
+*.pem
+*.key
+*.ppk
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+pnpm-debug.log*
+
+# Build output and caches
+dist/
+build/
+.next/
+out/
+coverage/
+.turbo/
+.cache/
+*.tsbuildinfo
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Internal notes and local Claude Code state
+.claude/scratch/
+.claude/settings.local.json
+passagem.md
+*.rascunho.md
+
+# Heavy dumps and archives
+*.sql.gz
+*.dump
+*.tar.gz
+*.zip
+*.mp4
+*.mov
+
+# --- Raio-X do Site ---
+# Layout screenshots weigh ~18 MB: kept locally, never in git.
+docs/layouts/prints/
+# Cloudflare Wrangler local state and secrets
+.wrangler/
+.dev.vars
