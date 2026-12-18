@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+
+import { AREAS } from "./area.js";
+import { buildReport } from "./report.js";
+import { makeFinding } from "./test-helpers.js";
+
+const startedAt = new Date("2026-12-18T12:00:00.000Z");
+const finishedAt = new Date("2026-12-18T12:00:42.500Z");
+const base = { targetUrl: "https://example.com/", startedAt, finishedAt };
+
+describe("buildReport", () => {
+  it("lists every area in canonical order", () => {
+    const report = buildReport({ ...base, findings: [] });
+    expect(report.areas.map((a) => a.area)).toEqual([...AREAS]);
+  });
+
+  it("records timing as ISO strings and duration in ms", () => {
+    const report = buildReport({ ...base, findings: [] });
+    expect(report.startedAt).toBe("2026-12-18T12:00:00.000Z");
+    expect(report.finishedAt).toBe("2026-12-18T12:00:42.500Z");
+    expect(report.durationMs).toBe(42_500);
+  });
+
+  it("averages only the areas that have a score", () => {
+    const report = buildReport({
+      ...base,
+      findings: [
+        makeFinding({ area: "seo", severity: "critical" }), // seo: 60
+        makeFinding({ area: "security", status: "passed" }), // security: 100
+        makeFinding({ area: "links", status: "not-checked" }), // links: null
+      ],
+    });
+    expect(report.overallScore).toBe(80);
+  });
+
+  it("rounds the overall score", () => {
+    const report = buildReport({
+      ...base,
+      findings: [
+        makeFinding({ area: "seo", severity: "low" }), // 96
+        makeFinding({ area: "security", severity: "low" }), // 96
+        makeFinding({ area: "links", severity: "high" }), // 80
+      ],
+    });
+    expect(report.overallScore).toBe(91); // 90.67
+  });
+
+  it("has no overall score when no area could be verified", () => {
+    const report = buildReport({ ...base, findings: [makeFinding({ status: "not-checked" })] });
+    expect(report.overallScore).toBeNull();
+  });
+
+  it("sorts findings: failed first, then by severity, then by id", () => {
+    const report = buildReport({
+      ...base,
+      findings: [
+        makeFinding({ id: "seo/b", status: "passed", severity: "critical" }),
+        makeFinding({ id: "seo/z", severity: "low" }),
+        makeFinding({ id: "seo/skip", status: "not-checked", severity: "info" }),
+        makeFinding({ id: "seo/a", severity: "low" }),
+        makeFinding({ id: "seo/c", severity: "high" }),
+      ],
+    });
+    expect(report.findings.map((f) => f.id)).toEqual([
+      "seo/c",
+      "seo/a",
+      "seo/z",
+      "seo/b",
+      "seo/skip",
+    ]);
+  });
+
+  it("flags the report as partial when something was not checked", () => {
+    expect(buildReport({ ...base, findings: [makeFinding()] }).partial).toBe(false);
+    expect(
+      buildReport({ ...base, findings: [makeFinding({ status: "not-checked" })] }).partial,
+    ).toBe(true);
+  });
+
+  it("does not mutate the input findings", () => {
+    const findings = [makeFinding({ id: "seo/b" }), makeFinding({ id: "seo/a" })];
+    buildReport({ ...base, findings });
+    expect(findings.map((f) => f.id)).toEqual(["seo/b", "seo/a"]);
+  });
+});

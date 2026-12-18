@@ -1,0 +1,25 @@
+{
+  "name": "@raio-x-site/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure domain of Raio-X do Site: checks, findings, scoring and ports. No I/O, no Node.js APIs.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}
