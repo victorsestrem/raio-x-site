@@ -341,16 +341,76 @@ describe("PoliteHttpClient — limits and failures", () => {
     });
   });
 
-  it("turns a deadline into a timeout error", async () => {
-    const hang = (init: RequestInit): Promise<Response> =>
+  /** A site that never answers: the request only ends when its deadline aborts it. */
+  const hangUntilAborted =
+    (timer: FakeTimer, advanceMs: number) =>
+    (init: RequestInit): Promise<Response> =>
       new Promise((_, reject) => {
         init.signal?.addEventListener("abort", () => {
           reject(init.signal?.reason as Error);
         });
+        timer.advance(advanceMs);
       });
-    const { client } = setup({ "https://example.com/": hang });
+
+  it("turns a deadline into a timeout error", async () => {
+    const timer = new FakeTimer();
+    const { fetch } = fakeFetch({ "https://example.com/": hangUntilAborted(timer, 20) }, timer);
+    const client = new PoliteHttpClient({ userAgent: UA, guard: permissiveGuard(), fetch, timer });
     const result = await client.request(get("https://example.com/", 20));
     expect(result).toEqual({ ok: false, error: { kind: "timeout", afterMs: 20 } });
+  });
+
+  it("does not count the wait for the per-host pace against the deadline", async () => {
+    const { client, calls, timer } = setup({
+      "https://example.com/a": {},
+      "https://example.com/b": {},
+    });
+    await client.request(get("https://example.com/a", 500));
+    // The second request waits 1000 ms for its slot — twice its 500 ms deadline — and still runs.
+    const result = await client.request(get("https://example.com/b", 500));
+    expect(result.ok).toBe(true);
+    expect(calls.map((c) => c.at)).toEqual([0, 1000]);
+    expect(timer.now).toBe(1000);
+  });
+
+  it("shares one network budget across redirect hops", async () => {
+    const timer = new FakeTimer();
+    const slowRedirect = (init: RequestInit): Promise<Response> => {
+      timer.advance(300);
+      return init.signal?.aborted
+        ? Promise.reject(init.signal.reason as Error)
+        : Promise.resolve(new Response(null, { status: 301, headers: { location: "/next" } }));
+    };
+    const { fetch } = fakeFetch(
+      {
+        "https://example.com/": slowRedirect,
+        "https://example.com/next": slowRedirect,
+      },
+      timer,
+    );
+    const client = new PoliteHttpClient({
+      userAgent: UA,
+      guard: permissiveGuard(),
+      fetch,
+      timer,
+      minIntervalMs: 0,
+    });
+    // 300 ms per hop, 500 ms in all: the second hop runs out; a third hop would get no time.
+    const result = await client.request(get("https://example.com/", 500));
+    expect(result).toEqual({ ok: false, error: { kind: "timeout", afterMs: 500 } });
+  });
+
+  it("gives up before sending when the budget is already spent", async () => {
+    const timer = new FakeTimer();
+    const spendAll = (): Promise<Response> => {
+      timer.advance(600);
+      return Promise.resolve(new Response(null, { status: 301, headers: { location: "/x" } }));
+    };
+    const { fetch, calls } = fakeFetch({ "https://example.com/": spendAll }, timer);
+    const client = new PoliteHttpClient({ userAgent: UA, guard: permissiveGuard(), fetch, timer });
+    const result = await client.request(get("https://example.com/", 500));
+    expect(result).toEqual({ ok: false, error: { kind: "timeout", afterMs: 500 } });
+    expect(calls).toHaveLength(1);
   });
 
   it("turns a body stream error into a network error", async () => {

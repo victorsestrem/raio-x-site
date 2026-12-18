@@ -9,7 +9,10 @@ export interface HttpRequest {
   readonly url: string;
   readonly method: "GET" | "HEAD";
   readonly headers?: Readonly<Record<string, string>>;
-  /** Hard deadline for the whole request, redirects included. */
+  /**
+   * Deadline for the network time of the whole request, redirects included. Waiting for the
+   * per-host pace does not count against it.
+   */
   readonly timeoutMs: number;
   /**
    * Asked before each redirect hop is requested. Returns why the hop must not be followed (for

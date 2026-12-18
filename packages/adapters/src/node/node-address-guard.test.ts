@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NodeAddressGuard, type LookupAll } from "./node-address-guard.js";
 
@@ -57,6 +57,37 @@ describe("NodeAddressGuard", () => {
     expect(await empty.assertPublic("a.example")).toMatchObject({
       ok: false,
       error: { kind: "network" },
+    });
+  });
+
+  describe("deadline", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("gives up on a resolver that never answers", async () => {
+      vi.useFakeTimers();
+      const guard = new NodeAddressGuard(() => new Promise(() => undefined), 300);
+      const pending = guard.assertPublic("slow.example");
+      await vi.advanceTimersByTimeAsync(299);
+      let settled = false;
+      void pending.then(() => (settled = true));
+      await Promise.resolve();
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toEqual({ ok: false, error: { kind: "timeout", afterMs: 300 } });
+    });
+
+    it("waits 5 s by default and clears its timer on a fast answer", async () => {
+      vi.useFakeTimers();
+      const guard = new NodeAddressGuard(() => new Promise(() => undefined));
+      const pending = guard.assertPublic("slow.example");
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await pending).toMatchObject({ error: { kind: "timeout", afterMs: 5000 } });
+
+      const fast = new NodeAddressGuard(resolvingTo("93.184.215.14"), 300);
+      expect((await fast.assertPublic("example.com")).ok).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 

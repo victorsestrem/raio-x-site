@@ -13,6 +13,26 @@ export type LookupAll = (hostname: string) => Promise<readonly LookupAddress[]>;
 
 const systemLookup: LookupAll = (hostname) => dnsLookup(hostname, { all: true, order: "verbatim" });
 
+/** The system resolver can hang for a long time on a bad name server; we never wait longer. */
+export const DEFAULT_LOOKUP_TIMEOUT_MS = 5000;
+
+class LookupTimeout extends Error {}
+
+/** Races the lookup against a timer. The lookup itself cannot be cancelled; its late answer is ignored. */
+const withDeadline = async <T>(work: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new LookupTimeout(`no answer within ${String(ms)} ms`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 /**
  * Resolves a host with the operating system resolver — the same one Node's `fetch` uses to
  * connect — and refuses it when ANY address is private or reserved. "Any", not "all": a name with
@@ -24,7 +44,10 @@ const systemLookup: LookupAll = (hostname) => dnsLookup(hostname, { all: true, o
  * (ADR 0003).
  */
 export class NodeAddressGuard implements AddressGuard {
-  constructor(private readonly lookup: LookupAll = systemLookup) {}
+  constructor(
+    private readonly lookup: LookupAll = systemLookup,
+    private readonly timeoutMs: number = DEFAULT_LOOKUP_TIMEOUT_MS,
+  ) {}
 
   async assertPublic(hostname: string): Promise<Result<void>> {
     const host = hostname.replace(/^\[|\]$/g, "");
@@ -36,8 +59,9 @@ export class NodeAddressGuard implements AddressGuard {
 
     let addresses: readonly LookupAddress[];
     try {
-      addresses = await this.lookup(host);
+      addresses = await withDeadline(this.lookup(host), this.timeoutMs);
     } catch (thrown: unknown) {
+      if (thrown instanceof LookupTimeout) return err({ kind: "timeout", afterMs: this.timeoutMs });
       const message = thrown instanceof Error ? thrown.message : String(thrown);
       return err({ kind: "network", message: `Could not resolve ${host}: ${message}` });
     }

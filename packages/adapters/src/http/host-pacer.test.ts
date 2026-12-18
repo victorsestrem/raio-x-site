@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { FakeTimer } from "../test-helpers.js";
 import { HostPacer } from "./host-pacer.js";
+import { systemTimer } from "./timer.js";
 
 describe("HostPacer", () => {
   it("lets the first request through and spaces the next ones by the interval", async () => {
@@ -54,5 +55,21 @@ describe("HostPacer", () => {
     await pacer.wait("a.com");
     await pacer.wait("b.com");
     expect(timer.sleeps).toEqual([]);
+  });
+});
+
+describe("systemTimer", () => {
+  it("sleeps and aborts a deadline with a TimeoutError on the real clock", async () => {
+    const signal = systemTimer.deadline(5);
+    expect(signal.aborted).toBe(false);
+    await systemTimer.sleep(30);
+    expect(signal.aborted).toBe(true);
+    expect((signal.reason as Error).name).toBe("TimeoutError");
+    expect(systemTimer.nowMs()).toBeGreaterThan(0);
+  });
+
+  it("accepts a fractional or tiny deadline (remaining time is measured with performance.now)", () => {
+    expect(() => systemTimer.deadline(9995.722875)).not.toThrow();
+    expect(() => systemTimer.deadline(0.2)).not.toThrow();
   });
 });

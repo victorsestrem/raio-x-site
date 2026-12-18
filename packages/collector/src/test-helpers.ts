@@ -1,6 +1,7 @@
 import { ok, type Clock, type DnsResolver, type MxRecord, type TargetUrl } from "@raio-x-site/core";
 import { PoliteHttpClient, type Timer } from "@raio-x-site/adapters";
 
+/** A clock that only moves when someone sleeps. Deadlines never fire: the fake site answers at once. */
 export class FakeTimer implements Timer {
   now = 0;
   nowMs(): number {
@@ -9,6 +10,9 @@ export class FakeTimer implements Timer {
   sleep(ms: number): Promise<void> {
     this.now += ms;
     return Promise.resolve();
+  }
+  deadline(): AbortSignal {
+    return new AbortController().signal;
   }
 }
 

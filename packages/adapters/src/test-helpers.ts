@@ -2,10 +2,11 @@ import { ok, type AddressGuard } from "@raio-x-site/core";
 
 import type { Timer } from "./http/timer.js";
 
-/** A clock that only moves when someone sleeps. Records every sleep. */
+/** A clock that only moves when someone sleeps or calls `advance`. Records every sleep. */
 export class FakeTimer implements Timer {
   now = 0;
   readonly sleeps: number[] = [];
+  readonly #deadlines: { at: number; controller: AbortController }[] = [];
 
   nowMs(): number {
     return this.now;
@@ -13,8 +14,24 @@ export class FakeTimer implements Timer {
 
   sleep(ms: number): Promise<void> {
     this.sleeps.push(ms);
-    this.now += ms;
+    this.advance(ms);
     return Promise.resolve();
+  }
+
+  deadline(ms: number): AbortSignal {
+    const controller = new AbortController();
+    this.#deadlines.push({ at: this.now + ms, controller });
+    return controller.signal;
+  }
+
+  /** Moves the clock and fires every deadline that has passed. */
+  advance(ms: number): void {
+    this.now += ms;
+    for (const { at, controller } of this.#deadlines) {
+      if (at <= this.now && !controller.signal.aborted) {
+        controller.abort(new DOMException("The operation timed out.", "TimeoutError"));
+      }
+    }
   }
 }
 

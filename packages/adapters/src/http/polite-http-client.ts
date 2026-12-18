@@ -68,7 +68,9 @@ export class PoliteHttpClient implements HttpClient {
 
   async request(request: HttpRequest): Promise<Result<HttpResponse>> {
     const startedAt = this.#timer.nowMs();
-    const signal = AbortSignal.timeout(request.timeoutMs);
+    // The deadline covers network time only. Each hop gets what is left of it, and its clock starts
+    // after the pacer: waiting for our own 1 request/s rule must not eat the site's time.
+    let networkMs = 0;
     const redirects: string[] = [];
     let url = request.url;
     let method = request.method;
@@ -78,7 +80,12 @@ export class PoliteHttpClient implements HttpClient {
       if (!gate.ok) return gate;
 
       await this.#pacer.wait(gate.value.host);
+      const hopStartedAt = this.#timer.nowMs();
+      const remainingMs = request.timeoutMs - networkMs;
+      if (remainingMs <= 0) return err({ kind: "timeout", afterMs: request.timeoutMs });
+      const signal = this.#timer.deadline(remainingMs);
       const fetched = await this.#send(gate.value.href, method, request, signal);
+      networkMs += this.#timer.nowMs() - hopStartedAt;
       if (!fetched.ok) return fetched;
       const response = fetched.value;
 
