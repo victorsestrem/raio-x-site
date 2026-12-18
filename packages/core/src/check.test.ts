@@ -29,6 +29,7 @@ describe("runCheck", () => {
     [{ kind: "unavailable", message: "quota" } as const, "Unavailable: quota"],
     [{ kind: "check-failed", checkId: "x", message: "no html" } as const, "no html"],
     [{ kind: "invalid-url", reason: "bad" } as const, "Invalid URL: bad"],
+    [{ kind: "blocked", reason: "private address" } as const, "Blocked: private address"],
   ])("turns an error result (%o) into a not-checked finding", async (error, evidence) => {
     const ports = makePorts();
     const [finding, ...rest] = await runCheck(

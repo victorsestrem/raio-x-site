@@ -5,3 +5,4 @@ coverage/
 .changeset/*.md
 docs/layouts/
 ESCOPO.md
+packages/core/report.schema.json

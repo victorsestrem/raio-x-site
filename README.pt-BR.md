@@ -6,8 +6,9 @@
 [![CodeQL](https://github.com/victorsestrem/raio-x-site/actions/workflows/codeql.yml/badge.svg)](https://github.com/victorsestrem/raio-x-site/actions/workflows/codeql.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
-> **Status: em desenvolvimento.** A base (monorepo, núcleo do domínio, CI) está pronta; a coleta, as
-> conferências, o comando e a página chegam nas próximas fases. Nada foi publicado ainda.
+> **Status: em desenvolvimento.** O motor já roda pelo terminal com as conferências de SEO; segurança,
+> links, celular, acessibilidade, LGPD e a página chegam nas próximas fases. Nada foi publicado no npm
+> ainda.
 
 Um **raio-x de site** grátis e de código aberto. Você digita o endereço e recebe um relatório do que dá
 para melhorar — velocidade, SEO, links quebrados, erros do front, segurança visível, celular,
@@ -38,9 +39,13 @@ o motor é limitado de propósito:
 - **Educado:** no máximo 1 pedido por segundo ao site, até 15 páginas por análise, respeita o
   `robots.txt` além da página inicial e se identifica no User-Agent com link para este repositório.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
+- **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
+  (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`).
 
-A partir da Fase 1, essas regras moram no adaptador HTTP e têm teste (inclusive uma lista de caminhos
-proibidos que o motor nunca pede).
+Essas regras moram no adaptador HTTP (`packages/adapters`) e na coleta, e têm teste: lista de caminhos
+proibidos que o motor nunca pede, endereço interno e de metadados de nuvem recusado a cada
+redirecionamento, ritmo conferido com relógio falso e robots.txt respeitado em toda página além da
+primeira.
 
 ## Arquitetura
 
@@ -78,18 +83,20 @@ flowchart LR
   REP --> CORE
 ```
 
-| Pacote / app        | Papel                                                                                  | Situação  |
-| ------------------- | -------------------------------------------------------------------------------------- | --------- |
-| `packages/core`     | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node    | ✅ Fase 0 |
-| `packages/checks`   | Uma pasta por área; cada check é uma função pura sobre o retrato                       | Fases 1–2 |
-| `packages/adapters` | As portas de verdade: HTTP educado com proteção contra SSRF, DNS, navegador, PageSpeed | Fases 1–2 |
-| `packages/report`   | Saída em JSON (com schema), Markdown e HTML                                            | Fase 1    |
-| `apps/cli`          | `npx raio-x-site <url>`, com Playwright para os prints completos                       | Fase 1    |
-| `apps/worker`       | Cloudflare Worker que roda o motor em lotes pequenos                                   | Fase 3    |
-| `apps/web`          | Página estática no GitHub Pages                                                        | Fase 3    |
+| Pacote / app         | Papel                                                                                     | Situação  |
+| -------------------- | ----------------------------------------------------------------------------------------- | --------- |
+| `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node       | ✅ Fase 0 |
+| `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS | ✅ Fase 1 |
+| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (SEO ✅)                 | Fases 1–2 |
+| `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS ✅; navegador depois | Fases 1–2 |
+| `packages/report`    | Saída em JSON (com schema), Markdown e HTML                                               | Fase 1    |
+| `apps/cli`           | `raio-x-site <url>` com resumo ou `--json` ✅; prints depois                              | Fases 1–2 |
+| `apps/worker`        | Cloudflare Worker que roda o motor em lotes pequenos                                      | Fase 3    |
+| `apps/web`           | Página estática no GitHub Pages                                                           | Fase 3    |
 
-Por que assim: [ADR 0001 — monorepo em Ports & Adapters](docs/adr/0001-ports-and-adapters-monorepo.md)
-e [ADR 0002 — hospedagem grátis em Cloudflare e GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md).
+Por que assim: [ADR 0001 — monorepo em Ports & Adapters](docs/adr/0001-ports-and-adapters-monorepo.md),
+[ADR 0002 — hospedagem grátis em Cloudflare e GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
+e [ADR 0003 — coleta em lotes, leitor de HTML e SSRF em duas camadas](docs/adr/0003-batched-collection-parser-and-ssrf.md).
 
 ## Rodar no seu computador
 
@@ -104,6 +111,22 @@ pnpm lint          # ESLint
 pnpm typecheck     # TypeScript
 pnpm build         # compila os pacotes
 ```
+
+## Usar pelo terminal
+
+Ainda não está no npm: compile a partir do repositório e aponte para qualquer site público.
+
+```bash
+pnpm install && pnpm build
+node apps/cli/dist/bin.js exemplo.com.br                  # resumo no terminal
+node apps/cli/dist/bin.js exemplo.com.br --json > r.json  # relatório completo (packages/core/report.schema.json)
+node apps/cli/dist/bin.js exemplo.com.br --max-pages 5 --timeout 15
+```
+
+Saída: `0` sem problema crítico, `1` achou problema crítico (útil no CI), `2` erro (endereço inválido,
+site fora do ar). Endereço que aponta para dentro de uma rede (`localhost`, `10.0.0.1`,
+`169.254.169.254`…) é recusado antes de qualquer pedido. Um exemplo real de saída está no
+[README em inglês](README.md#use-the-cli).
 
 ## Como contribuir
 
