@@ -1,0 +1,104 @@
+# Pull request hygiene (adapted from the SestremLabs "slabs-higiene" workflow).
+# - Title must follow Conventional Commits: `type(scope): what changes`.
+# - Description must fill the template sections: Summary, Changes, How I tested, Security notes.
+# - Files that never belong in history: node_modules, .env, logs, build output, symlinks, files > 5 MB.
+# Security: `pull_request` (never `pull_request_target`), read-only token, actions pinned by SHA, and the
+# title/body reach the script through env vars — never `${{ }}` inside `run`, which would allow injection.
+name: PR hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MAX_FILE_MB: "5"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Title and description
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          failed=0
+          types='feat|fix|docs|chore|refactor|test|style|perf|build|ci|revert'
+          if ! printf '%s' "$TITLE" | grep -Eq "^($types)(\([^)]+\))?!?: .+"; then
+            clean="$(printf '%s' "$TITLE" | tr -d '\r\n' | sed 's/::/: :/g')"
+            echo "::error::Title must follow Conventional Commits 'type(scope): what changes' (types: ${types//|/, }). Got: $clean"
+            failed=1
+          fi
+          python3 - <<'PY' || failed=1
+          import os, re, sys
+          SECTIONS = ["Summary", "Changes", "How I tested", "Security notes"]
+          if os.environ.get("AUTHOR") == "dependabot[bot]":
+              sys.exit(0)
+          body = re.sub(r"<!--.*?-->", "", os.environ.get("BODY") or "", flags=re.S)
+          if not body.strip():
+              print("::error::Empty PR description. Fill in the template: " + ", ".join(SECTIONS) + ".")
+              sys.exit(1)
+          blocks, current = {}, None
+          for line in body.splitlines():
+              m = re.match(r"^\s*#{1,6}\s*(.+?)\s*#*\s*$", line)
+              if m:
+                  current = m.group(1).strip().lower()
+                  blocks.setdefault(current, "")
+              elif current is not None:
+                  blocks[current] += line + "\n"
+          missing = []
+          for s in SECTIONS:
+              text = blocks.get(s.lower())
+              useful = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s*$", "", text or "").strip()
+              if text is None:
+                  missing.append(f"{s} (missing)")
+              elif not useful:
+                  missing.append(f"{s} (empty)")
+          if missing:
+              print("::error::Incomplete PR description: " + "; ".join(missing) + ".")
+              sys.exit(1)
+          PY
+          exit $failed
+
+      - name: Files that never go into history
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          limit=$(( ${MAX_FILE_MB%.*} * 1024 * 1024 ))
+          failed=0
+          while IFS= read -r -d '' f; do
+            name="${f##*/}"; dir="/${f%/*}/"; [ "$f" = "$name" ] && dir="/"
+            mode="$(git ls-tree "$HEAD" -- "$f" | awk '{print $1}')"
+            reason=""
+            if [ "$mode" = 120000 ]; then reason="symlink"
+            elif [[ "/$f/" == */node_modules/* ]]; then reason="node_modules"
+            elif [[ "$name" == .env || ( "$name" == .env.* && "$name" != .env.example && "$name" != .env.sample ) ]]; then reason=".env file"
+            elif [[ "$name" == .dev.vars ]]; then reason="Wrangler secrets file"
+            elif [[ "$name" == *.log ]]; then reason="log file"
+            elif [[ "$dir" =~ /(dist|build|\.next|out|coverage|\.turbo|\.wrangler)/ ]]; then reason="build output"
+            elif [ "$name" = .DS_Store ]; then reason=".DS_Store"
+            else
+              size="$(git cat-file -s "$HEAD:$f" 2>/dev/null || echo 0)"
+              [ "$size" -gt "$limit" ] && reason="$(( size / 1048576 )) MB file, above ${MAX_FILE_MB} MB"
+            fi
+            if [ -n "$reason" ]; then
+              echo "::error file=$f::$f — $reason. Untrack it (git rm --cached) and add the pattern to .gitignore."
+              failed=1
+            fi
+          done < <(git diff -z --name-only --diff-filter=d "$BASE...$HEAD")
+          [ "$failed" = 0 ] && echo "No forbidden files in this PR."
+          exit $failed

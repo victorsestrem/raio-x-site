@@ -1,0 +1,45 @@
+name: Feature or new check
+description: Suggest a new check, a new area or an improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        New checks must only use **public** data — what any visitor sees while browsing.
+        No guessing hidden paths, no login attempts, no port scans. See "Responsible use" in the README.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - performance
+        - seo
+        - links
+        - frontend-errors
+        - security
+        - mobile-ui
+        - accessibility
+        - sales
+        - privacy
+        - tech-stack
+        - other / tooling
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What should it detect, and why does it matter to a site owner?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it be detected from public data?
+      description: Header, HTML element, DNS record, public API…
+  - type: checkboxes
+    id: ethics
+    attributes:
+      label: Responsible use
+      options:
+        - label: This only needs data that any visitor can see.
+          required: true

@@ -1,0 +1,45 @@
+name: Bug report
+description: A check reported something wrong, missed something obvious, or the tool crashed.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please use a **public** website you own or a test page — never paste
+        private data, tokens or anything that is not publicly visible.
+  - type: input
+    id: url
+    attributes:
+      label: Website analyzed
+      placeholder: https://example.com
+  - type: dropdown
+    id: entry
+    attributes:
+      label: Where did you run it?
+      options: [Web page, CLI (npx), GitHub Action, Local development]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you got. Include the finding id (e.g. `security/missing-hsts`) if any.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: 0.1.0 or a commit SHA
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety
+      options:
+        - label: I did not include secrets or non-public data.
+          required: true
