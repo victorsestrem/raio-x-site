@@ -71,6 +71,7 @@ export default defineConfig(
     files: [
       "packages/collector/src/**/*.ts",
       "packages/checks/src/**/*.ts",
+      "packages/report/src/**/*.ts",
       "packages/adapters/src/**/*.ts",
     ],
     ignores: ["packages/adapters/src/node/**", "**/*.test.ts"],
@@ -84,7 +85,11 @@ export default defineConfig(
     },
   },
   {
-    files: ["packages/collector/src/**/*.ts", "packages/checks/src/**/*.ts"],
+    files: [
+      "packages/collector/src/**/*.ts",
+      "packages/checks/src/**/*.ts",
+      "packages/report/src/**/*.ts",
+    ],
     rules: {
       "no-restricted-globals": [
         "error",
