@@ -5,6 +5,9 @@
     "lib": ["ES2023"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    // Workspace packages export their TypeScript sources under the "source" condition, so editors,
+    // typecheck and ESLint read sources directly. Build configs turn it off to consume dist/.
+    "customConditions": ["source"],
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,
     "isolatedModules": true,

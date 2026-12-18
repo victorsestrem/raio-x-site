@@ -40,50 +40,81 @@ CI runs the same commands on every pull request.
 - **No `any`, no empty `catch`.** Validate external input with zod at the edges.
 - **Tests first for bugs:** write the failing test, then the fix.
 
-## How to write a new check
+## Writing a check
 
-A check is a small plugin: given a snapshot of the site (already collected), it returns findings. It
-makes no network calls of its own unless it really needs one, and then only through the ports.
+A check is a small plugin: given the snapshot of the site (already collected by
+`packages/collector`), it returns findings. It makes no network calls: everything it needs is in the
+snapshot — pages with their parsed `document` (title, meta tags, headings, links, Open Graph,
+JSON-LD…), headers, `robots.txt`, sitemap, redirect probes and DNS. If a check needs data that is not
+there yet, extend the collector first.
 
-1. Pick the area (`seo`, `security`, `links`…) and a stable id: `<area>/<slug>`, e.g.
-   `security/missing-hsts`. The id never changes once released.
-2. Create the check in `packages/checks/src/<area>/<slug>.ts` (the package arrives in Phase 1):
+1. Pick the area (`seo`, `security`, `links`…) and a stable id per rule: `<area>/<slug>`, e.g.
+   `seo/favicon`. The id never changes once released.
+2. Create `packages/checks/src/<area>/<slug>.ts`. This is the real favicon check,
+   [`packages/checks/src/seo/favicon.ts`](packages/checks/src/seo/favicon.ts):
 
    ```ts
-   import { ok, type Check, type Finding } from "@raio-x-site/core";
+   import { failed, notChecked, passed, snapshotCheck, startPage, type Rule } from "../define.js";
 
-   export const missingHsts: Check = {
-     id: "security/missing-hsts",
-     area: "security",
-     title: "HSTS header",
-     run: (snapshot) => {
-       const hsts = snapshot.pages[0]?.headers["strict-transport-security"];
-       const finding: Finding = {
-         id: "security/missing-hsts",
-         area: "security",
-         severity: "medium",
-         status: hsts ? "passed" : "failed",
-         title: "Browsers are not told to always use HTTPS",
-         evidence: hsts
-           ? `strict-transport-security: ${hsts}`
-           : "No Strict-Transport-Security header",
-         whyItMatters:
-           "Without HSTS, a visitor on public Wi-Fi can be downgraded to an insecure connection.",
-         howToFix:
-           "Send `Strict-Transport-Security: max-age=31536000; includeSubDomains` on HTTPS responses.",
-       };
-       return Promise.resolve(ok([finding]));
-     },
+   export const favicon: Rule = {
+     id: "seo/favicon",
+     area: "seo",
+     severity: "low",
+     title: "Ícone do site (favicon) não declarado",
+     passedTitle: "Ícone do site declarado",
+     whyItMatters:
+       "O favicon aparece na aba do navegador, nos favoritos e ao lado do seu site no resultado do Google no celular. Sem ele, o site parece inacabado.",
+     howToFix:
+       'Adicione <link rel="icon" href="/favicon.png"> (32×32 px ou maior) e <link rel="apple-touch-icon" href="/apple-touch-icon.png"> (180×180 px).',
    };
+
+   export const faviconCheck = snapshotCheck(
+     { id: "seo/favicon", area: "seo", title: "Ícone do site" },
+     (snapshot) => {
+       const start = startPage(snapshot);
+       if (start === null)
+         return [notChecked(favicon, "A página inicial não pôde ser lida como HTML.")];
+       const icons = start.document.icons;
+       return [
+         icons.length > 0
+           ? passed(favicon, icons.join(", "))
+           : failed(favicon, 'Nenhum <link rel="icon"> na página inicial.'),
+       ];
+     },
+   );
    ```
+
+   - A `Rule` holds the owner-facing texts, in Brazilian Portuguese (the report language): the title
+     when it fails, the title when it passes, `whyItMatters` and `howToFix`.
+   - `snapshotCheck` turns a pure, synchronous `(snapshot) => Finding[]` into a core `Check`. If it
+     throws, `runChecks` records a `not-checked` finding instead of breaking the report.
+   - `passed`, `failed` and `notChecked` build the finding. Evidence is cleaned of control characters
+     and capped, because it quotes the website.
+   - Without the data it needs (here: the start page is not HTML), return `notChecked`: never guess,
+     and never lower the score for what could not be seen.
 
 3. Write it for a **site owner**: `whyItMatters` in plain language, `howToFix` actionable. Never
    include exploitation steps.
 4. Pick the severity honestly (`critical` · `high` · `medium` · `low` · `info`). It drives the score —
    see the rule in [`packages/core/src/score.ts`](packages/core/src/score.ts).
-5. Test it offline with a hand-written or saved snapshot: one test where the site passes, one where
-   it fails, and edge cases (missing page, odd header casing).
-6. Register it in the area's index and add a changeset (`pnpm changeset`).
+5. Test it offline: build snapshots from HTML with the helpers in
+   [`packages/checks/src/test-helpers.ts`](packages/checks/src/test-helpers.ts) (`site`, `page`,
+   `probe`…) — one case where the site passes, one where it fails, one where it cannot be checked.
+   See [`packages/checks/src/seo/seo-checks.test.ts`](packages/checks/src/seo/seo-checks.test.ts):
+
+   ```ts
+   describe("seo/favicon", () => {
+     it("passes with an icon link and fails without", async () => {
+       expect(await statuses(faviconCheck, good)).toEqual({ "seo/favicon": "passed" });
+       expect(await statuses(faviconCheck, bad)).toEqual({ "seo/favicon": "failed" });
+       expect(await statuses(faviconCheck, notHtml)).toEqual({ "seo/favicon": "not-checked" });
+     });
+   });
+   ```
+
+6. Register it in the area's list (`SEO_CHECKS` in
+   [`packages/checks/src/seo/index.ts`](packages/checks/src/seo/index.ts)), update the findings
+   snapshot (`pnpm vitest run -u` and review the diff) and add a changeset (`pnpm changeset`).
 
 ## Commits and pull requests
 

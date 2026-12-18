@@ -3,8 +3,17 @@ import type { Finding } from "./finding.js";
 import { scoreArea, type AreaScore } from "./score.js";
 import { severityRank } from "./severity.js";
 
+/**
+ * Version of the JSON shape of `Report` (see `report.schema.json`). Bumped on any breaking change,
+ * so consumers of `--json` can tell what they are reading.
+ */
+export const REPORT_SCHEMA_VERSION = 1;
+
 export interface Report {
+  readonly schemaVersion: typeof REPORT_SCHEMA_VERSION;
   readonly targetUrl: string;
+  /** Final URLs of the pages that were read, start page first. */
+  readonly pagesAnalyzed: readonly string[];
   /** ISO 8601. */
   readonly startedAt: string;
   /** ISO 8601. */
@@ -22,6 +31,7 @@ export interface Report {
 
 export interface BuildReportInput {
   readonly targetUrl: string;
+  readonly pagesAnalyzed?: readonly string[];
   readonly startedAt: Date;
   readonly finishedAt: Date;
   readonly findings: readonly Finding[];
@@ -45,7 +55,9 @@ export const buildReport = (input: BuildReportInput): Report => {
     scored.length === 0 ? null : Math.round(scored.reduce((sum, s) => sum + s, 0) / scored.length);
 
   return {
+    schemaVersion: REPORT_SCHEMA_VERSION,
     targetUrl: input.targetUrl,
+    pagesAnalyzed: input.pagesAnalyzed ?? [],
     startedAt: input.startedAt.toISOString(),
     finishedAt: input.finishedAt.toISOString(),
     durationMs: Math.max(0, input.finishedAt.getTime() - input.startedAt.getTime()),

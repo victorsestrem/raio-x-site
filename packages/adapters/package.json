@@ -1,0 +1,32 @@
+{
+  "name": "@raio-x-site/adapters",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Port implementations: polite HTTP with SSRF protection, DNS-over-HTTPS and a Node.js address guard.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "source": "./src/node/index.ts",
+      "types": "./dist/node/index.d.ts",
+      "default": "./dist/node/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@raio-x-site/core": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

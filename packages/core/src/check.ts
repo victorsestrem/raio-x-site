@@ -14,7 +14,7 @@ export interface Check {
   run(snapshot: SiteSnapshot, ports: Ports): Promise<Result<readonly Finding[]>>;
 }
 
-const describe = (error: DomainError): string => {
+export const describeError = (error: DomainError): string => {
   switch (error.kind) {
     case "invalid-url":
       return `Invalid URL: ${error.reason}`;
@@ -26,6 +26,8 @@ const describe = (error: DomainError): string => {
       return `Timed out after ${String(error.afterMs)} ms`;
     case "unavailable":
       return `Unavailable: ${error.message}`;
+    case "blocked":
+      return `Blocked: ${error.reason}`;
   }
 };
 
@@ -56,7 +58,7 @@ export const runCheck = async (
       return result.value;
     }
     ports.logger.warn("check returned an error", { checkId: check.id, error: result.error });
-    return [notCheckedFinding(check, describe(result.error))];
+    return [notCheckedFinding(check, describeError(result.error))];
   } catch (thrown: unknown) {
     const message = thrown instanceof Error ? thrown.message : String(thrown);
     ports.logger.error("check threw", { checkId: check.id, message });

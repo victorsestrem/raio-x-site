@@ -1,0 +1,45 @@
+import { DohDnsResolver, PoliteHttpClient, userAgentFor } from "@raio-x-site/adapters";
+import { NodeAddressGuard } from "@raio-x-site/adapters/node";
+import type { Clock, DnsResolver, Logger, Ports } from "@raio-x-site/core";
+
+export interface NodePortsOptions {
+  readonly version: string;
+  readonly stderr: (text: string) => void;
+  /** Test seams. The CLI entry point never sets them. */
+  readonly fetch?: typeof fetch;
+  readonly dns?: DnsResolver;
+  readonly clock?: Clock;
+  readonly minIntervalMs?: number;
+  /** Test-only, see `PoliteHttpClientOptions.allowPrivateForTesting`. Never reachable from argv. */
+  readonly allowPrivateForTesting?: boolean;
+}
+
+/** Only errors reach stderr: a check that could not run already shows up as "not checked". */
+const stderrLogger = (write: (text: string) => void): Logger => {
+  const quiet = (): void => undefined;
+  return {
+    debug: quiet,
+    info: quiet,
+    warn: quiet,
+    error: (message, context) => {
+      write(`[erro] ${message}${context ? ` ${JSON.stringify(context)}` : ""}\n`);
+    },
+  };
+};
+
+/** The real adapters, wired for Node.js: polite HTTP with both SSRF layers, DoH DNS, system clock. */
+export const createNodePorts = (options: NodePortsOptions): Ports => {
+  const http = new PoliteHttpClient({
+    userAgent: userAgentFor(options.version),
+    guard: new NodeAddressGuard(),
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+    ...(options.minIntervalMs === undefined ? {} : { minIntervalMs: options.minIntervalMs }),
+    ...(options.allowPrivateForTesting === true ? { allowPrivateForTesting: true } : {}),
+  });
+  return {
+    http,
+    dns: options.dns ?? new DohDnsResolver(options.fetch ? { fetch: options.fetch } : {}),
+    clock: options.clock ?? { now: () => new Date() },
+    logger: stderrLogger(options.stderr),
+  };
+};
