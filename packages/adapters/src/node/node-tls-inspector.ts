@@ -74,13 +74,21 @@ export class NodeTlsInspector implements TlsInspector {
         resolve(err({ kind: "network", message: messageOf(thrown) }));
         return;
       }
+      // A wall-clock deadline: the socket's own timeout only fires when it is idle, so a server
+      // that trickles bytes could otherwise hold the handshake open forever.
+      const timeout = (): void => {
+        settle(err({ kind: "timeout", afterMs: timeoutMs }));
+      };
+      const deadline = setTimeout(timeout, timeoutMs);
+      let settled = false;
       const settle = (result: Result<TlsCertificate>): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(deadline);
         socket.destroy();
         resolve(result);
       };
-      socket.setTimeout(timeoutMs, () => {
-        settle(err({ kind: "timeout", afterMs: timeoutMs }));
-      });
+      socket.setTimeout(timeoutMs, timeout);
       socket.once("error", (error) => {
         settle(err({ kind: "network", message: error.message }));
       });

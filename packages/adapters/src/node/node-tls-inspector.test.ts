@@ -19,7 +19,8 @@ type Outcome =
       readonly authorizationError?: Error | string | null;
     }
   | { readonly kind: "error"; readonly message: string }
-  | { readonly kind: "silent" };
+  | { readonly kind: "silent" }
+  | { readonly kind: "trickle" };
 
 /** A fake TLS socket that answers on the next tick, as configured. Never touches the network. */
 const fakeConnect = (outcome: Outcome) => {
@@ -39,7 +40,8 @@ const fakeConnect = (outcome: Outcome) => {
     setTimeout(() => {
       if (outcome.kind === "secure") emitter.emit("secureConnect");
       else if (outcome.kind === "error") emitter.emit("error", new Error(outcome.message));
-      else onTimeout?.();
+      else if (outcome.kind === "silent") onTimeout?.();
+      // "trickle": keeps the socket busy, so the idle timeout never fires.
     }, 0);
     return socket;
   });
@@ -130,6 +132,11 @@ describe("NodeTlsInspector", () => {
     expect(
       await new NodeTlsInspector(permissiveGuard(), silent.connect).inspect("a.com", 700),
     ).toEqual(err({ kind: "timeout", afterMs: 700 }));
+    const trickle = fakeConnect({ kind: "trickle" });
+    expect(
+      await new NodeTlsInspector(permissiveGuard(), trickle.connect).inspect("a.com", 20),
+    ).toEqual(err({ kind: "timeout", afterMs: 20 }));
+    expect(trickle.destroyed).toEqual(["a.com"]);
     const throwing: TlsConnect = () => {
       throw new Error("bad options");
     };
