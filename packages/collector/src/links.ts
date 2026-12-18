@@ -22,12 +22,16 @@ export const DEFAULT_LINK_LIMITS: Readonly<Record<LinkKind, number>> = {
 /** One step = one link, which may cost a second request (GET after a refused HEAD). */
 export const DEFAULT_LINKS_PER_BATCH = 8;
 export const DEFAULT_LINK_TIMEOUT_MS = 10_000;
+/** The whole link phase stops after this; what is left is reported as beyond this run's limit. */
+export const DEFAULT_LINK_TOTAL_MS = 120_000;
 
 export interface LinkCheckOptions {
   readonly maxInternal?: number;
   readonly maxExternal?: number;
   readonly maxResources?: number;
   readonly timeoutMs?: number;
+  /** Total time for the link phase, counted from the first batch (needs a clock). */
+  readonly maxTotalMs?: number;
 }
 
 /** A link waiting to be checked. */
@@ -42,8 +46,11 @@ export interface LinkTarget {
  * `checkLinksBatch`. Every URL in `queue` comes from a page of the snapshot; nothing else is requested.
  */
 export interface LinkCheckState {
-  readonly version: 1;
+  readonly version: 2;
   readonly timeoutMs: number;
+  readonly maxTotalMs: number;
+  /** ISO time after which no link is asked; set by the first batch that has a clock. */
+  readonly deadline: string | null;
   /** Host of the start page: same-host redirects of internal links are checked against robots.txt. */
   readonly siteHost: string;
   /** `null` = robots.txt unreadable, so no internal URL may be requested (RFC 9309). */
@@ -95,6 +102,18 @@ const knownResults = (
  * capped per kind. Internal links that robots.txt disallows are skipped; external links are checked
  * only themselves — the engine never crawls another site.
  */
+/**
+ * Links that look like actions, not pages: asking for them could log someone out, unsubscribe an
+ * address, fill a cart or delete something. They are listed as not requested, never asked.
+ */
+const ACTION_LINK =
+  /(?:^|[/_.?&=-])(?:log-?out|log-?off|sign-?out|sair|unsubscribe|descadastr[a-z]*|add[-_]to[-_]cart|delete|excluir|remover)(?:[/_.?&=-]|$)/i;
+
+export const looksLikeAction = (url: string): boolean => {
+  const parsed = new URL(url);
+  return ACTION_LINK.test(`${parsed.pathname}${parsed.search}`);
+};
+
 export const startLinkCheck = (
   snapshot: SiteSnapshot,
   options: LinkCheckOptions = {},
@@ -126,6 +145,20 @@ export const startLinkCheck = (
       results.push({ ...knownResult, kind, foundOn });
       return;
     }
+    if (kind !== "resource" && looksLikeAction(url)) {
+      results.push({
+        url,
+        kind,
+        foundOn,
+        method: "HEAD",
+        status: null,
+        finalUrl: null,
+        redirects: 0,
+        errorKind: "blocked",
+        error: "Looks like an action (log out, unsubscribe, cart, delete): not requested.",
+      });
+      return;
+    }
     if (kind === "internal" && !allowed(rules, new URL(url))) {
       skippedByRobots.push(url);
       return;
@@ -149,8 +182,10 @@ export const startLinkCheck = (
   }
 
   return {
-    version: 1,
+    version: 2,
     timeoutMs: limit(options.timeoutMs, DEFAULT_LINK_TIMEOUT_MS) || DEFAULT_LINK_TIMEOUT_MS,
+    maxTotalMs: limit(options.maxTotalMs, DEFAULT_LINK_TOTAL_MS),
+    deadline: null,
     siteHost,
     robotsTxt,
     queue,
@@ -162,14 +197,34 @@ export const startLinkCheck = (
 
 export const isLinkCheckDone = (state: LinkCheckState): boolean => state.queue.length === 0;
 
-/** Runs at most `steps` link checks and returns the new state. Never throws for a failed request. */
+/** Everything still queued moves to "beyond the limit": the time for the link phase is over. */
+const giveUp = (state: LinkCheckState): LinkCheckState => {
+  const skippedOverLimit = { ...state.skippedOverLimit };
+  for (const target of state.queue) skippedOverLimit[target.kind] += 1;
+  return { ...state, queue: [], skippedOverLimit };
+};
+
+/**
+ * Runs at most `steps` link checks and returns the new state. Never throws for a failed request.
+ * With a clock, the first batch sets the deadline and no link is asked after it.
+ */
 export const checkLinksBatch = async (
   state: LinkCheckState,
-  ports: Pick<Ports, "http">,
+  ports: Pick<Ports, "http"> & Partial<Pick<Ports, "clock">>,
   steps = DEFAULT_LINKS_PER_BATCH,
 ): Promise<LinkCheckState> => {
-  let current = state;
+  const clock = ports.clock;
+  let current =
+    clock !== undefined && state.deadline === null
+      ? { ...state, deadline: new Date(clock.now().getTime() + state.maxTotalMs).toISOString() }
+      : state;
   for (let done = 0; done < steps && current.queue.length > 0; done++) {
+    if (
+      clock !== undefined &&
+      current.deadline !== null &&
+      clock.now().getTime() >= Date.parse(current.deadline)
+    )
+      return giveUp(current);
     const [target, ...rest] = current.queue;
     if (target === undefined) break;
     const result = await checkLink(current, target, ports);

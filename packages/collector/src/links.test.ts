@@ -210,6 +210,57 @@ describe("checkLinksBatch — checking", () => {
     expect(site.hits.some((h) => h.url.includes(".git"))).toBe(false);
   });
 
+  it("stops asking when the time for the link phase is over and counts the rest as beyond the limit", async () => {
+    const snapshot = snapshotOf({
+      pages: [
+        pageOf(
+          "https://example.com/",
+          html('<a href="/a">a</a><a href="/b">b</a><a href="https://fora.com/">fora</a>'),
+        ),
+      ],
+    });
+    const site = fakeSite({ "https://example.com/a": { status: 200 } });
+    let reading = 0;
+    // Every reading of the clock is 100 s later: the deadline (120 s) passes after one link.
+    const clock = { now: () => new Date(Date.UTC(2026, 11, 18) + 100_000 * reading++) };
+    const state = await checkLinksBatch(startLinkCheck(snapshot), { ...site, clock });
+    expect(isLinkCheckDone(state)).toBe(true);
+    expect(state.deadline).toBe("2026-12-18T00:02:00.000Z");
+    const links = finishLinkCheck(state);
+    expect(links.results.map((r) => r.url)).toEqual(["https://example.com/a"]);
+    expect(links.skippedOverLimit).toEqual({ internal: 1, external: 1, resource: 0 });
+    expect(site.hits.map((h) => h.url)).toEqual(["https://example.com/a"]);
+  });
+
+  it("never asks for links that look like actions, and lists them as not requested", async () => {
+    const snapshot = snapshotOf({
+      pages: [
+        pageOf(
+          "https://example.com/",
+          html(
+            [
+              '<a href="/conta/logout">Sair</a>',
+              '<a href="/loja/?add-to-cart=42">Comprar</a>',
+              '<a href="https://news.fora.com/unsubscribe?id=9">Descadastrar</a>',
+              '<a href="/posts/7/delete">Apagar</a>',
+              '<a href="/deleted-scenes">Cenas</a>',
+            ].join(""),
+          ),
+        ),
+      ],
+    });
+    const site = fakeSite({ "https://example.com/deleted-scenes": { status: 200 } });
+    const links = await runAll(snapshot, site);
+    expect(links.results.map((r) => [r.url, r.status, r.errorKind])).toEqual([
+      ["https://example.com/conta/logout", null, "blocked"],
+      ["https://example.com/loja/?add-to-cart=42", null, "blocked"],
+      ["https://news.fora.com/unsubscribe?id=9", null, "blocked"],
+      ["https://example.com/posts/7/delete", null, "blocked"],
+      ["https://example.com/deleted-scenes", 200, null],
+    ]);
+    expect(site.hits.map((h) => h.url)).toEqual(["https://example.com/deleted-scenes"]);
+  });
+
   it("refuses links to internal and cloud-metadata addresses without a single request", async () => {
     const snapshot = snapshotOf({
       pages: [

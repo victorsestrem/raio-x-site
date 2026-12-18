@@ -41,7 +41,10 @@ verification, so the engine is deliberately limited:
   repository.
 - **Links, slowly:** only the links and files the pages read actually show, `HEAD` first (`GET` only
   when `HEAD` is refused), at most 100 internal links, 50 external links and 50 files per analysis.
-  An external link is checked itself only — nothing behind it is crawled.
+  An external link is checked itself only — nothing behind it is crawled. Links that look like
+  actions (log out, unsubscribe, add to cart, delete) are never requested, the whole link phase
+  stops after 120 seconds, and a site that turns robots away (401, 403, 429, 999) is reported as not
+  checked, never as broken.
 - **Reports, never exploits:** every finding says what is wrong and how to fix it — never how to
   attack it.
 - **Third parties:** the analyzed domain is looked up in the public DNS-over-HTTPS resolvers of

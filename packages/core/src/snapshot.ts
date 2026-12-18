@@ -176,7 +176,7 @@ export interface LinkResult {
 
 export interface LinkCheckSnapshot {
   readonly results: readonly LinkResult[];
-  /** Links found but not requested because a ceiling was reached, per kind. */
+  /** Links found but not requested because a ceiling (count or total time) was reached, per kind. */
   readonly skippedOverLimit: Readonly<Record<LinkKind, number>>;
   /** Internal links not requested because robots.txt disallows them. */
   readonly skippedByRobots: readonly string[];

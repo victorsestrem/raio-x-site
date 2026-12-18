@@ -40,7 +40,10 @@ o motor é limitado de propósito:
   `robots.txt` além da página inicial e se identifica no User-Agent com link para este repositório.
 - **Links, com calma:** só os links e arquivos que as páginas lidas mostram, `HEAD` primeiro (`GET` só
   quando o `HEAD` é recusado), no máximo 100 links internos, 50 externos e 50 arquivos por análise.
-  Link para outro site é conferido só ele — nada atrás dele é rastreado.
+  Link para outro site é conferido só ele — nada atrás dele é rastreado. Link com cara de ação
+  (sair, descadastrar, pôr no carrinho, apagar) nunca é pedido, a fase de links para depois de 120
+  segundos, e site que recusa robôs (401, 403, 429, 999) aparece como não conferido, nunca como
+  quebrado.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
 - **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
   (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`), e o registro dele no RDAP pelo
