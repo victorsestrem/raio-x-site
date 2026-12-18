@@ -22,7 +22,26 @@ export const makeFinding = (
 export const snapshot: SiteSnapshot = {
   targetUrl: "https://example.com/",
   collectedAt: "2026-12-18T12:00:00.000Z",
-  pages: [{ url: "https://example.com/", status: 200, headers: {}, html: "<html></html>" }],
+  pages: [
+    {
+      requestedUrl: "https://example.com/",
+      url: "https://example.com/",
+      status: 200,
+      headers: {},
+      html: "<html></html>",
+      bodyTruncated: false,
+      redirects: [],
+      elapsedMs: 0,
+      document: null,
+    },
+  ],
+  robotsTxt: null,
+  sitemap: null,
+  httpProbe: null,
+  hostTwinProbe: null,
+  dns: null,
+  disallowedByRobots: [],
+  failures: [],
 };
 
 export interface RecordingLogger extends Logger {

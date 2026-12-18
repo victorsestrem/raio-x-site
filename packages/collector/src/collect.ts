@@ -1,0 +1,382 @@
+import {
+  describeError,
+  err,
+  ok,
+  type CollectionFailure,
+  type DnsSnapshot,
+  type PageSnapshot,
+  type Ports,
+  type RedirectProbe,
+  type Result,
+  type SiteSnapshot,
+  type SitemapSnapshot,
+  type TargetUrl,
+  type TextResource,
+} from "@raio-x-site/core";
+
+import { parseDocument } from "./html/parse-document.js";
+import { parseSitemap } from "./html/parse-sitemap.js";
+import { isAllowedByRobots, parseRobots } from "./robots.js";
+import { hostTwin, isHtmlContentType, isInternalPage, normalizePageUrl } from "./urls.js";
+
+/** Hard ceiling from the ethics rules (ESCOPO, section 2): never more pages than this. */
+export const MAX_PAGES_LIMIT = 15;
+export const DEFAULT_TIMEOUT_MS = 10_000;
+/** Steps per batch. Each step is one request (two for DNS); redirects add to it. */
+export const DEFAULT_STEPS_PER_BATCH = 5;
+
+export interface CollectOptions {
+  /** Pages to read, the start page included. 1–15, default 15. */
+  readonly maxPages?: number;
+  /** Deadline per request. Default 10 s. */
+  readonly timeoutMs?: number;
+}
+
+/** One unit of work. Steps run in queue order; some steps add the next ones. */
+export type CollectStep =
+  | { readonly kind: "start-page" }
+  | { readonly kind: "robots" }
+  | { readonly kind: "sitemap"; readonly url: string }
+  | { readonly kind: "plan-pages" }
+  | { readonly kind: "http-probe" }
+  | { readonly kind: "host-twin-probe" }
+  | { readonly kind: "dns" }
+  | { readonly kind: "page"; readonly url: string };
+
+/**
+ * Everything the collection knows so far. Plain JSON on purpose: the Worker stores it between calls
+ * (`JSON.stringify` / `JSON.parse`) and resumes with `collectBatch`.
+ */
+export interface CollectState {
+  readonly version: 1;
+  readonly targetUrl: string;
+  readonly maxPages: number;
+  readonly timeoutMs: number;
+  readonly startedAt: string;
+  readonly queue: readonly CollectStep[];
+  readonly startPage: PageSnapshot | null;
+  /** Why the start page could not be read. The collection stops there. */
+  readonly startPageError: string | null;
+  readonly internalPages: readonly PageSnapshot[];
+  readonly robotsTxt: TextResource | null;
+  readonly sitemap: SitemapSnapshot | null;
+  readonly httpProbe: RedirectProbe | null;
+  readonly hostTwinProbe: RedirectProbe | null;
+  readonly dns: DnsSnapshot | null;
+  readonly disallowedByRobots: readonly string[];
+  readonly failures: readonly CollectionFailure[];
+}
+
+export const startCollection = (
+  target: TargetUrl,
+  ports: Pick<Ports, "clock">,
+  options: CollectOptions = {},
+): CollectState => ({
+  version: 1,
+  targetUrl: target.href,
+  maxPages: Math.min(MAX_PAGES_LIMIT, Math.max(1, Math.trunc(options.maxPages ?? MAX_PAGES_LIMIT))),
+  timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+  startedAt: ports.clock.now().toISOString(),
+  queue: [{ kind: "start-page" }],
+  startPage: null,
+  startPageError: null,
+  internalPages: [],
+  robotsTxt: null,
+  sitemap: null,
+  httpProbe: null,
+  hostTwinProbe: null,
+  dns: null,
+  disallowedByRobots: [],
+  failures: [],
+});
+
+export const isCollectionDone = (state: CollectState): boolean => state.queue.length === 0;
+
+/**
+ * Runs at most `steps` steps and returns the new state. Never throws for an expected failure: a
+ * request that fails is recorded in the state and the collection goes on.
+ */
+export const collectBatch = async (
+  state: CollectState,
+  ports: Pick<Ports, "http" | "dns">,
+  steps = DEFAULT_STEPS_PER_BATCH,
+): Promise<CollectState> => {
+  let current = state;
+  for (let done = 0; done < steps && current.queue.length > 0; done++) {
+    const [step, ...rest] = current.queue;
+    if (step === undefined) break;
+    current = await runStep({ ...current, queue: rest }, step, ports);
+  }
+  return current;
+};
+
+/** The snapshot, once the collection is done; the start page error if it could not be read. */
+export const finishCollection = (
+  state: CollectState,
+  ports: Pick<Ports, "clock">,
+): Result<SiteSnapshot> => {
+  if (state.startPage === null) {
+    const reason = state.startPageError ?? "the collection has not run yet";
+    return err({ kind: "unavailable", message: `Could not read ${state.targetUrl}: ${reason}` });
+  }
+  return ok({
+    targetUrl: state.targetUrl,
+    collectedAt: ports.clock.now().toISOString(),
+    pages: [state.startPage, ...state.internalPages],
+    robotsTxt: state.robotsTxt,
+    sitemap: state.sitemap,
+    httpProbe: state.httpProbe,
+    hostTwinProbe: state.hostTwinProbe,
+    dns: state.dns,
+    disallowedByRobots: state.disallowedByRobots,
+    failures: state.failures,
+  });
+};
+
+/** Convenience for runtimes without call limits (the CLI): every batch in one go. */
+export const collectSnapshot = async (
+  target: TargetUrl,
+  ports: Pick<Ports, "http" | "dns" | "clock">,
+  options: CollectOptions = {},
+): Promise<Result<SiteSnapshot>> => {
+  let state = startCollection(target, ports, options);
+  while (!isCollectionDone(state)) {
+    state = await collectBatch(state, ports);
+  }
+  return finishCollection(state, ports);
+};
+
+const runStep = async (
+  state: CollectState,
+  step: CollectStep,
+  ports: Pick<Ports, "http" | "dns">,
+): Promise<CollectState> => {
+  switch (step.kind) {
+    case "start-page":
+      return readStartPage(state, ports);
+    case "robots":
+      return readRobots(state, ports);
+    case "sitemap":
+      return readSitemap(state, step.url, ports);
+    case "plan-pages":
+      return planPages(state);
+    case "http-probe":
+      return { ...state, httpProbe: await probe(state, httpVersionOf(state), ports) };
+    case "host-twin-probe":
+      return { ...state, hostTwinProbe: await probe(state, hostTwinOf(state), ports) };
+    case "dns":
+      return { ...state, dns: await readDns(siteUrl(state).hostname, ports) };
+    case "page":
+      return readInternalPage(state, step.url, ports);
+  }
+};
+
+/** The final URL of the start page: robots, sitemap and internal pages are relative to it. */
+const siteUrl = (state: CollectState): URL => new URL(state.startPage?.url ?? state.targetUrl);
+
+const httpVersionOf = (state: CollectState): string => `http://${siteUrl(state).host}/`;
+
+const hostTwinOf = (state: CollectState): string => {
+  const site = siteUrl(state);
+  return `${site.protocol}//${hostTwin(site.hostname)}/`;
+};
+
+const fetchPage = async (
+  url: string,
+  state: CollectState,
+  ports: Pick<Ports, "http">,
+): Promise<Result<PageSnapshot>> => {
+  const response = await ports.http.request({ url, method: "GET", timeoutMs: state.timeoutMs });
+  if (!response.ok) return response;
+  const { value } = response;
+  const isHtml = isHtmlContentType(value.headers["content-type"], value.body);
+  return ok({
+    requestedUrl: url,
+    url: value.url,
+    status: value.status,
+    headers: value.headers,
+    html: isHtml ? value.body : "",
+    bodyTruncated: value.bodyTruncated,
+    redirects: value.redirects,
+    elapsedMs: value.elapsedMs,
+    document: isHtml ? parseDocument(value.body, value.url) : null,
+  });
+};
+
+const readStartPage = async (
+  state: CollectState,
+  ports: Pick<Ports, "http">,
+): Promise<CollectState> => {
+  const page = await fetchPage(state.targetUrl, state, ports);
+  if (!page.ok) {
+    return { ...state, queue: [], startPageError: describeError(page.error) };
+  }
+  return {
+    ...state,
+    startPage: page.value,
+    queue: [
+      { kind: "robots" },
+      { kind: "plan-pages" },
+      { kind: "http-probe" },
+      { kind: "host-twin-probe" },
+      { kind: "dns" },
+      ...state.queue,
+    ],
+  };
+};
+
+const readText = async (
+  url: string,
+  state: CollectState,
+  ports: Pick<Ports, "http">,
+): Promise<Result<TextResource>> => {
+  const response = await ports.http.request({ url, method: "GET", timeoutMs: state.timeoutMs });
+  if (!response.ok) return response;
+  return ok({
+    url: response.value.url,
+    status: response.value.status,
+    contentType: response.value.headers["content-type"] ?? null,
+    body: response.value.body,
+  });
+};
+
+const withFailure = (state: CollectState, url: string, reason: string): CollectState => ({
+  ...state,
+  failures: [...state.failures, { url, reason }],
+});
+
+const readRobots = async (
+  state: CollectState,
+  ports: Pick<Ports, "http">,
+): Promise<CollectState> => {
+  const site = siteUrl(state);
+  const url = `${site.origin}/robots.txt`;
+  const robots = await readText(url, state, ports);
+  const sitemapStep = (target: string): CollectStep => ({ kind: "sitemap", url: target });
+  const fallback = `${site.origin}/sitemap.xml`;
+
+  if (!robots.ok) {
+    return {
+      ...withFailure(state, url, describeError(robots.error)),
+      queue: [sitemapStep(fallback), ...state.queue],
+    };
+  }
+  const declared =
+    robots.value.status === 200
+      ? parseRobots(robots.value.body).sitemaps.find((s) => sameHost(s, site.hostname))
+      : undefined;
+  return {
+    ...state,
+    robotsTxt: robots.value,
+    queue: [sitemapStep(declared ?? fallback), ...state.queue],
+  };
+};
+
+const sameHost = (raw: string, hostname: string): boolean => {
+  try {
+    return new URL(raw).hostname === hostname;
+  } catch {
+    return false;
+  }
+};
+
+const readSitemap = async (
+  state: CollectState,
+  url: string,
+  ports: Pick<Ports, "http">,
+): Promise<CollectState> => {
+  const resource = await readText(url, state, ports);
+  if (!resource.ok) return withFailure(state, url, describeError(resource.error));
+  const parsed =
+    resource.value.status === 200
+      ? parseSitemap(resource.value.body)
+      : { kind: "invalid" as const, locations: [] };
+  return { ...state, sitemap: { ...resource.value, ...parsed } };
+};
+
+/**
+ * Chooses the internal pages: links of the start page first, then sitemap entries; same host only,
+ * no tracking parameters, no files, no duplicates, and nothing robots.txt disallows. Without a
+ * readable robots.txt (network error or 5xx) no internal page is read at all: RFC 9309 says to
+ * assume everything is disallowed when the file is unreachable.
+ */
+const planPages = (state: CollectState): CollectState => {
+  const start = state.startPage;
+  if (start === null || state.maxPages <= 1) return state;
+  const site = siteUrl(state);
+  const robotsStatus = state.robotsTxt?.status ?? null;
+  if (robotsStatus === null || robotsStatus >= 500) return state;
+  const robots = parseRobots(robotsStatus === 200 ? (state.robotsTxt?.body ?? "") : "");
+
+  const seen = new Set(
+    [start.requestedUrl, start.url, ...start.redirects].map((u) => normalizePageUrl(u)),
+  );
+  const fromSitemap = state.sitemap?.kind === "urlset" ? state.sitemap.locations : [];
+  const chosen: string[] = [];
+  const disallowed: string[] = [];
+
+  for (const raw of [...(start.document?.links ?? []), ...fromSitemap]) {
+    if (chosen.length >= state.maxPages - 1) break;
+    const href = normalizePageUrl(raw);
+    if (href === null || seen.has(href) || !isInternalPage(href, site.hostname)) continue;
+    seen.add(href);
+    const url = new URL(href);
+    if (!isAllowedByRobots(robots, `${url.pathname}${url.search}`)) {
+      disallowed.push(href);
+      continue;
+    }
+    chosen.push(href);
+  }
+
+  return {
+    ...state,
+    disallowedByRobots: [...state.disallowedByRobots, ...disallowed],
+    queue: [...state.queue, ...chosen.map((url): CollectStep => ({ kind: "page", url }))],
+  };
+};
+
+const readInternalPage = async (
+  state: CollectState,
+  url: string,
+  ports: Pick<Ports, "http">,
+): Promise<CollectState> => {
+  const page = await fetchPage(url, state, ports);
+  if (!page.ok) return withFailure(state, url, describeError(page.error));
+  return { ...state, internalPages: [...state.internalPages, page.value] };
+};
+
+/** HEAD request that only records where an address leads. */
+const probe = async (
+  state: CollectState,
+  url: string,
+  ports: Pick<Ports, "http">,
+): Promise<RedirectProbe> => {
+  const response = await ports.http.request({ url, method: "HEAD", timeoutMs: state.timeoutMs });
+  if (!response.ok) {
+    return {
+      requestedUrl: url,
+      finalUrl: null,
+      status: null,
+      redirects: [],
+      error: describeError(response.error),
+    };
+  }
+  return {
+    requestedUrl: url,
+    finalUrl: response.value.url,
+    status: response.value.status,
+    redirects: response.value.redirects,
+    error: null,
+  };
+};
+
+/** TXT and MX of the site's domain (`www.` dropped, where SPF and mail records usually live). */
+const readDns = async (hostname: string, ports: Pick<Ports, "dns">): Promise<DnsSnapshot> => {
+  const domain = hostname.startsWith("www.") ? hostname.slice(4) : hostname;
+  const [txt, mx] = [await ports.dns.resolveTxt(domain), await ports.dns.resolveMx(domain)];
+  return {
+    hostname: domain,
+    txt: txt.ok ? txt.value : null,
+    mx: mx.ok ? mx.value : null,
+  };
+};

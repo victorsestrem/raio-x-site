@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+
+import { parseDocument } from "./parse-document.js";
+
+const PAGE = `<!DOCTYPE html>
+<HTML LANG="pt-BR">
+<head>
+  <title>  Padaria   do João &amp; Filhos </title>
+  <meta name="Description" content="  Pães  artesanais em Curitiba. ">
+  <meta name="robots" content="NOINDEX, follow">
+  <meta property="og:title" content="Padaria">
+  <meta property="og:title" content="ignored second value">
+  <meta property="og:image" content="https://cdn.example.com/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="viewport">
+  <link rel="canonical" href=" https://example.com/ ">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple.png">
+  <link rel="stylesheet" href="/s.css">
+  <link rel="icon">
+  <script type="application/ld+json">{"@type":"Bakery","name":"Padaria"}</script>
+  <script>var notJsonLd = 1;</script>
+</head>
+<body>
+  <svg><title>Ícone</title><text>h1</text></svg>
+  <h1>Pães <em>frescos</em></h1>
+  <h3>Pulei o h2</h3>
+  <h2>
+    Contato
+  </h2>
+  <a href="/sobre">Sobre</a>
+  <a href="contato#form">Contato</a>
+  <a href="https://other.com/x">Fora</a>
+  <a href="mailto:a@b.com">Mail</a>
+  <a href="javascript:void(0)">JS</a>
+  <a href="/sobre">Sobre de novo</a>
+  <a href="http://[bad">Ruim</a>
+  <a>Sem href</a>
+</body>
+</HTML>`;
+
+describe("parseDocument", () => {
+  const doc = parseDocument(PAGE, "https://example.com/inicio/");
+
+  it("reads lang, title (entities decoded, whitespace collapsed) and title count", () => {
+    expect(doc.lang).toBe("pt-BR");
+    expect(doc.title).toBe("Padaria do João & Filhos");
+    expect(doc.titleCount).toBe(1);
+  });
+
+  it("reads meta description and robots", () => {
+    expect(doc.metaDescription).toBe("Pães artesanais em Curitiba.");
+    expect(doc.metaRobots).toBe("noindex, follow");
+  });
+
+  it("reads canonical and icons as written", () => {
+    expect(doc.canonical).toBe("https://example.com/");
+    expect(doc.icons).toEqual(["/favicon.ico", "/apple.png"]);
+  });
+
+  it("keeps the first Open Graph and Twitter values", () => {
+    expect(doc.openGraph).toEqual({
+      "og:title": "Padaria",
+      "og:image": "https://cdn.example.com/og.jpg",
+    });
+    expect(doc.twitter).toEqual({ "twitter:card": "summary_large_image" });
+  });
+
+  it("reads JSON-LD blocks only", () => {
+    expect(doc.jsonLd).toEqual(['{"@type":"Bakery","name":"Padaria"}']);
+  });
+
+  it("reads headings in order with nested text, ignoring SVG", () => {
+    expect(doc.headings).toEqual([
+      { level: 1, text: "Pães frescos" },
+      { level: 3, text: "Pulei o h2" },
+      { level: 2, text: "Contato" },
+    ]);
+  });
+
+  it("resolves links against the page URL, http(s) only, without fragments, deduplicated", () => {
+    expect(doc.links).toEqual([
+      "https://example.com/sobre",
+      "https://example.com/inicio/contato",
+      "https://other.com/x",
+    ]);
+  });
+
+  it("honours <base href> and ignores an invalid one", () => {
+    const withBase = parseDocument(
+      '<base href="https://cdn.example.com/a/"><a href="b">x</a>',
+      "https://example.com/",
+    );
+    expect(withBase.links).toEqual(["https://cdn.example.com/a/b"]);
+    const badBase = parseDocument(
+      '<base href="http://[bad"><a href="b">x</a>',
+      "https://example.com/",
+    );
+    expect(badBase.links).toEqual(["https://example.com/b"]);
+  });
+
+  it("returns nulls and empty lists for an empty page", () => {
+    expect(parseDocument("", "https://example.com/")).toEqual({
+      lang: null,
+      title: null,
+      titleCount: 0,
+      metaDescription: null,
+      metaRobots: null,
+      canonical: null,
+      headings: [],
+      links: [],
+      icons: [],
+      openGraph: {},
+      twitter: {},
+      jsonLd: [],
+    });
+  });
+
+  it("counts several titles and keeps the first; treats an empty lang as missing", () => {
+    const doc2 = parseDocument(
+      '<html lang=" "><title>A</title><title>B</title>',
+      "https://example.com/",
+    );
+    expect(doc2.title).toBe("A");
+    expect(doc2.titleCount).toBe(2);
+    expect(doc2.lang).toBeNull();
+  });
+
+  it("caps the number of links", () => {
+    const many = Array.from({ length: 1200 }, (_, i) => `<a href="/p${String(i)}">x</a>`).join("");
+    expect(parseDocument(many, "https://example.com/").links).toHaveLength(1000);
+  });
+});
