@@ -1,6 +1,6 @@
 import { DohDnsResolver, PoliteHttpClient, userAgentFor } from "@raio-x-site/adapters";
-import { NodeAddressGuard } from "@raio-x-site/adapters/node";
-import type { Clock, DnsResolver, Logger, Ports } from "@raio-x-site/core";
+import { NodeAddressGuard, NodeTlsInspector } from "@raio-x-site/adapters/node";
+import type { Clock, DnsResolver, Logger, Ports, TlsInspector } from "@raio-x-site/core";
 
 export interface NodePortsOptions {
   readonly version: string;
@@ -8,6 +8,7 @@ export interface NodePortsOptions {
   /** Test seams. The CLI entry point never sets them. */
   readonly fetch?: typeof fetch;
   readonly dns?: DnsResolver;
+  readonly tls?: TlsInspector;
   readonly clock?: Clock;
   readonly minIntervalMs?: number;
   /** Test-only, see `PoliteHttpClientOptions.allowPrivateForTesting`. Never reachable from argv. */
@@ -27,11 +28,15 @@ const stderrLogger = (write: (text: string) => void): Logger => {
   };
 };
 
-/** The real adapters, wired for Node.js: polite HTTP with both SSRF layers, DoH DNS, system clock. */
+/**
+ * The real adapters, wired for Node.js: polite HTTP with both SSRF layers, DoH DNS, the TLS
+ * certificate reader (Node only) and the system clock.
+ */
 export const createNodePorts = (options: NodePortsOptions): Ports => {
+  const guard = new NodeAddressGuard();
   const http = new PoliteHttpClient({
     userAgent: userAgentFor(options.version),
-    guard: new NodeAddressGuard(),
+    guard,
     ...(options.fetch ? { fetch: options.fetch } : {}),
     ...(options.minIntervalMs === undefined ? {} : { minIntervalMs: options.minIntervalMs }),
     ...(options.allowPrivateForTesting === true ? { allowPrivateForTesting: true } : {}),
@@ -39,6 +44,7 @@ export const createNodePorts = (options: NodePortsOptions): Ports => {
   return {
     http,
     dns: options.dns ?? new DohDnsResolver(options.fetch ? { fetch: options.fetch } : {}),
+    tls: options.tls ?? new NodeTlsInspector(guard),
     clock: options.clock ?? { now: () => new Date() },
     logger: stderrLogger(options.stderr),
   };

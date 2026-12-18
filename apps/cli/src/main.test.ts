@@ -1,4 +1,4 @@
-import { ok, type Ports } from "@raio-x-site/core";
+import { ok, type Ports, type TlsInspector } from "@raio-x-site/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { startFixtureServer, type FixtureRoute, type FixtureServer } from "./test-helpers.js";
@@ -9,6 +9,7 @@ import {
   readVersion,
   run,
   terminalSafeJson,
+  type CliDeps,
   type CliIo,
 } from "./main.js";
 import { createNodePorts } from "./node-ports.js";
@@ -63,11 +64,70 @@ const ROUTES: Record<string, FixtureRoute> = {
     body: page("Padaria Pão Quente — pães artesanais em Curitiba", "Cardápio", "<h1>Cardápio</h1>"),
   },
   "https://padaria.test/admin/": { headers: HTML, body: "must never be read" },
+  "https://rdap.org/domain/padaria.test": {
+    headers: { "content-type": "application/rdap+json" },
+    body: JSON.stringify({
+      events: [{ eventAction: "expiration", eventDate: "2028-05-01T00:00:00Z" }],
+    }),
+  },
+  ...ruimRoutes(),
   "https://bloqueado.test/": {
     headers: HTML,
     body: page("Em construção", "x", "<h1>Em breve</h1>", '<meta name="robots" content="noindex">'),
   },
 };
+
+/**
+ * A badly kept site: no security headers, the server version exposed, a session cookie without
+ * flags, a form posting over http, an http image on an https page, broken links and an old jQuery.
+ */
+function ruimRoutes(): Record<string, FixtureRoute> {
+  const headers = {
+    ...HTML,
+    server: "Apache/2.4.29 (Ubuntu)",
+    "x-powered-by": "PHP/7.4.3",
+    "set-cookie": "PHPSESSID=valor-secreto-123; path=/",
+  };
+  return {
+    "https://ruim.test/": {
+      headers,
+      body: page(
+        "Oficina Ruim — consertos de bicicleta no centro",
+        "Consertos e revisões de bicicleta no centro da cidade, com orçamento na hora e retirada no mesmo dia.",
+        [
+          "<h1>Oficina</h1>",
+          '<a href="/contato">Contato</a>',
+          '<a href="/promocao-antiga">Promoção</a>',
+          '<a href="https://parceiro-fechou.test/">Parceiro</a>',
+          '<img src="http://ruim.test/logo.png" alt="logo">',
+          '<script src="/wp-includes/js/jquery/jquery.min.js?ver=3.5.1"></script>',
+          '<form action="http://ruim.test/enviar" method="post"><input name="email"></form>',
+        ].join(""),
+        '<meta name="generator" content="WordPress 5.8.1"><link rel="canonical" href="https://ruim.test/">',
+      ),
+    },
+    "http://ruim.test/": { headers: HTML, body: page("Oficina", "x", "<h1>Sem redirecionar</h1>") },
+    "https://ruim.test/contato": {
+      headers,
+      body: page(
+        "Contato da Oficina Ruim — orçamento de conserto",
+        "Fale com a oficina pelo telefone ou pelo formulário e receba o orçamento do conserto em minutos.",
+        '<h1>Contato</h1><a href="/promocao-antiga">Promoção</a>',
+        '<link rel="canonical" href="https://ruim.test/contato">',
+      ),
+    },
+    "https://ruim.test/wp-includes/js/jquery/jquery.min.js?ver=3.5.1": {
+      headers: { "content-type": "text/javascript" },
+      body: "/* jQuery */",
+    },
+    "https://rdap.org/domain/ruim.test": {
+      headers: { "content-type": "application/rdap+json" },
+      body: JSON.stringify({
+        events: [{ eventAction: "expiration", eventDate: "2027-01-05T00:00:00Z" }],
+      }),
+    },
+  };
+}
 
 let server: FixtureServer;
 
@@ -85,6 +145,23 @@ const fakeDns = {
   resolveAddresses: () => Promise.resolve(ok([])),
 };
 
+/** A certificate reader that never opens a socket: valid until mid-2027, except for ruim.test. */
+const fakeTls: TlsInspector = {
+  inspect: (hostname) =>
+    Promise.resolve(
+      ok({
+        issuer: "Let's Encrypt",
+        validFrom: new Date("2026-10-01T00:00:00Z"),
+        validTo: new Date(
+          hostname === "ruim.test" ? "2027-01-10T00:00:00Z" : "2027-06-01T00:00:00Z",
+        ),
+        protocol: "TLSv1.3",
+        trusted: true,
+        trustError: null,
+      }),
+    ),
+};
+
 /** Real adapters against the fixture server; the only test-only switches are these options. */
 const fixturePorts = (io: CliIo): Ports =>
   createNodePorts({
@@ -92,19 +169,24 @@ const fixturePorts = (io: CliIo): Ports =>
     stderr: io.stderr,
     fetch: server.fetch,
     dns: fakeDns,
+    tls: fakeTls,
     clock: { now: () => new Date("2026-12-18T12:00:00.000Z") },
     minIntervalMs: 0,
     allowPrivateForTesting: true,
   });
 
-const cli = async (argv: string[], createPorts: (io: CliIo) => Ports = fixturePorts) => {
+const cli = async (
+  argv: string[],
+  createPorts: (io: CliIo) => Ports = fixturePorts,
+  deps: Omit<CliDeps, "createPorts"> = {},
+) => {
   let stdout = "";
   let stderr = "";
   const io: CliIo = {
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   };
-  const code = await run(argv, io, { createPorts });
+  const code = await run(argv, io, { createPorts, ...deps });
   return { code, stdout, stderr };
 };
 
@@ -190,6 +272,88 @@ describe("raio-x-site — against a local HTTP fixture", () => {
   });
 });
 
+describe("raio-x-site — security, links and Markdown against a badly kept site", () => {
+  it("prints the Markdown report with --md", async () => {
+    const { code, stdout, stderr } = await cli(["ruim.test", "--md"]);
+    expect(stderr).toBe("");
+    expect(code).toBe(EXIT_OK);
+    await expect(stdout).toMatchFileSnapshot("__snapshots__/report-ruim.md");
+    for (const expected of [
+      "O servidor conta qual software e versão usa",
+      "Cookie sem a marca Secure",
+      "Formulário envia os dados sem criptografia",
+      "Página https carrega arquivos por http://",
+      "https://ruim.test/promocao-antiga (404) em /",
+      "https://parceiro-fechou.test/ (404) em /",
+      "Plataforma: WordPress 5.8.1",
+      "Bibliotecas: jQuery 3.5.1",
+      "O domínio vence em menos de 30 dias",
+      "O certificado vence em menos de 30 dias",
+      "Esta varredura não é completa",
+    ]) {
+      expect(stdout).toContain(expected);
+    }
+    expect(stdout).not.toContain("valor-secreto-123");
+  });
+
+  it("checks each listed link once, HEAD first, and requests nothing the pages do not show", async () => {
+    const before = server.requests.length;
+    await cli(["ruim.test", "--json"]);
+    const made = server.requests.slice(before);
+    // The crawl already read /promocao-antiga as a page; the link check reuses that answer.
+    expect(made.filter((r) => r.endsWith(" https://ruim.test/promocao-antiga"))).toHaveLength(1);
+    expect(made).toContain("HEAD https://parceiro-fechou.test/");
+    expect(made).toContain("HEAD http://ruim.test/logo.png");
+    const allowed = new Set([
+      "https://ruim.test/",
+      "http://ruim.test/",
+      "https://www.ruim.test/",
+      "https://ruim.test/robots.txt",
+      "https://ruim.test/sitemap.xml",
+      "https://ruim.test/contato",
+      "https://ruim.test/promocao-antiga",
+      "https://parceiro-fechou.test/",
+      "http://ruim.test/logo.png",
+      "https://ruim.test/wp-includes/js/jquery/jquery.min.js?ver=3.5.1",
+      "https://rdap.org/domain/ruim.test",
+    ]);
+    expect(made.map((r) => r.split(" ")[1]).filter((url) => !allowed.has(url ?? ""))).toEqual([]);
+  });
+
+  it("writes the report to a file with --out and says where", async () => {
+    const files: Record<string, string> = {};
+    const { code, stdout } = await cli(
+      ["ruim.test", "--md", "--out", "relatorio.md"],
+      fixturePorts,
+      {
+        writeFile: (path, content) => {
+          files[path] = content;
+        },
+      },
+    );
+    expect(code).toBe(EXIT_OK);
+    expect(stdout).toBe("Relatório salvo em relatorio.md\n");
+    expect(files["relatorio.md"]).toContain("# Raio-X do Site — https://ruim.test/");
+  });
+
+  it("exits 2 when the file cannot be written", async () => {
+    const { code, stderr } = await cli(["ruim.test", "--out", "/sem/permissao.txt"], fixturePorts, {
+      writeFile: () => {
+        throw new Error("EACCES: permission denied");
+      },
+    });
+    expect(code).toBe(EXIT_ERROR);
+    expect(stderr).toBe("Não foi possível gravar /sem/permissao.txt: EACCES: permission denied\n");
+    const notError = await cli(["ruim.test", "--out", "x.txt"], fixturePorts, {
+      writeFile: () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- simulating a broken dependency
+        throw "disk full";
+      },
+    });
+    expect(notError.stderr).toContain("disk full");
+  });
+});
+
 describe("raio-x-site — SSRF protection with the real adapters", () => {
   it.each([
     "http://127.0.0.1/",
@@ -232,6 +396,8 @@ describe("raio-x-site — arguments", () => {
     [["a.com", "--timeout", "0"], "--timeout vai de 1 a 60"],
     [["a.com", "--timeout", "abc"], "--timeout precisa ser um número"],
     [["a.com", "--nope"], "Unknown option"],
+    [["a.com", "--json", "--md"], "Use --json ou --md, não os dois."],
+    [["a.com", "--out", " "], "--out precisa do nome de um arquivo"],
   ])("rejects %j", async (argv, message) => {
     const { code, stderr } = await cli(argv);
     expect(code).toBe(EXIT_ERROR);

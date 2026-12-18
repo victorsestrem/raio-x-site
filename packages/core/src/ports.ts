@@ -69,6 +69,24 @@ export interface AddressGuard {
   assertPublic(hostname: string): Promise<Result<void>>;
 }
 
+export interface TlsCertificate {
+  readonly issuer: string;
+  readonly validFrom: Date;
+  readonly validTo: Date;
+  readonly protocol: string | null;
+  readonly trusted: boolean;
+  readonly trustError: string | null;
+}
+
+/**
+ * Reads the TLS certificate a host presents on port 443. Optional: the Cloudflare Worker cannot open
+ * raw TLS sockets, so there the certificate checks report `not-checked`. Implementations must refuse
+ * private addresses like the HTTP client does.
+ */
+export interface TlsInspector {
+  inspect(hostname: string, timeoutMs: number): Promise<Result<TlsCertificate>>;
+}
+
 export interface Clock {
   now(): Date;
 }
@@ -93,11 +111,15 @@ export interface BrowserPage {
   close(): Promise<void>;
 }
 
-/** Everything a check may use. `browser` is absent when no browser is available. */
+/**
+ * Everything a check may use. `browser` is absent when no browser is available; `tls` is absent
+ * where raw TLS sockets are not allowed (the Worker).
+ */
 export interface Ports {
   readonly http: HttpClient;
   readonly dns: DnsResolver;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly browser?: BrowserPage;
+  readonly tls?: TlsInspector;
 }

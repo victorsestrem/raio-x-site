@@ -17,9 +17,24 @@ describe("scoreArea", () => {
     ["high", 80],
     ["medium", 90],
     ["low", 96],
-    ["info", 100],
   ] as const)("subtracts the %s penalty from 100", (severity, expected) => {
     expect(scoreArea("seo", [makeFinding({ severity })]).score).toBe(expected);
+  });
+
+  it("does not grade an area that only has info findings, but counts them", () => {
+    const info = [
+      makeFinding({ area: "tech-stack", severity: "info", status: "passed" }),
+      makeFinding({ area: "tech-stack", severity: "info", status: "failed" }),
+    ];
+    expect(scoreArea("tech-stack", info)).toEqual({
+      area: "tech-stack",
+      score: null,
+      failed: 1,
+      passed: 1,
+      notChecked: 0,
+    });
+    const mixed = [...info, makeFinding({ area: "tech-stack", severity: "low", status: "passed" })];
+    expect(scoreArea("tech-stack", mixed).score).toBe(100);
   });
 
   it("adds penalties of several failed findings", () => {

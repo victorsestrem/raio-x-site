@@ -65,6 +65,9 @@ importers:
       '@raio-x-site/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@raio-x-site/report':
+        specifier: workspace:*
+        version: link:../../packages/report
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -105,6 +108,12 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  packages/report:
+    dependencies:
+      '@raio-x-site/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

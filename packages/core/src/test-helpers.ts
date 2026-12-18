@@ -40,6 +40,9 @@ export const snapshot: SiteSnapshot = {
   httpProbe: null,
   hostTwinProbe: null,
   dns: null,
+  tls: null,
+  rdap: null,
+  links: null,
   disallowedByRobots: [],
   failures: [],
 };

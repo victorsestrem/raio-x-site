@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { fakeFetch, type FakeRoute } from "../test-helpers.js";
-import { DohDnsResolver } from "./doh-resolver.js";
+import { DohDnsResolver, joinTxtStrings, MAX_TXT_LENGTH } from "./doh-resolver.js";
 
 const CF = "https://cloudflare-dns.com/dns-query";
 const GOOGLE = "https://dns.google/resolve";
@@ -161,5 +161,28 @@ describe("DohDnsResolver", () => {
 
   it("uses the global fetch by default", () => {
     expect(new DohDnsResolver()).toBeInstanceOf(DohDnsResolver);
+  });
+});
+
+describe("joinTxtStrings", () => {
+  it("joins quoted strings and keeps escaped characters", () => {
+    expect(joinTxtStrings('"v=spf1 " "include:_spf.example.com" " -all"')).toBe(
+      "v=spf1 include:_spf.example.com -all",
+    );
+    expect(joinTxtStrings('"say \\"hi\\"" "a\\\\b"')).toBe('say "hi"a\\b');
+  });
+
+  it("returns unquoted data as it came and drops an unterminated last string", () => {
+    expect(joinTxtStrings("v=DMARC1; p=none")).toBe("v=DMARC1; p=none");
+    expect(joinTxtStrings('"done" "cut \\')).toBe("done");
+  });
+
+  it("reads a record full of escaped quotes in linear time and cuts it at the cap", () => {
+    const hostile = `"${'\\"'.repeat(200_000)}`;
+    const started = performance.now();
+    expect(joinTxtStrings(hostile)).toBe(hostile.slice(0, MAX_TXT_LENGTH));
+    expect(performance.now() - started).toBeLessThan(500);
+    const long = `"${"a".repeat(MAX_TXT_LENGTH + 10)}"`;
+    expect(joinTxtStrings(long)).toBe(long.slice(0, MAX_TXT_LENGTH));
   });
 });

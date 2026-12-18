@@ -1,0 +1,278 @@
+# Raio-X do Site — https://ruim.test/
+
+Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,0 s. Só o que qualquer visitante vê.
+
+## Resumo
+
+**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 21 itens ok · 0 não conferidos
+
+| Área | Nota | Problemas | Ok | Não conferido | Informações |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SEO | 46/100 | 8 | 12 | 0 | 0 |
+| Links | 60/100 | 3 | 2 | 0 | 0 |
+| Segurança | 0/100 | 15 | 7 | 0 | 1 |
+| De que é feito | — | 0 | 0 | 0 | 3 |
+
+A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).
+
+## Problemas, do mais grave ao mais leve
+
+### Alto (6)
+
+#### Links quebrados dentro do próprio site
+
+Links · `links/internal-broken`
+
+- **O que vimos:** https://ruim.test/promocao-antiga (404) em /
+- **Por que importa:** Quem clica e cai numa página de erro desiste, e o Google entende que o site está mal cuidado. Link interno quebrado também desperdiça a relevância que a página passaria adiante.
+- **Como corrigir:** Corrija o endereço de cada link apontado ou, se a página saiu do ar de vez, crie um redirecionamento 301 do endereço antigo para a página que a substitui.
+
+#### O certificado vence em menos de 30 dias
+
+Segurança · `security/certificate-expiring`
+
+- **O que vimos:** Emitido por Let's Encrypt, válido até 10/01/2027: faltam 23 dias.
+- **Por que importa:** Quando vencer, o navegador passa a bloquear o site com um alerta. Renovar antes evita a correria.
+- **Como corrigir:** Renove o certificado e confira se a renovação automática está ligada na hospedagem.
+
+#### O domínio vence em menos de 30 dias
+
+Segurança · `security/domain-expiring-soon`
+
+- **O que vimos:** ruim.test vence em 05/01/2027 (faltam 18 dias).
+- **Por que importa:** Domínio vencido tira do ar o site e os e-mails. Depois de um tempo ele volta à venda e qualquer um pode registrá-lo.
+- **Como corrigir:** Renove o domínio no registrador (Registro.br, GoDaddy, Hostinger…) agora e ligue a renovação automática.
+
+#### Formulário envia os dados sem criptografia (http://)
+
+Segurança · `security/form-http`
+
+- **O que vimos:** Envio sem https: / → http://ruim.test/enviar
+- **Por que importa:** O que a pessoa digita no formulário (nome, e-mail, telefone, às vezes senha) viaja sem criptografia e pode ser lido no caminho. O navegador também avisa que o envio não é seguro.
+- **Como corrigir:** Troque o endereço do action do formulário para https:// (ou deixe só o caminho, como /enviar), e faça o site inteiro abrir em https.
+
+#### Quem entra por http:// fica sem criptografia
+
+Segurança · `security/http-redirect`
+
+- **O que vimos:** http://ruim.test/ termina em http://ruim.test/
+- **Por que importa:** Links antigos e quem digita só o endereço caem na versão http://. Se ela não redireciona, essa visita acontece sem criptografia.
+- **Como corrigir:** Configure um redirecionamento permanente (301) de todo http:// para https:// no servidor, na hospedagem ou na CDN.
+
+#### A versão http:// não leva para https://
+
+SEO · `seo/https-redirect`
+
+- **O que vimos:** http://ruim.test/ termina em http://ruim.test/
+- **Por que importa:** Quem digita o endereço sem https, ou clica num link antigo, fica na versão sem cadeado: o navegador marca como "Não seguro" e o Google prefere páginas em https.
+- **Como corrigir:** Configure no servidor ou na hospedagem um redirecionamento permanente (301) de todo http:// para https://.
+
+### Médio (9)
+
+#### Links para outros sites que não abrem mais
+
+Links · `links/external-broken`
+
+- **O que vimos:** https://parceiro-fechou.test/ (404) em /
+- **Por que importa:** Link para parceiro, rede social ou documento que sumiu passa a impressão de site abandonado e frustra quem clicou.
+- **Como corrigir:** Atualize cada link apontado para o endereço novo do outro site ou remova o link. Confira de tempos em tempos: sites de fora mudam sem avisar.
+
+#### Imagens, scripts ou estilos que não carregam
+
+Links · `links/resources-broken`
+
+- **O que vimos:** http://ruim.test/logo.png (404) em /
+- **Por que importa:** Imagem que não carrega vira um quadro vazio; script ou estilo que falta pode quebrar o menu, o formulário ou o visual da página inteira.
+- **Como corrigir:** Suba de novo o arquivo que falta ou corrija o endereço dele no HTML. Se veio de um serviço externo que saiu do ar, troque por outro ou hospede o arquivo no próprio site.
+
+#### Cookie sem a marca Secure
+
+Segurança · `security/cookie-secure`
+
+- **O que vimos:** Sem Secure: PHPSESSID
+- **Por que importa:** Sem Secure, o navegador também manda o cookie em conexões sem criptografia, e um cookie de sessão pode ser copiado numa rede Wi-Fi pública.
+- **Como corrigir:** Marque todo cookie com Secure (e use o site só em https). Em PHP: session.cookie\_secure = 1; em frameworks, a opção secure do cookie.
+
+#### Falta a política de segurança de conteúdo (CSP)
+
+Segurança · `security/csp-missing`
+
+- **O que vimos:** Sem Content-Security-Policy na página inicial.
+- **Por que importa:** A CSP diz ao navegador de onde o site pode carregar scripts. Sem ela, se alguém conseguir injetar um script na página, nada impede que ele rode.
+- **Como corrigir:** Comece com Content-Security-Policy-Report-Only para ver o que o site carrega, ajuste a lista e depois troque para Content-Security-Policy. Um começo comum: default-src 'self'; frame-ancestors 'self'.
+
+#### Domínio sem DMARC
+
+Segurança · `security/dmarc-missing`
+
+- **O que vimos:** Nenhum registro v=DMARC1 em \_dmarc do domínio.
+- **Por que importa:** O DMARC diz aos provedores (Gmail, Outlook) o que fazer com e-mail falso que usa o seu domínio, e manda relatórios para você. Desde 2024 o Gmail e o Yahoo exigem DMARC de quem envia muito.
+- **Como corrigir:** Crie um registro TXT em \_dmarc.seudominio com v=DMARC1; p=none; rua=mailto:seu-email, acompanhe os relatórios e depois suba para p=quarantine ou p=reject.
+
+#### O site pode ser aberto dentro de outro site (sem proteção contra iframe)
+
+Segurança · `security/frame-protection`
+
+- **O que vimos:** Sem frame-ancestors na CSP e sem X-Frame-Options.
+- **Por que importa:** Sem essa proteção, outro site pode mostrar o seu dentro de um quadro invisível e induzir a pessoa a clicar em botões que ela não está vendo (clickjacking).
+- **Como corrigir:** Envie Content-Security-Policy: frame-ancestors 'self' (ou X-Frame-Options: SAMEORIGIN, para navegadores antigos).
+
+#### Falta o cabeçalho HSTS (Strict-Transport-Security)
+
+Segurança · `security/hsts-missing`
+
+- **O que vimos:** Sem Strict-Transport-Security na página inicial.
+- **Por que importa:** O HSTS faz o navegador lembrar que o site só abre em https. Sem ele, a primeira visita por http:// pode ser interceptada numa rede Wi-Fi pública.
+- **Como corrigir:** Envie o cabeçalho Strict-Transport-Security: max-age=31536000; includeSubDomains em todas as respostas https (na hospedagem, no servidor ou na CDN).
+
+#### Página https carrega arquivos por http:// (conteúdo misto)
+
+Segurança · `security/mixed-content`
+
+- **O que vimos:** Por http://: imagem http://ruim.test/logo.png em /
+- **Por que importa:** Numa página com cadeado, o navegador bloqueia scripts e estilos vindos de http:// (a página quebra) e marca a página como não totalmente segura por imagens em http://.
+- **Como corrigir:** Troque http:// por https:// nos endereços de imagens, scripts, estilos e iframes (ou use caminhos relativos). Em WordPress, um plugin de busca e troca no banco resolve de uma vez.
+
+#### Prévia incompleta ao compartilhar no WhatsApp, LinkedIn e Facebook
+
+SEO · `seo/open-graph`
+
+- **O que vimos:** falta og:title; falta og:description; falta og:image
+- **Por que importa:** Quando alguém manda o link do site, o WhatsApp e as redes montam um cartão com título, texto e imagem a partir das tags Open Graph. Sem elas, o link chega pelado e recebe menos cliques.
+- **Como corrigir:** Na página inicial, adicione &lt;meta property="og:title"&gt;, &lt;meta property="og:description"&gt; e &lt;meta property="og:image"&gt; com o endereço completo (https://…) de uma imagem de 1200×630 px.
+
+### Baixo (11)
+
+#### Falta X-Content-Type-Options: nosniff
+
+Segurança · `security/content-type-options`
+
+- **O que vimos:** Sem X-Content-Type-Options na página inicial.
+- **Por que importa:** Sem ele, o navegador pode tentar adivinhar o tipo de um arquivo e acabar rodando como script algo que era para ser só texto ou imagem.
+- **Como corrigir:** Envie X-Content-Type-Options: nosniff em todas as respostas.
+
+#### Cookie sem HttpOnly ou SameSite
+
+Segurança · `security/cookie-flags`
+
+- **O que vimos:** PHPSESSID (sem HttpOnly, sem SameSite)
+- **Por que importa:** HttpOnly impede que um script da página leia o cookie; SameSite impede que outro site o use para agir em nome da pessoa. Cookie de login sem os dois fica exposto.
+- **Como corrigir:** Acrescente HttpOnly aos cookies que o JavaScript da página não precisa ler (sessão, login) e SameSite=Lax (ou Strict) a todos.
+
+#### Sem Permissions-Policy
+
+Segurança · `security/permissions-policy`
+
+- **O que vimos:** Sem Permissions-Policy na página inicial.
+- **Por que importa:** A Permissions-Policy diz quais recursos do aparelho (câmera, microfone, localização) o site e o que ele embute podem pedir. Sem ela, um script de terceiro pode pedir o que quiser.
+- **Como corrigir:** Envie Permissions-Policy desligando o que o site não usa, por exemplo: camera=(), microphone=(), geolocation=().
+
+#### Sem Referrer-Policy (ou uma que vaza o endereço completo)
+
+Segurança · `security/referrer-policy`
+
+- **O que vimos:** Sem Referrer-Policy na página inicial.
+- **Por que importa:** Ao clicar num link para fora, o navegador conta ao outro site de que página a pessoa veio. Endereços com dados (busca, cadastro) podem vazar assim.
+- **Como corrigir:** Envie Referrer-Policy: strict-origin-when-cross-origin.
+
+#### O servidor conta qual software e versão usa
+
+Segurança · `security/server-version`
+
+- **O que vimos:** server: Apache/2.4.29 (Ubuntu) · x-powered-by: PHP/7.4.3
+- **Por que importa:** Dizer a versão exata (ex.: Apache/2.4.29, PHP/7.2) facilita a vida de quem procura sites com falhas conhecidas daquela versão.
+- **Como corrigir:** Esconda a versão: no Apache, ServerTokens Prod; no nginx, server\_tokens off; no PHP, expose\_php = Off. E mantenha o software atualizado.
+
+#### Ícone do site (favicon) não declarado
+
+SEO · `seo/favicon`
+
+- **O que vimos:** Nenhum &lt;link rel="icon"&gt; na página inicial.
+- **Por que importa:** O favicon aparece na aba do navegador, nos favoritos e ao lado do seu site no resultado do Google no celular. Sem ele, o site parece inacabado.
+- **Como corrigir:** Adicione &lt;link rel="icon" href="/favicon.png"&gt; (32×32 px ou maior) e &lt;link rel="apple-touch-icon" href="/apple-touch-icon.png"&gt; (180×180 px).
+
+#### Site sem robots.txt
+
+SEO · `seo/robots-txt-missing`
+
+- **O que vimos:** https://ruim.test/robots.txt respondeu 404
+- **Por que importa:** O robots.txt é o primeiro arquivo que o Google procura: diz o que pode ser lido e onde está o sitemap. Sem ele, o site perde a chance de guiar a leitura.
+- **Como corrigir:** Crie um arquivo /robots.txt com pelo menos: User-agent: \* Allow: / Sitemap: https://seusite.com.br/sitemap.xml
+
+#### Site sem sitemap.xml
+
+SEO · `seo/sitemap-missing`
+
+- **O que vimos:** https://ruim.test/sitemap.xml respondeu 404
+- **Por que importa:** O sitemap é a lista de páginas que você quer no Google. Ajuda páginas novas ou pouco linkadas a serem encontradas mais rápido.
+- **Como corrigir:** Gere um /sitemap.xml (o WordPress e os plugins de SEO geram sozinhos), cite-o no robots.txt com a linha Sitemap: e envie no Google Search Console.
+
+#### Sem dados estruturados (schema.org)
+
+SEO · `seo/structured-data-missing`
+
+- **O que vimos:** Nenhum bloco JSON-LD nas páginas lidas.
+- **Por que importa:** Dados estruturados contam ao Google, num formato que ele entende de cara, quem é a empresa, endereço, horário, avaliações e produtos. Isso habilita resultados mais ricos, com estrelas, preço e mapa.
+- **Como corrigir:** Adicione um bloco &lt;script type="application/ld+json"&gt; com o tipo do seu negócio (LocalBusiness, Organization, Product…). Teste no "Teste de pesquisa aprimorada" do Google.
+
+#### Sem cartão para o X (Twitter)
+
+SEO · `seo/twitter-card`
+
+- **O que vimos:** Sem &lt;meta name="twitter:card"&gt;.
+- **Por que importa:** O X usa a tag twitter:card para decidir o formato da prévia; sem ela, o link aparece só como texto.
+- **Como corrigir:** Adicione &lt;meta name="twitter:card" content="summary\_large\_image"&gt;. O X aproveita o og:title, og:description e og:image.
+
+#### O endereço com (ou sem) www não abre
+
+SEO · `seo/www-unreachable`
+
+- **O que vimos:** https://www.ruim.test/: status 404
+- **Por que importa:** Muita gente digita o www por hábito (ou esquece dele). Se essa versão não abre, a visita se perde.
+- **Como corrigir:** Crie no DNS o registro da outra versão (www ou sem www) e redirecione-a (301) para o endereço principal.
+
+## Informações (não entram na nota)
+
+- **DKIM: confira com o seu provedor de e-mail** — O seletor DKIM de ruim.test não é público; não dá para conferir de fora.
+- **Plataforma: WordPress 5.8.1** — WordPress: &lt;meta name="generator" content="WordPress 5.8.1"&gt;
+- **Servidor e CDN: Apache 2.4.29** — Apache: server: Apache/2.4.29 (Ubuntu)
+- **Bibliotecas: jQuery 3.5.1** — jQuery: arquivo https://ruim.test/wp-includes/js/jquery/jquery.min.js?ver=3.5.1
+
+<details>
+<summary>O que está certo (21 itens)</summary>
+
+- Certificado dentro da validade
+- Certificado reconhecido pelos navegadores
+- O site abre em https
+- A página inicial pode aparecer no Google
+- SPF sem liberação geral
+- Todas as páginas lidas têm título
+- As páginas lidas abrem sem erro
+- Domínio com SPF
+- Versão de TLS atual
+- Endereços canônicos completos e no próprio site
+- Cada página lida tem um título próprio
+- Cada página lida tem um único h1
+- Idioma declarado em todas as páginas
+- Todas as páginas lidas têm meta descrição
+- Sem redirecionamentos em cadeia
+- SPF sem final neutro
+- Endereço canônico declarado em todas as páginas
+- Cada página lida tem uma descrição própria
+- Títulos em ordem
+- Meta descrições com bom tamanho
+- Títulos com bom tamanho
+
+</details>
+
+## Páginas lidas
+
+- https://ruim.test/
+- https://ruim.test/contato
+- https://ruim.test/promocao-antiga
+
+---
+
+> **Esta varredura não é completa.** O Raio-X do Site olha só o que qualquer visitante vê, de forma automática e educada. Ele não testa login, não envia formulários e não procura arquivos escondidos — de propósito.
+>
+> Quer ir além (código, servidor, painel, permissões, o que só se vê por dentro)? A **SestremLabs** faz a auditoria completa. [Conheça o projeto](https://github.com/victorsestrem/raio-x-site).

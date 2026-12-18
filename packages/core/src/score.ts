@@ -9,8 +9,9 @@ import type { Severity } from "./severity.js";
  * 2. Every `failed` finding subtracts the penalty of its severity (table below).
  * 3. `passed` findings subtract nothing; `not-checked` findings are ignored entirely.
  * 4. The score never goes below 0.
- * 5. An area with no `failed` or `passed` finding has no score (`null`): we do not grade what we
- *    could not see.
+ * 5. An area with no `failed` or `passed` finding of severity above `info` has no score (`null`):
+ *    we do not grade what we could not see, and `info` findings (what the site is built with, DKIM
+ *    that cannot be seen from outside) are facts, not grades.
  *
  * Penalties are tuned so that one critical issue alone drops an area to 60 and two make it fail.
  */
@@ -36,9 +37,11 @@ export const scoreArea = (area: Area, findings: readonly Finding[]): AreaScore =
   let passed = 0;
   let notChecked = 0;
   let penalty = 0;
+  let graded = false;
 
   for (const finding of findings) {
     if (finding.area !== area) continue;
+    if (finding.status !== "not-checked" && finding.severity !== "info") graded = true;
     switch (finding.status) {
       case "failed":
         failed += 1;
@@ -53,6 +56,6 @@ export const scoreArea = (area: Area, findings: readonly Finding[]): AreaScore =
     }
   }
 
-  const score = failed + passed === 0 ? null : Math.max(0, 100 - penalty);
+  const score = graded ? Math.max(0, 100 - penalty) : null;
   return { area, score, failed, passed, notChecked };
 };

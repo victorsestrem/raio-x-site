@@ -6,3 +6,4 @@ coverage/
 docs/layouts/
 ESCOPO.md
 packages/core/report.schema.json
+**/__snapshots__/

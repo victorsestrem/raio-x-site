@@ -113,8 +113,12 @@ there yet, extend the collector first.
    ```
 
 6. Register it in the area's list (`SEO_CHECKS` in
-   [`packages/checks/src/seo/index.ts`](packages/checks/src/seo/index.ts)), update the findings
-   snapshot (`pnpm vitest run -u` and review the diff) and add a changeset (`pnpm changeset`).
+   [`packages/checks/src/seo/index.ts`](packages/checks/src/seo/index.ts), `SECURITY_CHECKS`,
+   `LINKS_CHECKS` or `TECH_STACK_CHECKS` in their folders; every list is gathered in
+   [`packages/checks/src/all.ts`](packages/checks/src/all.ts)), update the findings snapshot
+   (`pnpm vitest run -u` and review the diff) and add a changeset (`pnpm changeset`).
+7. Information that is not a problem (what the site is built with) uses severity `info`: it is shown
+   in the report but never changes a score.
 
 ## Commits and pull requests
 

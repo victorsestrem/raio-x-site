@@ -23,6 +23,7 @@
     "@raio-x-site/checks": "workspace:*",
     "@raio-x-site/collector": "workspace:*",
     "@raio-x-site/core": "workspace:*",
+    "@raio-x-site/report": "workspace:*",
     "zod": "4.6.7"
   }
 }

@@ -12,6 +12,8 @@ export type {
   Logger,
   MxRecord,
   Ports,
+  TlsCertificate,
+  TlsInspector,
   Viewport,
 } from "./ports.js";
 export {
@@ -27,13 +29,22 @@ export { SEVERITIES, severityRank, type Severity } from "./severity.js";
 export type {
   CollectionFailure,
   DnsSnapshot,
+  FormSnapshot,
   HeadingSnapshot,
+  LinkCheckSnapshot,
+  LinkKind,
+  LinkResult,
   PageDocument,
   PageSnapshot,
+  RdapSnapshot,
   RedirectProbe,
+  ResourceKind,
+  ResourceRef,
   SiteSnapshot,
   SitemapSnapshot,
   TextResource,
+  TlsCertificateInfo,
+  TlsSnapshot,
 } from "./snapshot.js";
 export { parseTargetUrl, type TargetUrl } from "./target-url.js";
 export { stripControlCharacters } from "./text.js";

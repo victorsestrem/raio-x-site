@@ -1,14 +1,16 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import {
   describeError,
   parseTargetUrl,
   stripControlCharacters,
   type Ports,
+  type Report,
 } from "@raio-x-site/core";
+import { renderMarkdown } from "@raio-x-site/report";
 
 import { analyze } from "./analyze.js";
-import { parseCliArgs, USAGE } from "./args.js";
+import { parseCliArgs, USAGE, type OutputFormat } from "./args.js";
 import { createNodePorts } from "./node-ports.js";
 import { formatSummary } from "./summary.js";
 
@@ -24,6 +26,8 @@ export interface CliIo {
 export interface CliDeps {
   /** Builds the ports. Defaults to the real Node.js adapters. */
   readonly createPorts?: (io: CliIo, version: string) => Ports;
+  /** Writes `--out`. Defaults to `fs.writeFileSync`. */
+  readonly writeFile?: (path: string, content: string) => void;
 }
 
 export const readVersion = (): string => {
@@ -50,6 +54,21 @@ export const terminalSafeJson = (value: unknown): string =>
     TERMINAL_UNSAFE,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+
+const render = (report: Report, format: OutputFormat): string => {
+  switch (format) {
+    case "json":
+      return `${terminalSafeJson(report)}\n`;
+    case "markdown":
+      return renderMarkdown(report);
+    case "summary":
+      return formatSummary(report);
+  }
+};
+
+const defaultWriteFile = (path: string, content: string): void => {
+  writeFileSync(path, content, "utf8");
+};
 
 const defaultPorts = (io: CliIo, version: string): Ports =>
   createNodePorts({ version, stderr: io.stderr });
@@ -113,7 +132,19 @@ const runUnsafe = async (argv: readonly string[], io: CliIo, deps: CliDeps): Pro
   }
 
   const { report } = analysis.value;
-  io.stdout(args.options.json ? `${terminalSafeJson(report)}\n` : formatSummary(report));
+  const output = render(report, args.options.format);
+  if (args.options.out === null) {
+    io.stdout(output);
+  } else {
+    try {
+      (deps.writeFile ?? defaultWriteFile)(args.options.out, output);
+    } catch (thrown: unknown) {
+      const message = thrown instanceof Error ? thrown.message : String(thrown);
+      io.stderr(`Não foi possível gravar ${args.options.out}: ${message}\n`);
+      return EXIT_ERROR;
+    }
+    io.stdout(`Relatório salvo em ${args.options.out}\n`);
+  }
   const critical = report.findings.some((f) => f.status === "failed" && f.severity === "critical");
   return critical ? EXIT_CRITICAL : EXIT_OK;
 };

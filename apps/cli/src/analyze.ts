@@ -1,4 +1,4 @@
-import { SEO_CHECKS } from "@raio-x-site/checks";
+import { ALL_CHECKS } from "@raio-x-site/checks";
 import { collectSnapshot, type CollectOptions } from "@raio-x-site/collector";
 import {
   buildReport,
@@ -22,7 +22,7 @@ export const analyze = async (
   target: TargetUrl,
   ports: Ports,
   options: CollectOptions,
-  checks: readonly Check[] = SEO_CHECKS,
+  checks: readonly Check[] = ALL_CHECKS,
 ): Promise<Result<Analysis>> => {
   const startedAt = ports.clock.now();
   const snapshot = await collectSnapshot(target, ports, options);
