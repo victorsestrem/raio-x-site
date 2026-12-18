@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { isAllowedByRobots, parseRobots } from "./robots.js";
+import {
+  isAllowedByRobots,
+  normalizeRobotsPath,
+  parseRobots,
+  robotsPatternMatches,
+} from "./robots.js";
 
 const allowed = (robots: string, path: string) => isAllowedByRobots(parseRobots(robots), path);
 
@@ -55,6 +60,47 @@ describe("parseRobots / isAllowedByRobots", () => {
 
   it("ignores rules before any user-agent line", () => {
     expect(allowed("Disallow: /\nUser-agent: *\nAllow: /\n", "/a")).toBe(true);
+  });
+
+  it("matches the product token exactly, never as a substring", () => {
+    const robots =
+      "User-agent: *\nDisallow: /private\n\nUser-agent: x\nAllow: /\n\nUser-agent:\nAllow: /\n";
+    expect(allowed(robots, "/private")).toBe(false);
+  });
+
+  it("matches encoded and raw non-ASCII paths alike", () => {
+    expect(allowed("User-agent: *\nDisallow: /café\n", "/caf%C3%A9/menu")).toBe(false);
+    expect(allowed("User-agent: *\nDisallow: /caf%c3%a9\n", "/caf%C3%A9")).toBe(false);
+    expect(allowed("User-agent: *\nDisallow: /%41dmin\n", "/Admin")).toBe(false);
+    expect(normalizeRobotsPath("/a%2fb%7e")).toBe("/a%2Fb~");
+  });
+
+  it("stays fast on hostile patterns and ignores oversized ones", () => {
+    const evil = `User-agent: *\nDisallow: /${"*a".repeat(200)}$\nDisallow: /${"x".repeat(600)}\n`;
+    const started = performance.now();
+    expect(allowed(evil, `/${"a".repeat(5000)}b`)).toBe(true);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(parseRobots(evil).rules).toHaveLength(1);
+  });
+
+  it("caps the number of rules", () => {
+    const many = `User-agent: *\n${"Disallow: /x\n".repeat(1500)}`;
+    expect(parseRobots(many).rules).toHaveLength(1000);
+  });
+
+  it.each([
+    ["/a*c", "/abc", true],
+    ["/a*c", "/ab", false],
+    ["/a*c$", "/abcc", true],
+    ["/a*c$", "/abcd", false],
+    ["/*", "/", true],
+    ["/x$", "/x", true],
+    ["/x$", "/xy", false],
+    ["/a*b*c", "/aXbYc", true],
+    ["/a*b*c", "/aXcYb", false],
+    ["/ab*b$", "/ab", false],
+  ])("pattern %s on %s → %s", (pattern, path, expected) => {
+    expect(robotsPatternMatches(pattern, path)).toBe(expected);
   });
 
   it("collects Sitemap lines", () => {
