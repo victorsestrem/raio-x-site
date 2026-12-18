@@ -79,6 +79,16 @@ describe("NodeTlsInspector", () => {
     expect(destroyed).toEqual(["example.com"]);
   });
 
+  it("sends no server name when the host is an IP address", async () => {
+    const { connect } = fakeConnect({ kind: "secure", cert: CERT });
+    await new NodeTlsInspector(permissiveGuard(), connect).inspect("93.184.215.14", 5000);
+    expect(connect).toHaveBeenCalledWith({
+      host: "93.184.215.14",
+      port: 443,
+      rejectUnauthorized: false,
+    });
+  });
+
   it("reports an untrusted certificate with the reason, and falls back to the issuer CN", async () => {
     const { connect } = fakeConnect({
       kind: "secure",

@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { connect as tlsConnect } from "node:tls";
 
 import {
@@ -33,7 +34,8 @@ export interface TlsSocketLike {
 export interface TlsConnectOptions {
   readonly host: string;
   readonly port: number;
-  readonly servername: string;
+  /** Server Name Indication: a host name only, never an IP literal (RFC 6066 forbids it). */
+  readonly servername?: string;
   /** Always false: an expired or untrusted certificate is exactly what we want to report. */
   readonly rejectUnauthorized: false;
 }
@@ -69,7 +71,8 @@ export class NodeTlsInspector implements TlsInspector {
     return new Promise((resolve) => {
       let socket: TlsSocketLike;
       try {
-        socket = this.connect({ host, port: 443, servername: host, rejectUnauthorized: false });
+        const sni = isIP(host.replace(/^\[|\]$/g, "")) === 0 ? { servername: host } : {};
+        socket = this.connect({ host, port: 443, ...sni, rejectUnauthorized: false });
       } catch (thrown: unknown) {
         resolve(err({ kind: "network", message: messageOf(thrown) }));
         return;
