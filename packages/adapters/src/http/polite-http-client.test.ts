@@ -176,6 +176,28 @@ describe("PoliteHttpClient — redirects", () => {
     },
   );
 
+  it("asks refuseRedirect before each hop and sends nothing to a refused one", async () => {
+    const { client, calls } = setup({
+      "https://example.com/a": redirect("/b"),
+      "https://example.com/b": redirect("/admin/"),
+      "https://example.com/admin/": {},
+    });
+    const asked: string[] = [];
+    const result = await client.request({
+      ...get("https://example.com/a"),
+      refuseRedirect: (url) => {
+        asked.push(url);
+        return url.includes("/admin/") ? "robots.txt disallows /admin/" : null;
+      },
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: { kind: "blocked", reason: "robots.txt disallows /admin/" },
+    });
+    expect(asked).toEqual(["https://example.com/b", "https://example.com/admin/"]);
+    expect(calls.map((c) => c.url)).toEqual(["https://example.com/a", "https://example.com/b"]);
+  });
+
   it("drops the fragment of a redirect target", async () => {
     const { client } = setup({
       "https://example.com/": redirect("/page#top"),

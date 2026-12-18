@@ -93,6 +93,8 @@ export class PoliteHttpClient implements HttpClient {
         }
         const next = resolveLocation(location, gate.value.href);
         if (!next.ok) return next;
+        const refused = request.refuseRedirect?.(next.value) ?? null;
+        if (refused !== null) return err({ kind: "blocked", reason: refused });
         redirects.push(gate.value.href);
         url = next.value;
         if (response.status === 303) method = "GET";

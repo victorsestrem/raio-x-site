@@ -185,8 +185,14 @@ const fetchPage = async (
   url: string,
   state: CollectState,
   ports: Pick<Ports, "http">,
+  refuseRedirect?: (url: string) => string | null,
 ): Promise<Result<PageSnapshot>> => {
-  const response = await ports.http.request({ url, method: "GET", timeoutMs: state.timeoutMs });
+  const response = await ports.http.request({
+    url,
+    method: "GET",
+    timeoutMs: state.timeoutMs,
+    ...(refuseRedirect === undefined ? {} : { refuseRedirect }),
+  });
   if (!response.ok) return response;
   const { value } = response;
   const isHtml = isHtmlContentType(value.headers["content-type"], value.body);
@@ -340,7 +346,24 @@ const readInternalPage = async (
   url: string,
   ports: Pick<Ports, "http">,
 ): Promise<CollectState> => {
-  const page = await fetchPage(url, state, ports);
+  // An internal page that redirects is checked against robots.txt again at every hop on this site,
+  // before the hop is requested: /a → /admin/ must not read /admin/ when /admin/ is disallowed.
+  const robots = parseRobots(state.robotsTxt?.status === 200 ? state.robotsTxt.body : "");
+  const siteHost = siteUrl(state).hostname;
+  // An object, not a `let`: TypeScript does not see assignments made inside the callback.
+  const refused: { hop: string | null } = { hop: null };
+  const refuseRedirect = (hop: string): string | null => {
+    const next = new URL(hop);
+    if (next.hostname !== siteHost) return null;
+    if (isAllowedByRobots(robots, `${next.pathname}${next.search}`)) return null;
+    refused.hop = normalizePageUrl(hop) ?? hop;
+    return `robots.txt disallows ${next.pathname}`;
+  };
+
+  const page = await fetchPage(url, state, ports, refuseRedirect);
+  if (refused.hop !== null) {
+    return { ...state, disallowedByRobots: [...state.disallowedByRobots, refused.hop] };
+  }
   if (!page.ok) return withFailure(state, url, describeError(page.error));
   return { ...state, internalPages: [...state.internalPages, page.value] };
 };

@@ -11,6 +11,12 @@ export interface HttpRequest {
   readonly headers?: Readonly<Record<string, string>>;
   /** Hard deadline for the whole request, redirects included. */
   readonly timeoutMs: number;
+  /**
+   * Asked before each redirect hop is requested. Returns why the hop must not be followed (for
+   * example, robots.txt disallows it) or `null` to follow it. A refused hop ends the request with a
+   * `blocked` error and nothing is sent to that address.
+   */
+  readonly refuseRedirect?: (url: string) => string | null;
 }
 
 export interface HttpResponse {

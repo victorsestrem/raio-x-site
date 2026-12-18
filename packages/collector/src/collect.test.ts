@@ -148,6 +148,37 @@ describe("collectSnapshot — end to end against an in-memory site", () => {
     expect(hits.some((h) => h.url.includes("/privado/"))).toBe(false);
   });
 
+  it("checks robots.txt again when an internal page redirects into a disallowed folder", async () => {
+    const pages = exampleSite();
+    pages["https://example.com/sobre"] = {
+      status: 301,
+      headers: { location: "/privado/area" },
+    };
+    pages["https://example.com/privado/area"] = { headers: HTML, body: html("never read") };
+    const { snapshot, hits } = await collect(pages);
+    expect(hits.some((h) => h.url.includes("/privado/"))).toBe(false);
+    expect(snapshot.disallowedByRobots).toContain("https://example.com/privado/area");
+    expect(snapshot.pages.map((p) => p.requestedUrl)).not.toContain("https://example.com/sobre");
+    expect(snapshot.failures).not.toContainEqual(
+      expect.objectContaining({ url: "https://example.com/sobre" }),
+    );
+  });
+
+  it("follows an internal redirect that robots.txt allows, even to another host", async () => {
+    const pages = exampleSite();
+    pages["https://example.com/sobre"] = { status: 302, headers: { location: "/quem-somos" } };
+    pages["https://example.com/quem-somos"] = { headers: HTML, body: html("<h1>Quem somos</h1>") };
+    pages["https://example.com/blog"] = {
+      status: 302,
+      headers: { location: "https://blog.example.net/" },
+    };
+    pages["https://blog.example.net/"] = { headers: HTML, body: html("<h1>Blog</h1>") };
+    const { snapshot } = await collect(pages);
+    const urls = snapshot.pages.map((p) => p.url);
+    expect(urls).toContain("https://example.com/quem-somos");
+    expect(urls).toContain("https://blog.example.net/");
+  });
+
   it("never requests a forbidden path even when the page links to it", async () => {
     const { snapshot, hits } = await collect(exampleSite());
     expect(hits.some((h) => h.url.includes(".env"))).toBe(false);
