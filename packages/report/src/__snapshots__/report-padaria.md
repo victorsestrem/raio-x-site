@@ -6,12 +6,12 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 2 páginas lidas em 4,
 
 **Nota geral: 79/100** · 3 problemas (1 crítico, 1 alto, 1 baixo) · 1 item ok · 1 não conferido
 
-| Área           |   Nota | Problemas |  Ok | Não conferido | Informações |
-| -------------- | -----: | --------: | --: | ------------: | ----------: |
-| SEO            | 96/100 |         1 |   1 |             0 |           0 |
-| Links          | 80/100 |         1 |   0 |             0 |           0 |
-| Segurança      | 60/100 |         1 |   0 |             1 |           0 |
-| De que é feito |      — |         0 |   0 |             0 |           1 |
+| Área | Nota | Problemas | Ok | Não conferido | Informações |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SEO | 96/100 | 1 | 1 | 0 | 0 |
+| Links | 80/100 | 1 | 0 | 0 | 0 |
+| Segurança | 60/100 | 1 | 0 | 1 | 0 |
+| De que é feito | — | 0 | 0 | 0 | 1 |
 
 A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).
 
