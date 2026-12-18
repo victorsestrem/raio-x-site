@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raio-X do Site — escolha do layout</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <!-- Página de comparação: neutra de propósito, para não puxar para nenhum dos três layouts.
+       Para acrescentar um layout: nova coluna no .grade (cartão + 3 células) e os prints em prints/. -->
+  <style>
+    :root { --fundo: #F4F4F5; --papel: #fff; --tinta: #18181B; --suave: #52525B; --fraca: #63636B; --linha: #E4E4E7; --azul: #0052CC; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fundo); color: var(--tinta); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: hidden; }
+    main { max-width: 1440px; margin: 0 auto; padding: 32px 24px 64px; }
+    h1 { margin: 0; font-size: clamp(24px, 1.6vw + 16px, 34px); letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    p { margin: 0; }
+    a { color: var(--azul); }
+    .topo p { max-width: 80ch; margin-top: 8px; color: var(--suave); }
+    .topo .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+    .topo .links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+
+    .grade { display: grid; grid-template-columns: 120px repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+    .rotulo { align-self: start; position: sticky; top: 12px; padding-top: 6px; color: var(--fraca); font: 600 12px/1.4 ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
+    .cartao { display: grid; align-content: start; gap: 10px; padding: 20px; border: 1px solid var(--linha); border-radius: 12px; background: var(--papel); }
+    .cartao .letra { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--tinta); color: #fff; font-weight: 700; }
+    .cartao .cab { display: flex; align-items: center; gap: 12px; }
+    .cartao dl { display: grid; gap: 8px; margin: 4px 0 0; font-size: 14px; }
+    .cartao dt { color: var(--fraca); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    .cartao dd { margin: 0; color: var(--suave); }
+    .cartao .abrir { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .cartao .abrir a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 8px; color: var(--tinta); font-size: 14px; font-weight: 500; text-decoration: none; }
+    .cartao .abrir a:first-child { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+
+    .celula { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 27%; align-items: start; gap: 10px; padding: 10px; border: 1px solid var(--linha); border-radius: 12px; background: var(--papel); }
+    .celula a { display: block; overflow: hidden; border: 1px solid var(--linha); border-radius: 6px; line-height: 0; }
+    .celula img { width: 100%; height: auto; }
+    .celula figcaption { grid-column: 1 / -1; color: var(--fraca); font-size: 12px; }
+
+    @media (max-width: 1100px) {
+      .grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .rotulo { grid-column: 1 / -1; position: static; padding-top: 12px; }
+      .rotulo.vazio { display: none; }
+    }
+    @media (max-width: 760px) {
+      main { padding: 20px 16px 48px; }
+      .grade { grid-template-columns: minmax(0, 1fr); }
+      /* no celular, cada layout em sequência: a ordem do HTML já é por tela; o CSS reagrupa por layout */
+      .grade > * { order: var(--o, 0); }
+      .rotulo { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <h1>Raio-X do Site — escolha do layout</h1>
+    <p>Três direções para as mesmas três telas (início, análise em andamento e relatório), com o mesmo site inventado: <code>padariaexemplo.com.br</code>. Os prints mostram o topo de cada tela no computador (1440×900) e no celular (390×844). Clique num print para abrir aquela tela inteira.</p>
+    <div class="links"><a href="00-fluxo-wireframe.html">Fluxo e wireframe sem cor</a><a href="a-fatura/index.html">Abrir A</a><a href="b-painel/index.html">Abrir B</a><a href="c-editorial/index.html">Abrir C</a></div>
+  </header>
+
+  <div class="grade">
+    <span class="rotulo vazio"></span>
+    <section class="cartao" style="--o:10" aria-labelledby="t-a">
+      <div class="cab"><span class="letra">A</span><h2 id="t-a">Família do Raio-X da Fatura</h2></div>
+      <dl>
+        <dt>Intenção</dt><dd>Mesmo visual do Raio-X da Fatura: azul da SLabs, Inter, cartões brancos, claro e escuro. Os dois produtos parecem irmãos.</dd>
+        <dt>Ponto forte</dt><dd>Coerência de marca e pronto para reaproveitar o CSS que já passou por QA. Serve bem ao leigo e ao técnico.</dd>
+        <dt>Ponto fraco</dt><dd>Menos personalidade própria: quem conhece a Fatura pode achar que é a mesma ferramenta.</dd>
+      </dl>
+      <div class="abrir"><a href="a-fatura/index.html#inicio">Abrir layout A</a><a href="a-fatura/index.html?tema=escuro#relatorio">Ver no escuro</a></div>
+    </section>
+    <section class="cartao" style="--o:20" aria-labelledby="t-b">
+      <div class="cab"><span class="letra">B</span><h2 id="t-b">Painel técnico</h2></div>
+      <dl>
+        <dt>Intenção</dt><dd>Relatório técnico e denso, tipo painel de dev: escuro, número em mono, tabela de achados com evidência, log ao vivo.</dd>
+        <dt>Ponto forte</dt><dd>Ótimo para recrutador e dev: mostra a profundidade do motor e conversa com a CLI e a GitHub Action.</dd>
+        <dt>Ponto fraco</dt><dd>Assusta o dono de padaria. O lead leigo, que é quem contrata a SLabs, pode não entender.</dd>
+      </dl>
+      <div class="abrir"><a href="b-painel/index.html#inicio">Abrir layout B</a></div>
+    </section>
+    <section class="cartao" style="--o:30" aria-labelledby="t-c">
+      <div class="cab"><span class="letra">C</span><h2 id="t-c">Editorial e calmo</h2></div>
+      <dl>
+        <dt>Intenção</dt><dd>Para o dono do negócio que não é técnico: o relatório se lê como uma carta, com a frase-resumo e "por onde começar" na frente.</dd>
+        <dt>Ponto forte</dt><dd>O mais fácil de entender e o que melhor vende o card da SLabs: leva o leigo direto ao "quero que resolvam".</dd>
+        <dt>Ponto fraco</dt><dd>Esconde o detalhe técnico atrás de toques e foge do azul da marca; pede um modo técnico à parte para devs.</dd>
+      </dl>
+      <div class="abrir"><a href="c-editorial/index.html#inicio">Abrir layout C</a></div>
+    </section>
+
+    <span class="rotulo">1 · Início</span>
+    <figure class="celula" style="--o:11"><a href="a-fatura/index.html#inicio"><img src="prints/a-fatura-inicio-desktop.png" width="1440" height="900" alt="Layout A, início no computador"></a><a href="a-fatura/index.html#inicio"><img src="prints/a-fatura-inicio-celular.png" width="390" height="844" alt="Layout A, início no celular"></a><figcaption>A · início</figcaption></figure>
+    <figure class="celula" style="--o:21"><a href="b-painel/index.html#inicio"><img src="prints/b-painel-inicio-desktop.png" width="1440" height="900" alt="Layout B, início no computador"></a><a href="b-painel/index.html#inicio"><img src="prints/b-painel-inicio-celular.png" width="390" height="844" alt="Layout B, início no celular"></a><figcaption>B · início</figcaption></figure>
+    <figure class="celula" style="--o:31"><a href="c-editorial/index.html#inicio"><img src="prints/c-editorial-inicio-desktop.png" width="1440" height="900" alt="Layout C, início no computador"></a><a href="c-editorial/index.html#inicio"><img src="prints/c-editorial-inicio-celular.png" width="390" height="844" alt="Layout C, início no celular"></a><figcaption>C · início</figcaption></figure>
+
+    <span class="rotulo">2 · Analisando</span>
+    <figure class="celula" style="--o:12"><a href="a-fatura/index.html#analise"><img src="prints/a-fatura-analise-desktop.png" width="1440" height="900" alt="Layout A, análise em andamento no computador"></a><a href="a-fatura/index.html#analise"><img src="prints/a-fatura-analise-celular.png" width="390" height="844" alt="Layout A, análise em andamento no celular"></a><figcaption>A · analisando</figcaption></figure>
+    <figure class="celula" style="--o:22"><a href="b-painel/index.html#analise"><img src="prints/b-painel-analise-desktop.png" width="1440" height="900" alt="Layout B, análise em andamento no computador"></a><a href="b-painel/index.html#analise"><img src="prints/b-painel-analise-celular.png" width="390" height="844" alt="Layout B, análise em andamento no celular"></a><figcaption>B · analisando</figcaption></figure>
+    <figure class="celula" style="--o:32"><a href="c-editorial/index.html#analise"><img src="prints/c-editorial-analise-desktop.png" width="1440" height="900" alt="Layout C, análise em andamento no computador"></a><a href="c-editorial/index.html#analise"><img src="prints/c-editorial-analise-celular.png" width="390" height="844" alt="Layout C, análise em andamento no celular"></a><figcaption>C · analisando</figcaption></figure>
+
+    <span class="rotulo">3 · Relatório</span>
+    <figure class="celula" style="--o:13"><a href="a-fatura/index.html#relatorio"><img src="prints/a-fatura-relatorio-desktop.png" width="1440" height="900" alt="Layout A, relatório no computador"></a><a href="a-fatura/index.html#relatorio"><img src="prints/a-fatura-relatorio-celular.png" width="390" height="844" alt="Layout A, relatório no celular"></a><figcaption>A · relatório</figcaption></figure>
+    <figure class="celula" style="--o:23"><a href="b-painel/index.html#relatorio"><img src="prints/b-painel-relatorio-desktop.png" width="1440" height="900" alt="Layout B, relatório no computador"></a><a href="b-painel/index.html#relatorio"><img src="prints/b-painel-relatorio-celular.png" width="390" height="844" alt="Layout B, relatório no celular"></a><figcaption>B · relatório</figcaption></figure>
+    <figure class="celula" style="--o:33"><a href="c-editorial/index.html#relatorio"><img src="prints/c-editorial-relatorio-desktop.png" width="1440" height="900" alt="Layout C, relatório no computador"></a><a href="c-editorial/index.html#relatorio"><img src="prints/c-editorial-relatorio-celular.png" width="390" height="844" alt="Layout C, relatório no celular"></a><figcaption>C · relatório</figcaption></figure>
+  </div>
+</main>
+</body>
+</html>

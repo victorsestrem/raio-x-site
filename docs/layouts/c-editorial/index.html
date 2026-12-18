@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Layout C · Raio-X do Site (maquete)</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<!-- MAQUETE ESTÁTICA. Dados inventados (padariaexemplo.com.br). Nada aqui é código do produto. -->
+
+<!-- ===================== TELA 1 · INÍCIO ===================== -->
+<div class="tela" id="inicio">
+  <div class="largo">
+    <header class="cab"><a class="marca" href="#inicio"><b>Raio-X</b><span>do site</span></a><nav aria-label="Principal"><a href="#">Como funciona</a><a href="#">Uso responsável</a><a href="#">Código aberto</a></nav></header>
+  </div>
+  <main>
+    <section class="capa">
+      <div class="largo">
+        <p class="olho sobe">Grátis · sem cadastro · código aberto</p>
+        <h1 class="sobe" style="--i:1">Seu site, explicado em linguagem de gente.</h1>
+        <p class="sub sobe" style="--i:2">Digite o endereço. Em cerca de um minuto você recebe o que está atrapalhando o seu site e o que fazer primeiro, sem precisar entender de programação.</p>
+        <form class="campo-url sobe" style="--i:3" action="#analise" onsubmit="return false">
+          <label><span>Endereço do seu site</span><input type="url" inputmode="url" autocomplete="url" placeholder="padariaexemplo.com.br"></label>
+          <a class="botao" href="#analise">Analisar meu site</a>
+        </form>
+        <p class="promessa sobe" style="--i:4">Olhamos só o que qualquer visitante vê, com calma: uma página por segundo, no máximo 15 páginas. Nada de tentar senha ou forçar o site.</p>
+      </div>
+    </section>
+
+    <section class="recebe">
+      <div class="largo">
+        <p class="olho">O que você recebe</p>
+        <h2 style="margin-top:10px">Um relatório que começa pelo que importa.</h2>
+        <div class="bento">
+          <div class="b1">
+            <h3>O resumo, numa frase</h3>
+            <p>Antes de qualquer número, dizemos em uma frase como o site está e o que mais pesa contra ele.</p>
+            <div class="mini-rel" aria-label="Exemplo com site inventado"><p><b>"O site funciona, mas perde cliente no celular."</b></p><p>Exemplo · padariaexemplo.com.br · site inventado</p></div>
+          </div>
+          <div class="b2"><h3>Por onde começar</h3><p>Os três ajustes que mais fazem diferença, com o passo a passo para quem vai mexer.</p></div>
+          <div class="b3"><h3>Como ele aparece em 6 telas</h3><p>Celular e tablet, em pé e deitados, notebook e computador.</p></div>
+          <div class="b4"><h3>Nove áreas olhadas</h3>
+            <ul><li class="etq e-cinza">velocidade</li><li class="etq e-cinza">Google</li><li class="etq e-cinza">links</li><li class="etq e-cinza">erros</li><li class="etq e-cinza">segurança</li><li class="etq e-cinza">celular</li><li class="etq e-cinza">acessibilidade</li><li class="etq e-cinza">venda</li><li class="etq e-cinza">LGPD</li></ul></div>
+          <div class="b5"><h3>O que ficou de fora</h3><p>Dizemos com franqueza o que a ferramenta não conseguiu ver.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="largo"><footer class="rodape"><span>Feito pela Sestrem Labs. Código aberto.</span><nav><a href="#">Uso responsável</a><a href="#">GitHub</a></nav></footer></div>
+</div>
+
+<!-- ===================== TELA 2 · ANÁLISE ===================== -->
+<div class="tela" id="analise">
+  <div class="largo"><header class="cab"><a class="marca" href="#inicio"><b>Raio-X</b><span>do site</span></a></header></div>
+  <main class="coluna lendo">
+    <p class="olho">Um minuto, por favor</p>
+    <h1>Estamos lendo <span>padariaexemplo.com.br</span></h1>
+    <p class="agora" aria-live="polite">Agora: <b>conferindo se os 86 links do site abrem</b>, um por segundo, para não pesar no seu servidor.</p>
+    <div class="linha-prog" role="progressbar" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso"><i></i></div>
+    <p><span>Você é o próximo da fila</span><span>faltam cerca de 50 segundos</span></p>
+    <ol class="lista-etapas">
+      <li class="feito">Abrimos a página inicial e achamos 12 páginas<small>feito</small></li>
+      <li class="feito">Olhamos o cadeado, os cookies e a segurança visível<small>feito</small></li>
+      <li class="feito">Vimos como o Google enxerga o site<small>feito</small></li>
+      <li class="agora-sim">Conferindo os links<small>31 de 86</small></li>
+      <li>Tirando prints em 6 tamanhos de tela<small>a seguir</small></li>
+      <li>Medindo a velocidade<small>a seguir</small></li>
+      <li>Acessibilidade, LGPD e venda<small>a seguir</small></li>
+      <li class="pulou">Lista de sites perigosos do Google<small>não respondeu, seguimos sem</small></li>
+    </ol>
+    <p class="aviso-calmo">Pode fechar esta página. O relatório fica guardado por 30 dias neste endereço:<br><code>raio-x.sestremlabs.com.br/r/k7Qm2xVb</code></p>
+    <p style="margin-top:22px"><a href="#relatorio">Ver o relatório pronto (maquete)</a></p>
+  </main>
+</div>
+
+<!-- ===================== TELA 3 · RELATÓRIO ===================== -->
+<div class="tela" id="relatorio">
+  <div class="largo"><header class="cab"><a class="marca" href="#inicio"><b>Raio-X</b><span>do site</span></a><nav aria-label="Seções"><a href="#c-comecar">Por onde começar</a><a href="#c-areas">Áreas</a><a href="#c-telas">Telas</a></nav></header></div>
+  <main class="coluna">
+    <header class="carta">
+      <p class="olho">Relatório de 18 de dezembro de 2026</p>
+      <h1>padariaexemplo.com.br</h1>
+      <p class="carta-meta">Lemos 12 páginas, como um visitante faria.</p>
+      <p class="frase">O site funciona, mas perde cliente no celular e o cadeado vence na semana que vem.</p>
+      <div class="nota-texto"><b>60</b><span>de 100 · dá para melhorar bastante com pouco esforço</span></div>
+      <div class="carta-acoes"><a class="botao linha" href="#">Baixar em PDF</a><a class="botao linha" href="#">Copiar o link</a><a class="botao linha" href="#inicio">Analisar outro site</a></div>
+    </header>
+
+    <section class="capitulo" id="c-comecar" aria-labelledby="t-comecar">
+      <h2 id="t-comecar">Por onde começar</h2>
+      <p class="lead">Se der para fazer só três coisas este mês, faça estas. Juntas, levam a nota para perto de 75.</p>
+      <ol class="prioridades">
+        <li><span class="etq e-verm">Urgente</span><h3>Renovar o cadeado do site</h3><p>No dia 24 de dezembro o certificado vence e o navegador passa a avisar "não seguro". A maioria das pessoas fecha a página nessa hora.</p><p class="fazer"><b>O que fazer:</b> pedir a quem cuida da hospedagem para ligar a renovação automática. É grátis.</p></li>
+        <li><span class="etq e-amar">Importante</span><h3>Deixar a página leve no celular</h3><p>Ela leva quase 6 segundos para aparecer. O Google recomenda até 2,5. A foto do banner sozinha pesa 2,4 MB.</p><p class="fazer"><b>O que fazer:</b> diminuir a foto do banner para até 200 KB, no formato WebP.</p></li>
+        <li><span class="etq e-amar">Importante</span><h3>Pedir licença antes de rastrear</h3><p>O rastreador do Facebook começa a contar a visita antes de a pessoa aceitar os cookies. É um ponto de atenção para a LGPD.</p><p class="fazer"><b>O que fazer:</b> carregar o rastreador só depois do "aceito".</p></li>
+      </ol>
+    </section>
+
+    <section class="capitulo" id="c-areas" aria-labelledby="t-areas">
+      <h2 id="t-areas">As nove áreas, uma por uma</h2>
+      <p class="lead">Toque numa área para ver o que encontramos.</p>
+      <div class="areas">
+        <details open><summary><h3>Segurança visível</h3><span class="etq e-verm">precisa de atenção</span><span class="n">38</span></summary>
+          <div class="corpo"><p>O cadeado vence em 6 dias. Dois cookies estão sem uma proteção básica. O site não pede ao navegador para usar sempre a conexão segura.</p><p>O resto — e-mail com assinatura correta, domínio pago até 2028 — está em ordem.</p></div></details>
+        <details><summary><h3>Velocidade</h3><span class="etq e-verm">precisa de atenção</span><span class="n">41</span></summary><div class="corpo"><p>5,8 segundos para aparecer no celular. A foto do banner e duas fontes pesadas são as principais causas.</p></div></details>
+        <details><summary><h3>LGPD</h3><span class="etq e-amar">ponto de atenção</span><span class="n">45</span></summary><div class="corpo"><p>Há aviso de cookies e política de privacidade, mas o rastreador liga antes do aceite.</p></div></details>
+        <details><summary><h3>Celular</h3><span class="etq e-amar">dá para melhorar</span><span class="n">55</span></summary><div class="corpo"><p>Com o celular deitado, a página rola para o lado. Dois botões são pequenos para o dedo.</p></div></details>
+        <details><summary><h3>Venda</h3><span class="etq e-amar">dá para melhorar</span><span class="n">60</span></summary><div class="corpo"><p>O WhatsApp está numa imagem: ninguém consegue tocar para chamar.</p></div></details>
+        <details><summary><h3>Erros na página</h3><span class="etq e-amar">dá para melhorar</span><span class="n">68</span></summary><div class="corpo"><p>Uma biblioteca antiga, de 2016, tem falha pública conhecida.</p></div></details>
+        <details><summary><h3>Google</h3><span class="etq e-azul">bom</span><span class="n">72</span></summary><div class="corpo"><p>Quatro páginas aparecem com o mesmo nome no Google.</p></div></details>
+        <details><summary><h3>Acessibilidade</h3><span class="etq e-azul">bom</span><span class="n">74</span></summary><div class="corpo"><p>Nove imagens sem descrição para quem usa leitor de tela.</p></div></details>
+        <details><summary><h3>Links</h3><span class="etq e-verde">em ordem</span><span class="n">90</span></summary><div class="corpo"><p>Dois links antigos dão "página não encontrada". O resto abre.</p></div></details>
+      </div>
+    </section>
+  </main>
+
+  <section class="largo capitulo" id="c-telas" aria-labelledby="t-telas">
+    <div style="max-width:712px;margin:0 auto"><h2 id="t-telas">Como as pessoas veem o seu site</h2><p class="lead">Prints tirados agora, em seis telas diferentes.</p></div>
+    <div class="telas">
+      <figure class="f1"><div class="aparelho" style="--r:390/844"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Celular em pé<small>390 × 844</small></figcaption></figure>
+      <figure class="f2"><div class="aparelho deitado problema" style="--r:844/390"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Celular deitado · <span class="etq e-verm">rola para o lado</span><small>844 × 390</small></figcaption></figure>
+      <figure class="f3"><div class="aparelho" style="--r:820/1180"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Tablet em pé<small>820 × 1180</small></figcaption></figure>
+      <figure class="f4"><div class="aparelho deitado" style="--r:1180/820"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Tablet deitado<small>1180 × 820</small></figcaption></figure>
+      <figure class="f5"><div class="aparelho deitado" style="--r:1366/768"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Notebook<small>1366 × 768</small></figcaption></figure>
+      <figure class="f6"><div class="aparelho deitado" style="--r:1920/1080"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Computador<small>1920 × 1080</small></figcaption></figure>
+    </div>
+  </section>
+
+  <div class="coluna">
+    <section class="limite" aria-labelledby="t-limite">
+      <h2 id="t-limite">Esta leitura não foi completa</h2>
+      <p>Somos francos: uma ferramenta automática só vê a vitrine.</p>
+      <ul><li>Três páginas pediram para não ser lidas por robôs, e respeitamos.</li><li>A lista de sites perigosos do Google não respondeu a tempo.</li><li>O que fica por trás — painel, servidor, formulários por dentro — não aparece para nenhum visitante.</li></ul>
+      <a class="botao" href="#c-falar">Quero a análise completa</a>
+    </section>
+
+    <section class="assinatura" id="c-falar" aria-labelledby="t-falar">
+      <p class="olho">Sestrem Labs</p>
+      <h2 id="t-falar">Prefere que alguém resolva isso para você?</h2>
+      <p class="d">Fazemos sites e sistemas para pequenas e médias empresas há mais de 10 anos. Mande este relatório e respondemos com o que dá para ajustar, em quanto tempo e quanto custa. Sem compromisso.</p>
+      <div class="acoes"><a class="botao" href="#">Conversar no WhatsApp</a><a class="botao linha" href="#">Mandar um e-mail</a></div>
+      <p class="quem">O Raio-X do Site é feito e mantido pela Sestrem Labs, em código aberto.</p>
+    </section>
+    <footer class="rodape"><span>Relatório guardado até 17 de janeiro de 2027. Só quem tem o link vê.</span><nav><a href="#">Uso responsável</a></nav></footer>
+  </div>
+</div>
+
+<nav class="maquete" aria-label="Navegação da maquete"><b>Layout C</b><a href="#inicio">Início</a><a href="#analise">Analisando</a><a href="#relatorio">Relatório</a><a href="../index.html">Comparar</a></nav>
+
+<script>
+  // Maquete: uma tela por vez (#inicio, #analise, #relatorio). ?limpo esconde a barra da maquete.
+  (function () {
+    if (new URLSearchParams(location.search).has('limpo')) document.body.classList.add('limpo');
+    var telas = ['inicio', 'analise', 'relatorio'];
+    function mostrar() {
+      var h = location.hash.slice(1), el = h && document.getElementById(h);
+      var alvo = telas.indexOf(h) >= 0 ? h : (el && el.closest('.tela') ? el.closest('.tela').id : 'inicio');
+      telas.forEach(function (t) { document.getElementById(t).classList.toggle('atual', t === alvo); });
+      document.querySelectorAll('.maquete a[href^="#"]').forEach(function (a) { if (a.getAttribute('href') === '#' + alvo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      if (telas.indexOf(h) >= 0) window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', mostrar); mostrar();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raio-X do Site — fluxo e wireframe (sem cor)</title>
+  <meta name="robots" content="noindex">
+  <!-- Fase 2 da skill ui-ux: o caminho e as caixas, sem cor, antes de qualquer visual.
+       Tudo em cinza de propósito. Os layouts A, B e C partem desta estrutura. -->
+  <style>
+    :root { --t: #1f1f1f; --s: #5c5c5c; --l: #c8c8c8; --c: #ececec; --f: #f7f7f7; --b: #fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--f); color: var(--t); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    h2 { margin: 48px 0 12px; font-size: 20px; }
+    h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--s); }
+    p { margin: 0 0 10px; color: var(--s); }
+    code { font: 13px ui-monospace, Menlo, monospace; background: var(--c); padding: 1px 5px; border-radius: 4px; }
+
+    /* fluxo */
+    .fluxo { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-top: 16px; }
+    .passo { flex: 1 1 180px; padding: 14px 16px; border: 1px solid var(--l); border-radius: 8px; background: var(--b); }
+    .passo b { display: block; margin-bottom: 4px; }
+    .passo small { color: var(--s); }
+    .seta { align-self: center; color: var(--s); font-size: 20px; }
+    .estados { width: 100%; border-collapse: collapse; margin-top: 12px; background: var(--b); font-size: 14px; }
+    .estados th, .estados td { padding: 10px 12px; border: 1px solid var(--l); text-align: left; vertical-align: top; }
+    .estados th { background: var(--c); font-weight: 600; }
+
+    /* telas */
+    .telas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
+    .tela { padding: 14px; border: 1px solid var(--l); border-radius: 10px; background: var(--b); }
+    .tela > h3 { margin-bottom: 12px; }
+    .cx { display: flex; align-items: center; justify-content: center; min-height: 28px; margin-bottom: 8px; padding: 6px 8px;
+          border: 1px dashed var(--l); border-radius: 6px; background: var(--f); color: var(--s); font-size: 12px; text-align: center; }
+    .cx.cheia { background: var(--c); border-style: solid; }
+    .cx.alto { min-height: 64px; } .cx.mais { min-height: 110px; }
+    .lin { display: grid; gap: 8px; } .lin.d2 { grid-template-columns: 1fr 1fr; } .lin.d3 { grid-template-columns: repeat(3, 1fr); }
+    .lin.lado { grid-template-columns: 58px 1fr; }
+    .lin > .cx { margin-bottom: 0; }
+    .grupo { margin-bottom: 8px; padding: 8px; border: 1px solid var(--l); border-radius: 8px; }
+    .grupo > small { display: block; margin-bottom: 6px; color: var(--s); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+    .disp { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; gap: 6px; }
+    .disp i { display: block; border: 1px solid var(--s); border-radius: 3px; background: var(--c); }
+    .notas { margin-top: 10px; padding-left: 18px; color: var(--s); font-size: 13px; }
+    .notas li { margin-bottom: 4px; }
+
+    @media (max-width: 900px) { .telas { grid-template-columns: 1fr; } .seta { transform: rotate(90deg); flex-basis: 100%; text-align: center; } }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← comparação dos layouts</a></p>
+  <h1>Raio-X do Site — fluxo e wireframe</h1>
+  <p>Sem cor, de propósito: aqui se aprova o caminho e o que cada tela tem. Cor, fonte e clima vêm nos layouts A, B e C.</p>
+
+  <h2>1. O caminho da pessoa</h2>
+  <div class="fluxo" role="list">
+    <div class="passo" role="listitem"><b>Entrada</b><small>Digita o endereço do site na página inicial.</small></div>
+    <span class="seta" aria-hidden="true">→</span>
+    <div class="passo" role="listitem"><b>Ação</b><small>Clica em "Analisar". Passa pela checagem anti-robô e entra na fila.</small></div>
+    <span class="seta" aria-hidden="true">→</span>
+    <div class="passo" role="listitem"><b>Espera</b><small>Vê a posição na fila e cada etapa terminando. Até ~90 s.</small></div>
+    <span class="seta" aria-hidden="true">→</span>
+    <div class="passo" role="listitem"><b>Resultado</b><small>Relatório com nota por área, achados, prints e os dois cards.</small></div>
+    <span class="seta" aria-hidden="true">→</span>
+    <div class="passo" role="listitem"><b>Próximo passo</b><small>Copia o link do relatório, baixa o PDF ou chama a SLabs.</small></div>
+  </div>
+
+  <h2>2. Os 4 estados de cada tela</h2>
+  <table class="estados">
+    <thead><tr><th>Tela</th><th>Vazio</th><th>Carregando</th><th>Erro</th><th>Sucesso</th></tr></thead>
+    <tbody>
+      <tr><td>Início</td><td>Campo vazio, exemplo de endereço no campo</td><td>Botão "Analisando…" travado</td><td>"Esse endereço não abriu" · "Endereço interno não é permitido" · limite de 3 por hora</td><td>Vai para a tela de análise</td></tr>
+      <tr><td>Análise</td><td>—</td><td>Fila (posição) e etapas: feita · rodando · esperando</td><td>Site fora do ar ou lento demais: relatório parcial com o que deu</td><td>Abre o relatório sozinho</td></tr>
+      <tr><td>Relatório</td><td>Área sem achado: "Nada a corrigir aqui"</td><td>Prints entrando aos poucos (lugar reservado)</td><td>Check que falhou vira "não conferido", nunca some</td><td>Relatório completo, link guardado por 30 dias</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Wireframe das telas</h2>
+  <div class="telas">
+    <section class="tela" aria-label="Tela 1, início">
+      <h3>1 · Início</h3>
+      <div class="lin d2"><div class="cx">marca</div><div class="cx">tema claro/escuro</div></div>
+      <div class="cx">selo: grátis · código aberto · sem cadastro</div>
+      <div class="cx cheia alto">título: o que a ferramenta faz, numa frase</div>
+      <div class="cx">subtítulo: o que você recebe</div>
+      <div class="grupo"><small>formulário</small>
+        <div class="lin" style="grid-template-columns: 1fr 90px"><div class="cx cheia">campo: endereço do site</div><div class="cx cheia">Analisar</div></div>
+      </div>
+      <div class="cx">nota: só olhamos o que qualquer visitante vê</div>
+      <div class="cx mais">exemplo de resultado (site inventado) — só no computador</div>
+      <div class="grupo"><small>o que a gente confere</small>
+        <div class="lin d3"><div class="cx">velocidade</div><div class="cx">SEO</div><div class="cx">links</div><div class="cx">erros</div><div class="cx">segurança</div><div class="cx">celular</div><div class="cx">acessib.</div><div class="cx">venda</div><div class="cx">LGPD</div></div>
+      </div>
+      <div class="cx">rodapé: SLabs · código no GitHub · uso responsável</div>
+      <ul class="notas"><li>Botão de analisar visível sem rolar, inclusive no celular deitado.</li><li>Campo com teclado de endereço (<code>type="url"</code>), 16 px, sem zoom no iPhone.</li></ul>
+    </section>
+
+    <section class="tela" aria-label="Tela 2, análise em andamento">
+      <h3>2 · Análise em andamento</h3>
+      <div class="lin d2"><div class="cx">marca</div><div class="cx">tema</div></div>
+      <div class="cx cheia alto">"Analisando padariaexemplo.com.br"</div>
+      <div class="cx">posição na fila · tempo estimado</div>
+      <div class="cx cheia">barra de progresso</div>
+      <div class="grupo"><small>etapas</small>
+        <div class="cx">✓ página inicial aberta</div>
+        <div class="cx">✓ cabeçalhos e certificado</div>
+        <div class="cx cheia">… links (rodando)</div>
+        <div class="cx">○ prints em 6 tamanhos</div>
+        <div class="cx">○ velocidade</div>
+        <div class="cx">○ acessibilidade · LGPD · venda</div>
+      </div>
+      <div class="cx">link do relatório para guardar (pode fechar a aba)</div>
+      <ul class="notas"><li>Uma etapa que falha mostra "não conferido" e segue.</li><li>Nada de spinner sem texto: sempre diz o que está fazendo.</li></ul>
+    </section>
+
+    <section class="tela" aria-label="Tela 3, relatório">
+      <h3>3 · Relatório</h3>
+      <div class="lin lado"><div class="cx" style="min-height:220px">menu das seções</div>
+        <div>
+          <div class="lin d2"><div class="cx cheia">site · data</div><div class="cx">analisar outro · PDF · link</div></div>
+          <div class="grupo"><small>01 resumo</small>
+            <div class="lin d2"><div class="cx cheia alto">nota geral 0–100</div><div class="cx alto">críticos · altos · médios · páginas lidas</div></div>
+          </div>
+          <div class="grupo"><small>02 notas por área</small>
+            <div class="lin d3"><div class="cx">área + nota</div><div class="cx">área + nota</div><div class="cx">área + nota</div></div>
+          </div>
+          <div class="grupo"><small>03 achados</small>
+            <div class="cx cheia">gravidade · título · área</div>
+            <div class="cx">por que importa (dono de site)</div>
+            <div class="cx">como corrigir · evidência</div>
+          </div>
+          <div class="grupo"><small>04 prints em 6 tamanhos</small>
+            <div class="disp" aria-hidden="true"><i style="height:44px"></i><i style="height:20px"></i><i style="height:52px"></i><i style="height:36px"></i><i style="height:32px"></i><i style="height:38px"></i></div>
+          </div>
+          <div class="cx cheia alto">card: a varredura não foi 100% — a SLabs faz a completa</div>
+          <div class="cx cheia alto">card: a SLabs ajusta e melhora · WhatsApp · e-mail</div>
+        </div>
+      </div>
+      <ul class="notas"><li>Celular: o menu vira abas no topo; achados viram fichas.</li><li>Prints na ordem: celular em pé, deitado, tablet em pé, deitado, notebook, desktop.</li></ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

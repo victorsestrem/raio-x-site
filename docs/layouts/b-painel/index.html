@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Layout B · Raio-X do Site (maquete)</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<!-- MAQUETE ESTÁTICA. Dados inventados (padariaexemplo.com.br). Nada aqui é código do produto. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="currentColor"/><rect x="5" y="6" width="14" height="12" rx="2" fill="none" stroke="#0B0E13" stroke-width="1.6"/><path d="M3 12h18" stroke="#0B0E13" stroke-width="1.8" stroke-linecap="round"/></symbol></svg>
+
+<!-- ===================== TELA 1 · INÍCIO ===================== -->
+<div class="tela" id="inicio">
+  <header class="cab">
+    <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#logo"/></svg>raio-x<span>/site</span></a>
+    <nav aria-label="Principal"><a href="#">Como funciona</a><a href="#">CLI</a><a href="#">GitHub</a></nav>
+  </header>
+  <div class="largura">
+    <main class="ini">
+      <div>
+        <p class="rot">open source · MIT · sem cadastro</p>
+        <h1 style="margin-top:10px">Auditoria do seu site em <em>90 segundos</em>.</h1>
+        <p class="sub">Velocidade, SEO, links, erros de front, cabeçalhos de segurança, 6 tamanhos de tela, acessibilidade, venda e LGPD. Cada achado com evidência e como corrigir.</p>
+        <form class="cmd" action="#analise" onsubmit="return false">
+          <label><span aria-hidden="true">$ raio-x&nbsp;</span><span class="sr">Endereço do site</span>
+            <input type="url" inputmode="url" autocomplete="url" placeholder="https://padariaexemplo.com.br"></label>
+          <a class="botao" href="#analise">Analisar ↵</a>
+        </form>
+        <p class="limites"><span>só o que é público</span><span>1 req/s</span><span>até 15 páginas</span><span>respeita robots.txt</span></p>
+        <div class="entradas"><code>npx raio-x-site https://exemplo.com.br</code><code>uses: sestremlabs/raio-x-site@v1</code></div>
+      </div>
+      <div class="term" aria-label="Exemplo de saída da linha de comando, com site inventado">
+        <div class="term-cab"><i></i><i></i><i></i><span>raio-x padariaexemplo.com.br --md</span></div>
+<pre><span class="c"># padariaexemplo.com.br · 18/12/2026 10:42</span>
+<span class="k">nota geral</span>        <span class="n-meio">60</span>/100   12 de 15 páginas
+
+<span class="k">velocidade</span>        <span class="n-ruim">41</span>   LCP 5,8 s · banner 2,4 MB
+<span class="k">seo</span>               <span class="n-meio">72</span>   4 títulos repetidos
+<span class="k">links</span>             <span class="n-bom">90</span>   2/86 quebrados
+<span class="k">segurança</span>         <span class="n-ruim">38</span>   TLS vence em 6 dias
+<span class="k">celular</span>           <span class="n-meio">55</span>   overflow-x em 844×390
+<span class="k">lgpd</span>              <span class="n-ruim">45</span>   pixel antes do aceite
+
+<span class="g-critico">● 1 crítico</span>  <span class="g-alto">● 3 altos</span>  <span class="g-medio">● 2 médios</span>  ● 2 baixos
+<span class="v">✓ relatório: raio-x.sestremlabs.com.br/r/k7Qm2xVb</span></pre>
+      </div>
+    </main>
+
+    <section class="checks" aria-labelledby="t-checks">
+      <h2 id="t-checks">O que roda em cada análise</h2>
+      <table class="tab-checks">
+        <thead><tr><th>Área</th><th>Confere</th><th>Fonte</th></tr></thead>
+        <tbody>
+          <tr><td>Velocidade</td><td>nota celular e desktop, CrUX, LCP/INP/CLS, peso, imagens, cache, compressão</td><td>PageSpeed Insights</td></tr>
+          <tr><td>SEO</td><td>title, description, h1, canonical, robots, sitemap, schema, Open Graph, redirecionamentos</td><td>HTML + HTTP</td></tr>
+          <tr><td>Links</td><td>404 internos e externos, recurso que não carrega, conteúdo misto</td><td>HTTP HEAD</td></tr>
+          <tr><td>Erros do front</td><td>console, id repetido, HTML inválido, lib com CVE, chave de API no JS</td><td>Playwright + OSV</td></tr>
+          <tr><td>Segurança visível</td><td>TLS, HSTS, CSP, X-Frame-Options, cookies, SPF/DKIM/DMARC, RDAP</td><td>TLS + HTTP + DNS</td></tr>
+          <tr><td>Celular</td><td>6 viewports, overflow-x, alvo &lt; 48 px, fonte pequena, popup, CTA abaixo da dobra</td><td>Chromium + WebKit</td></tr>
+          <tr><td>Acessibilidade</td><td>contraste, alt, rótulos, teclado, lang</td><td>axe-core</td></tr>
+          <tr><td>Venda</td><td>WhatsApp, tel:, mailto:, endereço, horário, formulário, depoimentos</td><td>heurísticas</td></tr>
+          <tr><td>LGPD</td><td>aviso de cookies, política, rastreador antes do aceite, terceiros</td><td>Playwright, sem clique</td></tr>
+          <tr><td>Stack</td><td>CMS, hospedagem, CDN, ferramentas</td><td>assinaturas públicas</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <footer class="rodape"><span>raio-x-site · MIT · por Sestrem Labs</span><nav><a href="#">uso responsável</a><a href="#">github</a><a href="#">npm</a></nav></footer>
+  </div>
+</div>
+
+<!-- ===================== TELA 2 · ANÁLISE ===================== -->
+<div class="tela" id="analise">
+  <header class="cab">
+    <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#logo"/></svg>raio-x<span>/site</span></a>
+    <span class="url-mini">job k7Qm2xVb · rodando</span>
+  </header>
+  <div class="largura">
+    <main class="an">
+      <div class="an-lado">
+        <div class="caixa">
+          <p class="rot">analisando</p>
+          <p class="an-alvo" style="margin-top:6px">padariaexemplo.com.br</p>
+          <dl class="kv"><dt>fila</dt><dd>1ª posição</dd><dt>decorrido</dt><dd>38 s</dd><dt>estimado</dt><dd>~50 s</dd><dt>páginas</dt><dd>12 / 15</dd><dt>pedidos</dt><dd>41 · 1/s</dd></dl>
+          <div class="barra" style="margin-top:14px;color:var(--azul)" role="progressbar" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso"><i style="width:45%"></i></div>
+        </div>
+        <div class="caixa">
+          <h2>Etapas</h2>
+          <ol class="passos">
+            <li class="ok"><span>coleta</span><span>2,1 s</span></li>
+            <li class="ok"><span>tls · headers · cookies</span><span>0,8 s</span></li>
+            <li class="ok"><span>seo</span><span>3,4 s</span></li>
+            <li class="ok"><span>stack</span><span>0,2 s</span></li>
+            <li class="vai"><span>links</span><span>31/86</span></li>
+            <li><span>prints × 6</span><span>fila</span></li>
+            <li><span>pagespeed</span><span>fila</span></li>
+            <li><span>axe · lgpd · venda</span><span>fila</span></li>
+            <li class="erro"><span>safe browsing</span><span>timeout</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="term log" aria-live="polite" aria-label="Registro da análise">
+        <div class="term-cab"><i></i><i></i><i></i><span>log · padariaexemplo.com.br</span></div>
+<pre><span class="t">10:41:52</span> resolve padariaexemplo.com.br → 104.21.48.7 <span class="ok">público ✓</span>
+<span class="t">10:41:53</span> GET / 200 · 184 KB · 612 ms
+<span class="t">10:41:53</span> robots.txt: 3 caminhos bloqueados → serão pulados
+<span class="t">10:41:54</span> sitemap.xml: 15 URLs
+<span class="t">10:41:55</span> tls: R11 · válido até 24/12/2026 <span class="erro">vence em 6 dias</span>
+<span class="t">10:41:55</span> headers: sem HSTS · sem CSP · server: LiteSpeed
+<span class="t">10:41:56</span> cookies: 2 sem SameSite
+<span class="t">10:41:58</span> seo: 4 páginas com &lt;title&gt; "Padaria Exemplo"
+<span class="t">10:41:59</span> stack: WordPress 6.4 · Hostinger · Cloudflare
+<span class="t">10:42:00</span> safe browsing: <span class="aviso">sem resposta em 5 s → não conferido</span>
+<span class="t">10:42:01</span> links: HEAD /cardapio-natal-2025 <span class="erro">404</span>
+<span class="t">10:42:14</span> links: HEAD /blog/receita-panetone <span class="erro">404</span>
+<span class="t">10:42:30</span> links: 31/86 conferidos · 1 req/s<span class="cursor" aria-hidden="true"></span></pre>
+      </div>
+    </main>
+    <p class="rot" style="padding-bottom:40px"><a href="#relatorio">→ ver o relatório pronto (maquete)</a></p>
+  </div>
+</div>
+
+<!-- ===================== TELA 3 · RELATÓRIO ===================== -->
+<div class="tela" id="relatorio">
+  <header class="cab">
+    <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#logo"/></svg>raio-x<span>/site</span></a>
+    <span class="url-mini">raio-x.sestremlabs.com.br/r/k7Qm2xVb</span>
+    <nav aria-label="Seções"><a href="#r-achados">achados</a><a href="#r-prints">prints</a><a href="#r-cobertura">cobertura</a></nav>
+  </header>
+  <div class="largura">
+    <section class="rel-cab" aria-label="Resumo">
+      <div class="placar n-meio" role="img" aria-label="Nota geral 60 de 100"><div><b>60</b><small>/100</small></div></div>
+      <div>
+        <h1>padariaexemplo.com.br</h1>
+        <p class="rel-meta"><span>18/12/2026 10:42</span><span>12/15 páginas</span><span>41 pedidos</span><span>52 s</span><span>WordPress 6.4 · Hostinger · Cloudflare</span></p>
+        <p class="contagem"><span class="g g-critico">1 crítico</span><span class="g g-alto">3 altos</span><span class="g g-medio">2 médios</span><span class="g g-baixo">2 baixos</span></p>
+      </div>
+      <div class="rel-acoes"><a class="botao fantasma" href="#">JSON</a><a class="botao fantasma" href="#">Markdown</a><a class="botao fantasma" href="#">PDF</a><a class="botao" href="#inicio">Nova análise</a></div>
+    </section>
+
+    <div class="grade">
+      <section class="bloco" aria-labelledby="t-areas">
+        <div class="bloco-cab"><h2 id="t-areas">Notas por área</h2><span class="rot">nota · achados</span></div>
+        <table class="areas-t">
+          <tbody>
+            <tr><td>Velocidade</td><td><div class="barra n-ruim"><i style="width:41%"></i></div></td><td class="n-ruim">41</td><td>2</td></tr>
+            <tr><td>SEO</td><td><div class="barra n-meio"><i style="width:72%"></i></div></td><td class="n-meio">72</td><td>1</td></tr>
+            <tr><td>Links</td><td><div class="barra n-bom"><i style="width:90%"></i></div></td><td class="n-bom">90</td><td>1</td></tr>
+            <tr><td>Erros do front</td><td><div class="barra n-meio"><i style="width:68%"></i></div></td><td class="n-meio">68</td><td>2</td></tr>
+            <tr class="sel"><td>Segurança</td><td><div class="barra n-ruim"><i style="width:38%"></i></div></td><td class="n-ruim">38</td><td>3</td></tr>
+            <tr><td>Celular</td><td><div class="barra n-meio"><i style="width:55%"></i></div></td><td class="n-meio">55</td><td>2</td></tr>
+            <tr><td>Acessibilidade</td><td><div class="barra n-meio"><i style="width:74%"></i></div></td><td class="n-meio">74</td><td>3</td></tr>
+            <tr><td>Venda</td><td><div class="barra n-meio"><i style="width:60%"></i></div></td><td class="n-meio">60</td><td>1</td></tr>
+            <tr><td>LGPD</td><td><div class="barra n-ruim"><i style="width:45%"></i></div></td><td class="n-ruim">45</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="bloco" id="r-achados" aria-labelledby="t-ach">
+        <div class="bloco-cab">
+          <h2 id="t-ach">Achados · 8</h2>
+          <div class="filtro" role="group" aria-label="Filtrar por gravidade"><button type="button" aria-pressed="true">todos</button><button type="button" aria-pressed="false">crítico</button><button type="button" aria-pressed="false">alto</button><button type="button" aria-pressed="false">médio</button><button type="button" aria-pressed="false">baixo</button></div>
+          <input class="busca" type="search" placeholder="filtrar…" aria-label="Filtrar achados">
+        </div>
+        <table class="ach-t">
+          <thead><tr><th>Gravidade</th><th>Achado</th><th>Área</th><th>Evidência</th></tr></thead>
+          <tbody>
+            <tr class="aberto"><td><span class="g g-critico">crítico</span></td>
+              <td><strong>Certificado TLS vence em 6 dias</strong><p>Depois de 24/12 o navegador mostra "não seguro" e a visita cai.</p>
+                <div class="fix"><b>Como corrigir:</b> ligar a renovação automática no painel da hospedagem (Let's Encrypt).<pre>$ echo | openssl s_client -connect padariaexemplo.com.br:443 2&gt;/dev/null | openssl x509 -noout -enddate</pre></div></td>
+              <td>segurança</td><td>notAfter=Dec 24 2026 · R11</td></tr>
+            <tr><td><span class="g g-alto">alto</span></td><td><strong>LCP de 5,8 s no celular</strong><p>Meta do Google: 2,5 s. O banner de 2,4 MB segura a página.</p></td><td>velocidade</td><td>banner-natal.jpg · 2.412 KB</td></tr>
+            <tr><td><span class="g g-alto">alto</span></td><td><strong>Meta Pixel carrega antes do aceite</strong><p>Ponto de atenção de LGPD: o rastreador roda sem clique no aviso.</p></td><td>lgpd</td><td>connect.facebook.net @ 0,9 s</td></tr>
+            <tr><td><span class="g g-alto">alto</span></td><td><strong>Rolagem lateral em 844×390</strong><p>Menu com largura fixa passa da tela no celular deitado.</p></td><td>celular</td><td>nav.menu-topo 920px &gt; 844px</td></tr>
+            <tr><td><span class="g g-medio">médio</span></td><td><strong>4 páginas com o mesmo &lt;title&gt;</strong><p>Cardápio, Encomendas, Contato e Sobre.</p></td><td>seo</td><td>"Padaria Exemplo" × 4</td></tr>
+            <tr><td><span class="g g-medio">médio</span></td><td><strong>jQuery 1.12.4 com falha pública</strong><p>Versão de 2016 com CVE conhecido. Atualize junto com o tema.</p></td><td>erros</td><td>CVE-2020-11022 · OSV</td></tr>
+            <tr><td><span class="g g-baixo">baixo</span></td><td><strong>2 links quebrados</strong></td><td>links</td><td>/cardapio-natal-2025 · /blog/receita-panetone</td></tr>
+            <tr><td><span class="g g-baixo">baixo</span></td><td><strong>WhatsApp em imagem, sem link</strong></td><td>venda</td><td>img.whats-rodape · sem wa.me</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="bloco" id="r-prints" aria-labelledby="t-prints">
+      <div class="bloco-cab"><h2 id="t-prints">Viewports · 6</h2><span class="rot">chromium + webkit · 18/12 10:42</span></div>
+      <div class="prints">
+        <figure class="print"><div class="aparelho" style="--r:390/844"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>celular<span>390×844</span></figcaption></figure>
+        <figure class="print"><div class="aparelho deitado problema" style="--r:844/390"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>celular deitado<span>844×390</span></figcaption></figure>
+        <figure class="print"><div class="aparelho" style="--r:820/1180"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>tablet<span>820×1180</span></figcaption></figure>
+        <figure class="print"><div class="aparelho deitado" style="--r:1180/820"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>tablet deitado<span>1180×820</span></figcaption></figure>
+        <figure class="print"><div class="aparelho largo" style="--r:1366/768"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>notebook<span>1366×768</span></figcaption></figure>
+        <figure class="print"><div class="aparelho largo" style="--r:1920/1080"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>desktop<span>1920×1080</span></figcaption></figure>
+      </div>
+    </section>
+
+    <div class="rodape-rel" style="margin-top:20px">
+      <section class="bloco cobertura" id="r-cobertura" aria-labelledby="t-cob">
+        <h2 id="t-cob" style="font-size:13px">Cobertura · esta varredura não foi 100%</h2>
+        <div class="cob-linha"><span>páginas</span><div class="barra" style="color:var(--azul)"><i style="width:80%"></i></div><b>12/15</b></div>
+        <div class="cob-linha"><span>conferências</span><div class="barra" style="color:var(--azul)"><i style="width:95%"></i></div><b>41/43</b></div>
+        <div class="cob-linha"><span>superfície</span><div class="barra" style="color:var(--fraca)"><i style="width:30%"></i></div><b>só pública</b></div>
+        <p class="cob-nota">3 páginas bloqueadas no robots.txt · Safe Browsing e CrUX sem resposta · servidor, painel e formulários por dentro não são olhados. A SLabs faz a análise completa, com acesso combinado.</p>
+      </section>
+      <section class="bloco slabs" aria-labelledby="t-slabs">
+        <div>
+          <p class="rot">sestrem labs</p>
+          <h3 id="t-slabs" style="margin-top:6px">Quer esses 8 achados corrigidos?</h3>
+          <p>A SLabs faz sites e sistemas para pequenas e médias empresas há mais de 10 anos. Mande o link deste relatório e respondemos com o que dá para ajustar e quanto custa.</p>
+        </div>
+        <div class="acoes"><a class="botao" href="#">Chamar no WhatsApp</a><a class="botao fantasma" href="#">E-mail</a><a class="botao fantasma" href="#">Pedir análise completa</a></div>
+      </section>
+    </div>
+    <footer class="rodape"><span>relatório guardado até 17/01/2027 · só quem tem o link vê</span><nav><a href="#">uso responsável</a><a href="#">github</a></nav></footer>
+  </div>
+</div>
+
+<nav class="maquete" aria-label="Navegação da maquete"><b>Layout B</b><a href="#inicio">início</a><a href="#analise">analisando</a><a href="#relatorio">relatório</a><a href="../index.html">comparar</a></nav>
+
+<script>
+  // Maquete: uma tela por vez (#inicio, #analise, #relatorio). ?limpo esconde a barra da maquete.
+  (function () {
+    if (new URLSearchParams(location.search).has('limpo')) document.body.classList.add('limpo');
+    var telas = ['inicio', 'analise', 'relatorio'];
+    function mostrar() {
+      var h = location.hash.slice(1), el = h && document.getElementById(h);
+      var alvo = telas.indexOf(h) >= 0 ? h : (el && el.closest('.tela') ? el.closest('.tela').id : 'inicio');
+      telas.forEach(function (t) { document.getElementById(t).classList.toggle('atual', t === alvo); });
+      document.querySelectorAll('.maquete a[href^="#"]').forEach(function (a) { if (a.getAttribute('href') === '#' + alvo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      if (telas.indexOf(h) >= 0) window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', mostrar); mostrar();
+  })();
+</script>
+</body>
+</html>

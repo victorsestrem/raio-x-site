@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Layout A · Raio-X do Site (maquete)</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<!-- MAQUETE ESTÁTICA, v2 (refinada em 18/12/2026). Dados inventados (padariaexemplo.com.br).
+     Nada aqui é código do produto. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="9" fill="currentColor"/><rect x="7" y="8" width="18" height="16" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M7 12.5h18" stroke="#fff" stroke-width="1.8"/><path d="M4 18h24" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/></symbol></svg>
+
+<!-- ===================== TELA 1 · INÍCIO ===================== -->
+<div class="tela" id="inicio">
+  <div class="largura">
+    <header class="topo-marca">
+      <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#logo"/></svg><span><b>Raio-X</b><small>do site</small></span></a>
+      <button class="botao texto" type="button" data-alterna-tema>Escuro</button>
+    </header>
+    <main class="inicio">
+      <div>
+        <p class="sobre">Grátis · código aberto · sem cadastro</p>
+        <h1>Descubra o que está travando o seu site</h1>
+        <p class="sub">Digite o endereço e receba um relatório do que melhorar: velocidade, Google, links, segurança, celular, acessibilidade, venda e LGPD, com prints em 6 tamanhos de tela.</p>
+        <form class="form-url" action="#analise" onsubmit="return false">
+          <label><span aria-hidden="true">https://</span><span class="sr">Endereço do site</span>
+            <input type="url" inputmode="url" autocomplete="url" placeholder="padariaexemplo.com.br"></label>
+          <a class="botao" href="#analise">Analisar site <span class="seta" aria-hidden="true">→</span></a>
+        </form>
+        <p class="etico"><span class="ponto" aria-hidden="true"></span>
+          <span><strong>Só olhamos o que qualquer visitante vê.</strong> Nada de tentar senha, abrir pasta escondida ou forçar o site. No máximo 15 páginas, uma por segundo.</span></p>
+      </div>
+
+      <aside class="painel sempre-escuro" aria-label="Exemplo de resultado, com um site inventado">
+        <p class="painel-rotulo"><span class="ponto" aria-hidden="true"></span>exemplo · site inventado</p>
+        <div class="painel-cartao">
+          <p class="sobre">Nota geral</p>
+          <p class="painel-v">60 <small>/ 100</small></p>
+          <div class="painel-areas">
+            <div>Velocidade <span class="trilho"><i style="width:41%"></i></span><b>41</b></div>
+            <div>SEO <span class="trilho"><i style="width:72%"></i></span><b>72</b></div>
+            <div>Segurança <span class="trilho"><i style="width:38%"></i></span><b>38</b></div>
+            <div>Celular <span class="trilho"><i style="width:55%"></i></span><b>55</b></div>
+          </div>
+        </div>
+        <div class="painel-cartao">
+          <p class="sobre">Para corrigir primeiro</p>
+          <p class="painel-v">8 <small>pontos</small></p>
+          <p class="painel-d">1 crítico, 3 altos, 2 médios e 2 baixos</p>
+        </div>
+      </aside>
+    </main>
+
+    <section class="confere" aria-labelledby="t-confere">
+      <div class="confere-cab">
+        <h2 id="t-confere">O que a gente confere</h2>
+        <p>Cada ponto vem com a gravidade, por que importa para o seu negócio e como corrigir.</p>
+      </div>
+      <ul class="areas">
+        <li><b>Velocidade</b><p>Quanto o site demora no celular e no computador, imagens pesadas, cache.</p></li>
+        <li><b>Google (SEO)</b><p>Título, descrição, sitemap e a prévia do link no WhatsApp e no LinkedIn.</p></li>
+        <li><b>Links</b><p>Páginas que não abrem, links quebrados e imagens que não carregam.</p></li>
+        <li><b>Erros</b><p>Erros na tela, bibliotecas com falha conhecida e chave exposta no código.</p></li>
+        <li><b>Segurança visível</b><p>Cadeado, cabeçalhos, cookies, e-mail e domínio vencendo.</p></li>
+        <li><b>Celular</b><p>Prints em 6 tamanhos, rolagem para o lado, botão pequeno, popup que tampa.</p></li>
+        <li><b>Acessibilidade</b><p>Contraste, texto nas imagens, campos com nome, uso pelo teclado.</p></li>
+        <li><b>Venda</b><p>WhatsApp e telefone clicáveis, endereço, horário, depoimentos.</p></li>
+        <li><b>LGPD</b><p>Aviso de cookies, política de privacidade e rastreador antes do aceite.</p></li>
+      </ul>
+    </section>
+
+    <footer class="rodape">
+      <p>Grátis e de código aberto.</p>
+      <nav aria-label="Rodapé"><a href="#">Uso responsável</a><a href="#">Código no GitHub</a><a href="#">Sestrem Labs</a></nav>
+    </footer>
+  </div>
+</div>
+
+<!-- ===================== TELA 2 · ANÁLISE ===================== -->
+<div class="tela" id="analise">
+  <div class="largura">
+    <header class="topo-marca">
+      <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#logo"/></svg><span><b>Raio-X</b><small>do site</small></span></a>
+      <button class="botao texto" type="button" data-alterna-tema>Escuro</button>
+    </header>
+    <main class="analise">
+      <p class="sobre">Análise em andamento</p>
+      <h1>Analisando <em>padariaexemplo.com.br</em></h1>
+      <p class="fila"><span>Fila: <b>você é o próximo</b></span><span>Faltam <b>~50 s</b></span></p>
+      <div class="progresso" role="progressbar" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso da análise">
+        <div class="trilho"><i style="width:45%"></i></div>
+        <p><span>4 de 9 etapas</span><span>45%</span></p>
+      </div>
+      <ol class="etapas" aria-live="polite">
+        <li class="feita"><span class="ic" aria-hidden="true">✓</span>Página inicial aberta, 12 páginas encontradas<small>2,1 s</small></li>
+        <li class="feita"><span class="ic" aria-hidden="true">✓</span>Cadeado, cabeçalhos e cookies<small>0,8 s</small></li>
+        <li class="feita"><span class="ic" aria-hidden="true">✓</span>Google: títulos, sitemap e prévia<small>3,4 s</small></li>
+        <li class="feita"><span class="ic" aria-hidden="true">✓</span>De que o site é feito<small>0,2 s</small></li>
+        <li class="rodando"><span class="ic" aria-hidden="true"></span>Conferindo 86 links, um por segundo<small>31 de 86</small></li>
+        <li class="esperando"><span class="ic" aria-hidden="true"></span>Prints em 6 tamanhos de tela<small>na fila</small></li>
+        <li class="esperando"><span class="ic" aria-hidden="true"></span>Velocidade no celular e no computador<small>na fila</small></li>
+        <li class="esperando"><span class="ic" aria-hidden="true"></span>Acessibilidade, LGPD e venda<small>na fila</small></li>
+        <li class="falhou"><span class="ic" aria-hidden="true">–</span>Lista de sites perigosos do Google<small>sem resposta</small></li>
+      </ol>
+      <div class="guardar">
+        <span>Pode fechar esta aba. O relatório fica neste link por 30 dias:<br><code>raio-x.sestremlabs.com.br/r/k7Qm2xVb</code></span>
+        <button class="botao secundario" type="button">Copiar link</button>
+      </div>
+      <p class="ver-pronto"><a class="botao texto" href="#relatorio">Ver o relatório pronto (maquete) →</a></p>
+    </main>
+  </div>
+</div>
+
+<!-- ===================== TELA 3 · RELATÓRIO ===================== -->
+<div class="tela" id="relatorio">
+  <div class="app">
+    <aside class="lado" aria-label="Seções do relatório">
+      <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#logo"/></svg><span><b>Raio-X</b><small>do site</small></span></a>
+      <nav class="nav" aria-label="Seções">
+        <a href="#s-resumo" class="ativo">Resumo</a>
+        <a href="#s-areas">Áreas <span class="num">9</span></a>
+        <a href="#s-achados">Achados <span class="num">8</span></a>
+        <a href="#s-prints">Prints <span class="num">6</span></a>
+        <a href="#s-limite">Limites</a>
+        <a href="#s-contato">Corrigir</a>
+      </nav>
+      <div class="lado-pe">
+        <p class="sobre">Nota geral</p>
+        <p class="v">60 <small>/ 100</small></p>
+        <button class="botao texto" type="button" data-alterna-tema>Escuro</button>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <header class="rel-topo">
+        <div><p class="sobre">Relatório · 18/12/2026, 10:42</p><h1>padariaexemplo.com.br</h1></div>
+        <div class="rel-acoes"><a class="botao secundario" href="#">Baixar PDF</a><a class="botao secundario" href="#">Copiar link</a><a class="botao" href="#inicio">Analisar outro</a></div>
+      </header>
+
+      <div class="rel">
+        <section id="s-resumo" aria-labelledby="t-resumo">
+          <h2 id="t-resumo" class="sr">Resumo</h2>
+          <div class="resumo">
+            <div class="nota-geral" style="--n:60" role="img" aria-label="Nota geral 60 de 100"><span><b>60</b><small>de 100</small></span></div>
+            <p class="resumo-frase"><strong>O site funciona, mas perde cliente no celular e o cadeado vence em 6 dias.</strong>
+              A página inicial leva quase 6 segundos para aparecer no celular. Corrigindo os 4 primeiros pontos, a nota passa de 75.</p>
+          </div>
+          <dl class="kpis">
+            <div class="kpi"><dt>Para corrigir</dt><dd>8</dd></div>
+            <div class="kpi"><dt>Críticos e altos</dt><dd>4</dd></div>
+            <div class="kpi"><dt>Páginas lidas</dt><dd>12 <small>de 15</small></dd></div>
+            <div class="kpi"><dt>Tempo</dt><dd>52 <small>s</small></dd></div>
+          </dl>
+        </section>
+
+        <section class="sec" id="s-areas" aria-labelledby="t-areas">
+          <div class="sec-cab"><h2 id="t-areas">Notas por área</h2><span class="lead">de 0 a 100</span></div>
+          <ul class="notas-area">
+            <li><a href="#s-achados"><span class="nome">Velocidade</span><b class="baixa">41</b><small>5,8 s para aparecer no celular</small><span class="trilho"><i style="width:41%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">Segurança visível</span><b class="baixa">38</b><small>cadeado vence em 6 dias</small><span class="trilho"><i style="width:38%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">LGPD</span><b class="baixa">45</b><small>ponto de atenção: Meta Pixel</small><span class="trilho"><i style="width:45%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">Celular</span><b>55</b><small>rola para o lado, deitado</small><span class="trilho"><i style="width:55%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">Venda</span><b>60</b><small>WhatsApp não é clicável</small><span class="trilho"><i style="width:60%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">Erros</span><b>68</b><small>jQuery 1.12 com falha conhecida</small><span class="trilho"><i style="width:68%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">Google (SEO)</span><b>72</b><small>4 páginas com o mesmo título</small><span class="trilho"><i style="width:72%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">Acessibilidade</span><b>74</b><small>9 imagens sem descrição</small><span class="trilho"><i style="width:74%"></i></span></a></li>
+            <li><a href="#s-achados"><span class="nome">Links</span><b>90</b><small>2 de 86 quebrados</small><span class="trilho"><i style="width:90%"></i></span></a></li>
+          </ul>
+        </section>
+
+        <section class="sec" id="s-achados" aria-labelledby="t-achados">
+          <div class="sec-cab"><h2 id="t-achados">Achados</h2><span class="lead">do mais grave ao mais leve</span></div>
+          <div class="filtros" role="group" aria-label="Filtrar por gravidade">
+            <button type="button" aria-pressed="true">Todos <span>8</span></button><button type="button" aria-pressed="false">Crítico <span>1</span></button><button type="button" aria-pressed="false">Alto <span>3</span></button><button type="button" aria-pressed="false">Médio <span>2</span></button><button type="button" aria-pressed="false">Baixo <span>2</span></button>
+          </div>
+          <ol class="achados">
+            <li class="achado">
+              <div class="achado-cab"><span class="grav critico">Crítico</span><strong>O cadeado do site vence em 6 dias</strong><span class="area">segurança</span></div>
+              <p>Depois de 24/12, o navegador avisa "não seguro" e a maioria das pessoas fecha a página antes de ver o cardápio.</p>
+              <details open><summary>Como corrigir</summary>
+                <div class="corrigir"><span>Ligue a renovação automática do certificado no painel da hospedagem. O Let's Encrypt é grátis.</span><span>Evidência: <code>válido até 24/12/2026 · R11</code></span></div></details>
+            </li>
+            <li class="achado">
+              <div class="achado-cab"><span class="grav alto">Alto</span><strong>A página leva 5,8 s para aparecer no celular</strong><span class="area">velocidade</span></div>
+              <p>O Google recomenda até 2,5 s. Quem chega pelo celular desiste antes de o banner carregar.</p>
+              <details><summary>Como corrigir</summary>
+                <div class="corrigir"><span>A foto do banner tem 2,4 MB. Converta para WebP com até 200 KB e informe largura e altura.</span><span>Evidência: <code>LCP 5,8 s · banner-natal.jpg</code></span></div></details>
+            </li>
+            <li class="achado">
+              <div class="achado-cab"><span class="grav alto">Alto</span><strong>O Meta Pixel liga antes do aceite de cookies</strong><span class="area">LGPD</span></div>
+              <p>Ponto de atenção: o rastreador conta a visita antes do "aceito". Vale revisar com quem cuida da privacidade.</p>
+              <details><summary>Como corrigir</summary>
+                <div class="corrigir"><span>Carregue o Pixel só depois do clique em "aceitar" no aviso de cookies.</span><span>Evidência: <code>connect.facebook.net em 0,9 s, sem clique</code></span></div></details>
+            </li>
+            <li class="achado">
+              <div class="achado-cab"><span class="grav alto">Alto</span><strong>No celular deitado, a página rola para o lado</strong><span class="area">celular</span></div>
+              <p>O menu tem largura fixa e passa da tela. O print marcado na seção de prints mostra o problema.</p>
+              <details><summary>Como corrigir</summary>
+                <div class="corrigir"><span>Troque a largura fixa do menu por largura máxima de 100%.</span><span>Evidência: <code>nav.menu-topo · 920 px numa tela de 844 px</code></span></div></details>
+            </li>
+            <li class="achado">
+              <div class="achado-cab"><span class="grav medio">Médio</span><strong>4 páginas com o mesmo título no Google</strong><span class="area">SEO</span></div>
+              <p>Cardápio, Encomendas, Contato e Sobre aparecem todas como "Padaria Exemplo".</p>
+            </li>
+            <li class="achado">
+              <div class="achado-cab"><span class="grav medio">Médio</span><strong>O número do WhatsApp está numa imagem</strong><span class="area">venda</span></div>
+              <p>Ninguém consegue tocar para chamar. Um link de WhatsApp leva direto para a conversa.</p>
+            </li>
+            <li class="achado">
+              <div class="achado-cab"><span class="grav">Baixo</span><strong>2 links quebrados</strong><span class="area">links</span></div>
+              <p><code>/cardapio-natal-2025</code> e <code>/blog/receita-panetone</code> dão "página não encontrada".</p>
+            </li>
+            <li class="achado">
+              <div class="achado-cab"><span class="grav">Info</span><strong>Feito em WordPress 6.4, na Hostinger, com Cloudflare</strong><span class="area">stack</span></div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="sec" id="s-prints" aria-labelledby="t-prints">
+          <div class="sec-cab"><h2 id="t-prints">Como o site aparece em 6 telas</h2><span class="lead">prints de 18/12, 10:42</span></div>
+          <div class="prints">
+            <figure class="print"><div class="aparelho" style="--r:390/844"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Celular em pé<small>390 × 844</small></figcaption></figure>
+            <figure class="print"><div class="aparelho deitado problema" style="--r:844/390"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Celular deitado<small>844 × 390</small><span class="grav alto">rola para o lado</span></figcaption></figure>
+            <figure class="print"><div class="aparelho" style="--r:820/1180"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Tablet em pé<small>820 × 1180</small></figcaption></figure>
+            <figure class="print"><div class="aparelho deitado" style="--r:1180/820"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Tablet deitado<small>1180 × 820</small></figcaption></figure>
+            <figure class="print"><div class="aparelho largo" style="--r:1366/768"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Notebook<small>1366 × 768</small></figcaption></figure>
+            <figure class="print"><div class="aparelho largo" style="--r:1920/1080"><div class="site"><div class="s-topo"><i></i><i></i></div><div class="s-hero"><i></i><i></i><i class="cta"></i></div><div class="s-foto"></div></div></div><figcaption>Desktop<small>1920 × 1080</small></figcaption></figure>
+          </div>
+        </section>
+
+        <section class="sec" id="s-limite" aria-labelledby="t-limite">
+          <div class="limite">
+            <div>
+              <h3 id="t-limite">Esta varredura não foi 100%</h3>
+              <ul>
+                <li>Lemos 12 das 15 páginas: 3 estão bloqueadas no <code>robots.txt</code>.</li>
+                <li>A lista de sites perigosos do Google não respondeu a tempo.</li>
+                <li>Só vemos o que é público. Painel, servidor e formulários por dentro ficam de fora.</li>
+              </ul>
+            </div>
+            <a class="botao secundario" href="#s-contato">Pedir a análise completa</a>
+          </div>
+        </section>
+
+        <section class="sec" id="s-contato" aria-labelledby="t-contato">
+          <div class="contato-casca">
+            <div class="contato">
+              <div>
+                <p class="sobre">Sestrem Labs</p>
+                <h3 id="t-contato">Quer que a gente corrija esses 8 pontos?</h3>
+                <p class="d">A SLabs faz sites e sistemas para pequenas e médias empresas há mais de 10 anos. Mande este relatório e respondemos com o que dá para ajustar e quanto custa, sem compromisso.</p>
+              </div>
+              <div class="contato-acoes"><a class="botao" href="#">Chamar no WhatsApp <span class="seta" aria-hidden="true">→</span></a><a class="botao secundario" href="#">Mandar por e-mail</a></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="rodape" style="margin-top:72px">
+        <p>Relatório guardado até 17/01/2027. Só quem tem o link vê.</p>
+        <nav aria-label="Rodapé"><a href="#">Uso responsável</a><a href="#">Código no GitHub</a></nav>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- Barra só da maquete: troca de tela e de tema. Some com ?limpo (usado nos prints). -->
+<nav class="maquete" aria-label="Navegação da maquete">
+  <b>Layout A</b>
+  <a href="#inicio">Início</a><a href="#analise">Analisando</a><a href="#relatorio">Relatório</a>
+  <button type="button" data-alterna-tema>Escuro</button>
+  <a href="responsivo.html">Tamanhos</a><a href="../index.html">Comparar</a>
+</nav>
+
+<script>
+  // Maquete: mostra uma tela por vez (#inicio, #analise, #relatorio) e alterna o tema.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.has('limpo')) document.body.classList.add('limpo');
+    if (q.get('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro';
+    var telas = ['inicio', 'analise', 'relatorio'];
+    function mostrar() {
+      var h = location.hash.slice(1), el = h && document.getElementById(h);
+      var alvo = telas.indexOf(h) >= 0 ? h : (el && el.closest('.tela') ? el.closest('.tela').id : 'inicio');
+      telas.forEach(function (t) { document.getElementById(t).classList.toggle('atual', t === alvo); });
+      document.querySelectorAll('.maquete a[href^="#"]').forEach(function (a) { if (a.getAttribute('href') === '#' + alvo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      if (telas.indexOf(h) >= 0) window.scrollTo(0, 0);
+    }
+    function rotulo() { var e = document.documentElement.dataset.tema === 'escuro'; document.querySelectorAll('[data-alterna-tema]').forEach(function (b) { b.textContent = e ? 'Claro' : 'Escuro'; }); }
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-alterna-tema]'); if (!b) return;
+      var r = document.documentElement; r.dataset.tema = r.dataset.tema === 'escuro' ? 'claro' : 'escuro'; rotulo();
+    });
+    window.addEventListener('hashchange', mostrar); mostrar(); rotulo();
+  })();
+</script>
+</body>
+</html>
