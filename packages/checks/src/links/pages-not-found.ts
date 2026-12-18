@@ -1,5 +1,5 @@
 import { notChecked, pathOf, snapshotCheck, verdict, type Rule } from "../define.js";
-import { isBroken } from "./shared.js";
+import { botBlockedNote, isBotBlockedStatus, isBroken } from "./shared.js";
 
 export const pagesNotFound: Rule = {
   id: "links/pages-not-found",
@@ -15,7 +15,8 @@ export const pagesNotFound: Rule = {
 
 /**
  * Pages the collector read that answered an error. A page already reported as a broken internal
- * link is left out, so the same 404 does not count twice.
+ * link is left out, so the same 404 does not count twice. A page that turned the robot away (401,
+ * 403, 429, 999) is not an error: it is reported as not checked.
  */
 export const pagesNotFoundCheck = snapshotCheck(
   { id: "links/pages-not-found", area: "links", title: "Páginas com erro" },
@@ -27,8 +28,15 @@ export const pagesNotFoundCheck = snapshotCheck(
         .map((r) => r.url),
     );
     const inSitemap = new Set(snapshot.sitemap?.locations ?? []);
+    const blocked = snapshot.pages.filter((page) => isBotBlockedStatus(page.status)).length;
+    const note = blocked > 0 ? ` Fora da conta: ${botBlockedNote(blocked)}.` : "";
     const offenders = snapshot.pages
-      .filter((page) => page.status >= 400 && !brokenLinks.has(page.requestedUrl))
+      .filter(
+        (page) =>
+          page.status >= 400 &&
+          !isBotBlockedStatus(page.status) &&
+          !brokenLinks.has(page.requestedUrl),
+      )
       .map(
         (page) =>
           `${pathOf(page.requestedUrl)} (${String(page.status)}${inSitemap.has(page.requestedUrl) ? ", está no sitemap" : ""})`,
@@ -37,8 +45,8 @@ export const pagesNotFoundCheck = snapshotCheck(
       verdict(
         pagesNotFound,
         offenders,
-        (list) => list,
-        `${String(snapshot.pages.length)} página(s) lida(s), todas abrem.`,
+        (list) => (note === "" ? list : `${list}.${note}`),
+        `${String(snapshot.pages.length - blocked)} página(s) lida(s), todas abrem.${note}`,
       ),
     ];
   },

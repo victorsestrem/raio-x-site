@@ -169,6 +169,31 @@ describe("links/pages-not-found", () => {
     );
   });
 
+  it("never calls a page that turned the robot away an error, and says it was not checked", async () => {
+    const shielded = site({
+      pages: [
+        page(),
+        page({ url: "https://example.com/painel", status: 403 }),
+        page({ url: "https://example.com/busca", status: 429 }),
+        page({ url: "https://example.com/sumiu", status: 404 }),
+      ],
+      links: null,
+    });
+    expect(await evidence(pagesNotFoundCheck, shielded)).toBe(
+      "/sumiu (404). Fora da conta: 2 recusaram a conferência automática (401, 403, 429 ou 999): abra à mão para ter certeza.",
+    );
+    const onlyShielded = site({
+      pages: [page(), page({ url: "https://example.com/painel", status: 403 })],
+      links: null,
+    });
+    expect(await statuses(pagesNotFoundCheck, onlyShielded)).toEqual({
+      "links/pages-not-found": "passed",
+    });
+    expect(await evidence(pagesNotFoundCheck, onlyShielded)).toBe(
+      "1 página(s) lida(s), todas abrem. Fora da conta: 1 recusou a conferência automática (401, 403, 429 ou 999): abra à mão para ter certeza.",
+    );
+  });
+
   it("works without the link check and without a sitemap, and needs at least one page", async () => {
     const snapshot = site({
       pages: [page(), page({ url: "https://example.com/x", status: 404 })],

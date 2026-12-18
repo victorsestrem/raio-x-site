@@ -10,8 +10,14 @@ export const LINKS_NOT_CHECKED = "Os links não foram conferidos nesta análise.
  */
 export const BOT_BLOCK_STATUSES: ReadonlySet<number> = new Set([401, 403, 429, 999]);
 
-export const isBotBlocked = (result: LinkResult): boolean =>
-  result.status !== null && BOT_BLOCK_STATUSES.has(result.status);
+export const isBotBlockedStatus = (status: number | null): boolean =>
+  status !== null && BOT_BLOCK_STATUSES.has(status);
+
+export const isBotBlocked = (result: LinkResult): boolean => isBotBlockedStatus(result.status);
+
+/** "2 recusaram a conferência automática (…)": shared wording for links and pages. */
+export const botBlockedNote = (count: number): string =>
+  `${String(count)} ${count === 1 ? "recusou" : "recusaram"} a conferência automática (401, 403, 429 ou 999): abra à mão para ter certeza`;
 
 /** A link is broken when the server answers an error, or when the address does not answer at all. */
 export const isBroken = (result: LinkResult): boolean =>
@@ -41,10 +47,7 @@ const notCoveredParts = (snapshot: SiteSnapshot, kind: LinkKind): string[] => {
   const unverified = results.filter(isUnverified).length - botBlocked;
   const skipped = snapshot.links?.skippedOverLimit[kind] ?? 0;
   const parts: string[] = [];
-  if (botBlocked > 0)
-    parts.push(
-      `${String(botBlocked)} ${botBlocked === 1 ? "recusou" : "recusaram"} a conferência automática (401, 403, 429 ou 999): abra à mão para ter certeza`,
-    );
+  if (botBlocked > 0) parts.push(botBlockedNote(botBlocked));
   if (unverified > 0) parts.push(`${String(unverified)} sem resposta a tempo ou não pedidos`);
   if (skipped > 0) parts.push(`${String(skipped)} além do limite desta análise`);
   return parts;

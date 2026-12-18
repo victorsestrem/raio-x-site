@@ -98,11 +98,6 @@ const knownResults = (
 };
 
 /**
- * Lists what will be checked: every `<a href>` and every resource of the pages read, deduplicated,
- * capped per kind. Internal links that robots.txt disallows are skipped; external links are checked
- * only themselves — the engine never crawls another site.
- */
-/**
  * Links that look like actions, not pages: asking for them could log someone out, unsubscribe an
  * address, fill a cart or delete something. They are listed as not requested, never asked.
  */
@@ -114,6 +109,11 @@ export const looksLikeAction = (url: string): boolean => {
   return ACTION_LINK.test(`${parsed.pathname}${parsed.search}`);
 };
 
+/**
+ * Lists what will be checked: every `<a href>` and every resource of the pages read, deduplicated,
+ * capped per kind. Internal links that robots.txt disallows are skipped; external links are checked
+ * only themselves — the engine never crawls another site.
+ */
 export const startLinkCheck = (
   snapshot: SiteSnapshot,
   options: LinkCheckOptions = {},

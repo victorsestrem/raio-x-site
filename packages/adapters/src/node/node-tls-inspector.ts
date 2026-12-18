@@ -71,8 +71,10 @@ export class NodeTlsInspector implements TlsInspector {
     return new Promise((resolve) => {
       let socket: TlsSocketLike;
       try {
-        const sni = isIP(host.replace(/^\[|\]$/g, "")) === 0 ? { servername: host } : {};
-        socket = this.connect({ host, port: 443, ...sni, rejectUnauthorized: false });
+        // URL keeps the brackets of an IPv6 literal; the socket wants the bare address.
+        const bare = host.replace(/^\[|\]$/g, "");
+        const sni = isIP(bare) === 0 ? { servername: bare } : {};
+        socket = this.connect({ host: bare, port: 443, ...sni, rejectUnauthorized: false });
       } catch (thrown: unknown) {
         resolve(err({ kind: "network", message: messageOf(thrown) }));
         return;

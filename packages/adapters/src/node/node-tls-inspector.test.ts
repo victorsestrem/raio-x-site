@@ -87,6 +87,12 @@ describe("NodeTlsInspector", () => {
       port: 443,
       rejectUnauthorized: false,
     });
+    await new NodeTlsInspector(permissiveGuard(), connect).inspect("[2606:4700:4700::1111]", 5000);
+    expect(connect).toHaveBeenLastCalledWith({
+      host: "2606:4700:4700::1111",
+      port: 443,
+      rejectUnauthorized: false,
+    });
   });
 
   it("reports an untrusted certificate with the reason, and falls back to the issuer CN", async () => {
