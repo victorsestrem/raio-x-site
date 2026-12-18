@@ -6,16 +6,26 @@ import {
   type DnsSnapshot,
   type PageSnapshot,
   type Ports,
+  type RdapSnapshot,
   type RedirectProbe,
   type Result,
   type SiteSnapshot,
   type SitemapSnapshot,
   type TargetUrl,
   type TextResource,
+  type TlsSnapshot,
 } from "@raio-x-site/core";
 
 import { parseDocument } from "./html/parse-document.js";
 import { parseSitemap } from "./html/parse-sitemap.js";
+import {
+  checkLinksBatch,
+  finishLinkCheck,
+  isLinkCheckDone,
+  startLinkCheck,
+  type LinkCheckOptions,
+} from "./links.js";
+import { parseRdapExpiration, parentDomain, RDAP_BASE_URL, registrableGuess } from "./rdap.js";
 import { isAllowedByRobots, parseRobots } from "./robots.js";
 import { hostTwin, isHtmlContentType, isInternalPage, normalizePageUrl } from "./urls.js";
 
@@ -30,7 +40,15 @@ export interface CollectOptions {
   readonly maxPages?: number;
   /** Deadline per request. Default 10 s. */
   readonly timeoutMs?: number;
+  /** Ceilings of the link check (`collectSnapshot` only). `false` skips it. */
+  readonly links?: LinkCheckOptions | false;
 }
+
+/** How many RDAP lookups one collection may make while looking for the registrable domain. */
+export const MAX_RDAP_ATTEMPTS = 3;
+
+/** The collector's own subset of the ports: `tls` is optional (absent on the Worker). */
+export type CollectPorts = Pick<Ports, "http" | "dns" | "tls">;
 
 /** One unit of work. Steps run in queue order; some steps add the next ones. */
 export type CollectStep =
@@ -41,6 +59,8 @@ export type CollectStep =
   | { readonly kind: "http-probe" }
   | { readonly kind: "host-twin-probe" }
   | { readonly kind: "dns" }
+  | { readonly kind: "tls" }
+  | { readonly kind: "rdap"; readonly domain: string; readonly attempt: number }
   | { readonly kind: "page"; readonly url: string };
 
 /**
@@ -48,7 +68,7 @@ export type CollectStep =
  * (`JSON.stringify` / `JSON.parse`) and resumes with `collectBatch`.
  */
 export interface CollectState {
-  readonly version: 1;
+  readonly version: 2;
   readonly targetUrl: string;
   readonly maxPages: number;
   readonly timeoutMs: number;
@@ -63,6 +83,8 @@ export interface CollectState {
   readonly httpProbe: RedirectProbe | null;
   readonly hostTwinProbe: RedirectProbe | null;
   readonly dns: DnsSnapshot | null;
+  readonly tls: TlsSnapshot | null;
+  readonly rdap: RdapSnapshot | null;
   readonly disallowedByRobots: readonly string[];
   readonly failures: readonly CollectionFailure[];
 }
@@ -81,7 +103,7 @@ export const startCollection = (
   ports: Pick<Ports, "clock">,
   options: CollectOptions = {},
 ): CollectState => ({
-  version: 1,
+  version: 2,
   targetUrl: target.href,
   maxPages: clampMaxPages(options.maxPages),
   timeoutMs: positiveOr(options.timeoutMs, DEFAULT_TIMEOUT_MS),
@@ -95,6 +117,8 @@ export const startCollection = (
   httpProbe: null,
   hostTwinProbe: null,
   dns: null,
+  tls: null,
+  rdap: null,
   disallowedByRobots: [],
   failures: [],
 });
@@ -107,7 +131,7 @@ export const isCollectionDone = (state: CollectState): boolean => state.queue.le
  */
 export const collectBatch = async (
   state: CollectState,
-  ports: Pick<Ports, "http" | "dns">,
+  ports: CollectPorts,
   steps = DEFAULT_STEPS_PER_BATCH,
 ): Promise<CollectState> => {
   let current = state;
@@ -137,28 +161,44 @@ export const finishCollection = (
     httpProbe: state.httpProbe,
     hostTwinProbe: state.hostTwinProbe,
     dns: state.dns,
+    tls: state.tls,
+    rdap: state.rdap,
+    links: null,
     disallowedByRobots: state.disallowedByRobots,
     failures: state.failures,
   });
 };
 
-/** Convenience for runtimes without call limits (the CLI): every batch in one go. */
+/**
+ * Convenience for runtimes without call limits (the CLI): every batch in one go, then the link
+ * check (unless `options.links` is `false`), also in batches.
+ */
 export const collectSnapshot = async (
   target: TargetUrl,
-  ports: Pick<Ports, "http" | "dns" | "clock">,
+  ports: CollectPorts & Pick<Ports, "clock">,
   options: CollectOptions = {},
 ): Promise<Result<SiteSnapshot>> => {
   let state = startCollection(target, ports, options);
   while (!isCollectionDone(state)) {
     state = await collectBatch(state, ports);
   }
-  return finishCollection(state, ports);
+  const snapshot = finishCollection(state, ports);
+  if (!snapshot.ok || options.links === false) return snapshot;
+
+  let links = startLinkCheck(snapshot.value, {
+    timeoutMs: state.timeoutMs,
+    ...(options.links ?? {}),
+  });
+  while (!isLinkCheckDone(links)) {
+    links = await checkLinksBatch(links, ports);
+  }
+  return ok({ ...snapshot.value, links: finishLinkCheck(links) });
 };
 
 const runStep = async (
   state: CollectState,
   step: CollectStep,
-  ports: Pick<Ports, "http" | "dns">,
+  ports: CollectPorts,
 ): Promise<CollectState> => {
   switch (step.kind) {
     case "start-page":
@@ -175,6 +215,10 @@ const runStep = async (
       return { ...state, hostTwinProbe: await probe(state, hostTwinOf(state), ports) };
     case "dns":
       return { ...state, dns: await readDns(siteUrl(state).hostname, ports) };
+    case "tls":
+      return { ...state, tls: await readTls(state, ports) };
+    case "rdap":
+      return readRdap(state, step, ports);
     case "page":
       return readInternalPage(state, step.url, ports);
   }
@@ -235,6 +279,8 @@ const readStartPage = async (
       { kind: "http-probe" },
       { kind: "host-twin-probe" },
       { kind: "dns" },
+      ...(page.value.url.startsWith("https://") ? [{ kind: "tls" } as const] : []),
+      ...rdapStep(new URL(page.value.url).hostname),
       ...state.queue,
     ],
   };
@@ -402,13 +448,86 @@ const probe = async (
   };
 };
 
-/** TXT and MX of the site's domain (`www.` dropped, where SPF and mail records usually live). */
+/**
+ * TXT and MX of the site's domain (`www.` dropped, where SPF and mail records usually live) and the
+ * TXT of `_dmarc.<domain>`. Public DNS only; nothing is guessed (DKIM needs a selector we cannot know).
+ */
 const readDns = async (hostname: string, ports: Pick<Ports, "dns">): Promise<DnsSnapshot> => {
   const domain = hostname.startsWith("www.") ? hostname.slice(4) : hostname;
-  const [txt, mx] = [await ports.dns.resolveTxt(domain), await ports.dns.resolveMx(domain)];
+  const txt = await ports.dns.resolveTxt(domain);
+  const mx = await ports.dns.resolveMx(domain);
+  const dmarc = await ports.dns.resolveTxt(`_dmarc.${domain}`);
   return {
     hostname: domain,
     txt: txt.ok ? txt.value : null,
     mx: mx.ok ? mx.value : null,
+    dmarc: dmarc.ok ? dmarc.value : null,
   };
+};
+
+/** The certificate of the site's host, through the optional `TlsInspector` port. */
+const readTls = async (state: CollectState, ports: CollectPorts): Promise<TlsSnapshot> => {
+  if (ports.tls === undefined) {
+    return { kind: "unavailable", reason: "no TLS inspector in this runtime" };
+  }
+  const hostname = siteUrl(state).hostname;
+  const inspected = await ports.tls.inspect(hostname, state.timeoutMs);
+  if (!inspected.ok) return { kind: "failed", reason: describeError(inspected.error) };
+  const { validFrom, validTo, ...rest } = inspected.value;
+  if (Number.isNaN(validFrom.getTime()) || Number.isNaN(validTo.getTime())) {
+    return { kind: "failed", reason: "the certificate has unreadable dates" };
+  }
+  return {
+    kind: "inspected",
+    certificate: {
+      hostname,
+      ...rest,
+      validFrom: validFrom.toISOString(),
+      validTo: validTo.toISOString(),
+    },
+  };
+};
+
+const rdapStep = (hostname: string): CollectStep[] => {
+  const domain = registrableGuess(hostname);
+  return domain === null ? [] : [{ kind: "rdap", domain, attempt: 1 }];
+};
+
+/**
+ * Domain registration data from RDAP (`rdap.org` redirects to the registry's own server, see ADR
+ * 0004). A 404 for `loja.example.com.br` means "not a registered domain": the parent is tried next,
+ * up to `MAX_RDAP_ATTEMPTS` lookups.
+ */
+const readRdap = async (
+  state: CollectState,
+  step: { readonly domain: string; readonly attempt: number },
+  ports: Pick<Ports, "http">,
+): Promise<CollectState> => {
+  const url = `${RDAP_BASE_URL}/domain/${encodeURIComponent(step.domain)}`;
+  const response = await ports.http.request({
+    url,
+    method: "GET",
+    timeoutMs: state.timeoutMs,
+    headers: { accept: "application/rdap+json, application/json" },
+  });
+  const failed = (error: string): CollectState => ({
+    ...state,
+    rdap: { domain: step.domain, expiresAt: null, error },
+  });
+  if (!response.ok) return failed(describeError(response.error));
+  const { status, body } = response.value;
+  if (status === 404) {
+    const parent = parentDomain(step.domain);
+    if (parent !== null && step.attempt < MAX_RDAP_ATTEMPTS) {
+      return {
+        ...state,
+        queue: [{ kind: "rdap", domain: parent, attempt: step.attempt + 1 }, ...state.queue],
+      };
+    }
+    return failed(`RDAP has no record of ${step.domain}`);
+  }
+  if (status !== 200) return failed(`RDAP answered HTTP ${String(status)}`);
+  const expiration = parseRdapExpiration(body);
+  if (!expiration.ok) return failed(describeError(expiration.error));
+  return { ...state, rdap: { domain: step.domain, expiresAt: expiration.value, error: null } };
 };

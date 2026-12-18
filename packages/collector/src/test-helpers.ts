@@ -58,8 +58,9 @@ export const fixedClock: Clock = { now: () => new Date("2026-12-18T12:00:00.000Z
 export const fakeDns = (
   txt: readonly string[] = ["v=spf1 -all"],
   mx: readonly MxRecord[] = [{ exchange: "mail.example.com", priority: 10 }],
+  dmarc: readonly string[] = ["v=DMARC1; p=reject"],
 ): DnsResolver => ({
-  resolveTxt: () => Promise.resolve(ok(txt)),
+  resolveTxt: (name) => Promise.resolve(ok(name.startsWith("_dmarc.") ? dmarc : txt)),
   resolveMx: () => Promise.resolve(ok(mx)),
   resolveAddresses: () => Promise.resolve(ok(["93.184.215.14"])),
 });
@@ -73,3 +74,16 @@ export const html = (body: string, head = ""): string =>
   `<!doctype html><html lang="pt-BR"><head>${head}</head><body>${body}</body></html>`;
 
 export const HTML = { "content-type": "text/html; charset=utf-8" };
+
+export const JSON_HEADERS = { "content-type": "application/rdap+json" };
+
+/** An RDAP domain answer with an expiration event. */
+export const rdapBody = (expiration: string | null): string =>
+  JSON.stringify({
+    objectClassName: "domain",
+    ldhName: "example.com",
+    events: [
+      { eventAction: "registration", eventDate: "2010-01-01T00:00:00Z" },
+      ...(expiration === null ? [] : [{ eventAction: "expiration", eventDate: expiration }]),
+    ],
+  });

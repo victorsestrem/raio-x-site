@@ -1,13 +1,41 @@
 Raio-X do Site — https://padaria.test/
 3 páginas lidas em 0,0 s
 
-Nota geral: 70/100
+Nota geral: 73/100
   SEO            70/100   6 problemas · 17 ok
+  Links         100/100   0 problemas · 5 ok
+  Segurança      48/100   7 problemas · 16 ok
+
+De que é feito:
+  Plataforma do site não identificada
+  Servidor e CDN não identificados
+  Nenhuma biblioteca conhecida identificada
 
 Problemas, do mais grave ao mais leve:
+  [MÉDIO]   Falta a política de segurança de conteúdo (CSP)
+            Sem Content-Security-Policy na página inicial.
+            Como corrigir: Comece com Content-Security-Policy-Report-Only para ver o que o site carrega, ajuste a lista e depois troque para Content-Security-Policy. Um começo comum: default-src 'self'; frame-ancestors 'self'.
+  [MÉDIO]   Domínio sem DMARC
+            Nenhum registro v=DMARC1 em _dmarc do domínio.
+            Como corrigir: Crie um registro TXT em _dmarc.seudominio com v=DMARC1; p=none; rua=mailto:seu-email, acompanhe os relatórios e depois suba para p=quarantine ou p=reject.
+  [MÉDIO]   O site pode ser aberto dentro de outro site (sem proteção contra iframe)
+            Sem frame-ancestors na CSP e sem X-Frame-Options.
+            Como corrigir: Envie Content-Security-Policy: frame-ancestors 'self' (ou X-Frame-Options: SAMEORIGIN, para navegadores antigos).
+  [MÉDIO]   Falta o cabeçalho HSTS (Strict-Transport-Security)
+            Sem Strict-Transport-Security na página inicial.
+            Como corrigir: Envie o cabeçalho Strict-Transport-Security: max-age=31536000; includeSubDomains em todas as respostas https (na hospedagem, no servidor ou na CDN).
   [MÉDIO]   Páginas diferentes com o mesmo título
             “Padaria Pão Quente — pães artesanais em Curitiba” em /, /cardapio
             Como corrigir: Escreva um título diferente para cada página, dizendo o que só aquela página tem.
+  [BAIXO]   Falta X-Content-Type-Options: nosniff
+            Sem X-Content-Type-Options na página inicial.
+            Como corrigir: Envie X-Content-Type-Options: nosniff em todas as respostas.
+  [BAIXO]   Sem Permissions-Policy
+            Sem Permissions-Policy na página inicial.
+            Como corrigir: Envie Permissions-Policy desligando o que o site não usa, por exemplo: camera=(), microphone=(), geolocation=().
+  [BAIXO]   Sem Referrer-Policy (ou uma que vaza o endereço completo)
+            Sem Referrer-Policy na página inicial.
+            Como corrigir: Envie Referrer-Policy: strict-origin-when-cross-origin.
   [BAIXO]   Página sem endereço canônico
             Sem canônico: /sobre, /cardapio
             Como corrigir: Adicione <link rel="canonical" href="https://seusite.com.br/pagina"> em cada página, com o endereço completo dela.
@@ -29,4 +57,4 @@ Páginas lidas:
   https://padaria.test/sobre
   https://padaria.test/cardapio
 
-Relatório completo: acrescente --json
+Relatório completo: acrescente --md (Markdown) ou --json

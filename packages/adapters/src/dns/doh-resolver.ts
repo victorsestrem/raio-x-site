@@ -104,10 +104,38 @@ export class DohDnsResolver implements DnsResolver {
   }
 }
 
-/** A TXT record arrives as one or more quoted strings (`"v=spf1 " "-all"`) that form one value. */
-const joinTxtStrings = (data: string): string => {
-  const parts = [...data.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) =>
-    (m[1] ?? "").replace(/\\(.)/g, "$1"),
-  );
-  return parts.length > 0 ? parts.join("") : data;
+/** Longest TXT value read: a DNS answer caps a record near 64 KiB; anything past that is cut. */
+export const MAX_TXT_LENGTH = 65_536;
+
+/**
+ * A TXT record arrives as one or more quoted strings (`"v=spf1 " "-all"`) that form one value.
+ * Read in one linear pass (no backtracking regex), so a record full of escaped quotes costs the
+ * same as any other. `\x` keeps `x`; an unterminated last string is dropped; with no quoted
+ * string at all, the data is returned as it came.
+ */
+export const joinTxtStrings = (raw: string): string => {
+  const data = raw.length > MAX_TXT_LENGTH ? raw.slice(0, MAX_TXT_LENGTH) : raw;
+  let joined = "";
+  let current = "";
+  let inside = false;
+  let found = false;
+  for (let i = 0; i < data.length; i += 1) {
+    const char = data.charAt(i);
+    if (!inside) {
+      if (char === '"') {
+        inside = true;
+        current = "";
+      }
+    } else if (char === "\\" && i + 1 < data.length) {
+      i += 1;
+      current += data.charAt(i);
+    } else if (char === '"') {
+      inside = false;
+      found = true;
+      joined += current;
+    } else {
+      current += char;
+    }
+  }
+  return found ? joined : data;
 };

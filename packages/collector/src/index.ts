@@ -6,8 +6,10 @@ export {
   finishCollection,
   isCollectionDone,
   MAX_PAGES_LIMIT,
+  MAX_RDAP_ATTEMPTS,
   startCollection,
   type CollectOptions,
+  type CollectPorts,
   type CollectState,
   type CollectStep,
 } from "./collect.js";
@@ -19,3 +21,16 @@ export {
   ROBOTS_PRODUCT_TOKEN,
   type RobotsRules,
 } from "./robots.js";
+export {
+  checkLinksBatch,
+  DEFAULT_LINK_LIMITS,
+  DEFAULT_LINKS_PER_BATCH,
+  finishLinkCheck,
+  isLinkCheckDone,
+  startLinkCheck,
+  type LinkCheckOptions,
+  type LinkCheckState,
+  type LinkTarget,
+} from "./links.js";
+export { parentDomain, parseRdapExpiration, RDAP_BASE_URL, registrableGuess } from "./rdap.js";
+export { hostTwin, normalizePageUrl } from "./urls.js";

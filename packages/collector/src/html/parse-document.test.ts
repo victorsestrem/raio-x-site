@@ -113,6 +113,9 @@ describe("parseDocument", () => {
       openGraph: {},
       twitter: {},
       jsonLd: [],
+      generator: null,
+      forms: [],
+      resources: [],
     });
   });
 
@@ -129,5 +132,43 @@ describe("parseDocument", () => {
   it("caps the number of links", () => {
     const many = Array.from({ length: 1200 }, (_, i) => `<a href="/p${String(i)}">x</a>`).join("");
     expect(parseDocument(many, "https://example.com/").links).toHaveLength(1000);
+  });
+
+  it("reads the generator, the forms and what the page loads", () => {
+    const html = `<head>
+      <meta name="generator" content="  WordPress   6.4.2 ">
+      <meta name="generator" content="ignored">
+      <link rel="stylesheet" href="/style.css?ver=1">
+      <link rel="preload" href="/font.woff2">
+      <script src="https://cdn.example.net/jquery-3.6.0.min.js"></script>
+      <script>inline()</script>
+    </head><body>
+      <img src="/a.png#x"><img src="/a.png"><img src="data:image/png;base64,AAA"><img>
+      <iframe src="//www.youtube.com/embed/x"></iframe>
+      <form action="http://example.com/send" method="POST"></form>
+      <form></form>
+      <form action="javascript:void(0)" method=""></form>
+    </body>`;
+    const parsed = parseDocument(html, "https://example.com/contato");
+    expect(parsed.generator).toBe("WordPress 6.4.2");
+    expect(parsed.resources).toEqual([
+      { kind: "stylesheet", url: "https://example.com/style.css?ver=1" },
+      { kind: "script", url: "https://cdn.example.net/jquery-3.6.0.min.js" },
+      { kind: "image", url: "https://example.com/a.png" },
+      { kind: "iframe", url: "https://www.youtube.com/embed/x" },
+    ]);
+    expect(parsed.forms).toEqual([
+      { action: "http://example.com/send", method: "post" },
+      { action: "https://example.com/contato", method: "get" },
+      { action: "javascript:void(0)", method: "get" },
+    ]);
+  });
+
+  it("caps resources and forms", () => {
+    const imgs = Array.from({ length: 600 }, (_, i) => `<img src="/i${String(i)}.png">`).join("");
+    const forms = "<form></form>".repeat(60);
+    const parsed = parseDocument(imgs + forms, "https://example.com/");
+    expect(parsed.resources).toHaveLength(500);
+    expect(parsed.forms).toHaveLength(50);
   });
 });

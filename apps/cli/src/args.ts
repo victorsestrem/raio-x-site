@@ -3,9 +3,13 @@ import { parseArgs } from "node:util";
 import { MAX_PAGES_LIMIT } from "@raio-x-site/collector";
 import { z } from "zod";
 
+export type OutputFormat = "summary" | "json" | "markdown";
+
 export interface CliOptions {
   readonly url: string;
-  readonly json: boolean;
+  readonly format: OutputFormat;
+  /** File to write the report to, instead of the terminal. */
+  readonly out: string | null;
   readonly maxPages: number;
   readonly timeoutMs: number;
 }
@@ -18,10 +22,13 @@ export type ParsedArgs =
 
 export const USAGE = `Uso: raio-x-site <endereço> [opções]
 
-Analisa um site usando só o que qualquer visitante vê (SEO, por enquanto).
+Analisa um site usando só o que qualquer visitante vê: SEO, segurança visível,
+links quebrados e de que o site é feito.
 
 Opções:
-  --json             imprime o relatório completo em JSON
+  --md               relatório completo em Markdown (para GitHub, e-mail, documento)
+  --json             relatório completo em JSON (para programas)
+  --out <arquivo>    grava o relatório no arquivo em vez de mostrar na tela
   --max-pages <n>    quantas páginas ler, a inicial incluída (1 a ${String(MAX_PAGES_LIMIT)}, padrão ${String(MAX_PAGES_LIMIT)})
   --timeout <seg>    prazo de cada pedido, em segundos (1 a 60, padrão 10)
   -h, --help         mostra esta ajuda
@@ -31,11 +38,14 @@ Saída: 0 sem problema crítico · 1 achou problema crítico · 2 erro (endereç
 
 Exemplo:
   raio-x-site exemplo.com.br
+  raio-x-site exemplo.com.br --md --out relatorio.md
 `;
 
 const optionsSchema = z.object({
   url: z.string(),
   json: z.boolean(),
+  md: z.boolean(),
+  out: z.string().trim().min(1, "--out precisa do nome de um arquivo").optional(),
   maxPages: z.coerce
     .number({ error: "--max-pages precisa ser um número" })
     .int("--max-pages precisa ser um número inteiro")
@@ -68,16 +78,25 @@ export const parseCliArgs = (argv: readonly string[]): ParsedArgs => {
   const checked = optionsSchema.safeParse({
     url: positionals[0],
     json: values.json,
+    md: values.md,
+    out: values.out,
     maxPages: values["max-pages"] ?? MAX_PAGES_LIMIT,
     timeoutSeconds: values.timeout ?? 10,
   });
   if (!checked.success) {
     return { kind: "error", message: checked.error.issues[0]?.message ?? "Opção inválida." };
   }
-  const { url, json, maxPages, timeoutSeconds } = checked.data;
+  const { url, json, md, out, maxPages, timeoutSeconds } = checked.data;
+  if (json && md) return { kind: "error", message: "Use --json ou --md, não os dois." };
   return {
     kind: "run",
-    options: { url, json, maxPages, timeoutMs: Math.round(timeoutSeconds * 1000) },
+    options: {
+      url,
+      format: json ? "json" : md ? "markdown" : "summary",
+      out: out ?? null,
+      maxPages,
+      timeoutMs: Math.round(timeoutSeconds * 1000),
+    },
   };
 };
 
@@ -88,6 +107,8 @@ const parseRaw = (argv: readonly string[]) =>
     strict: true,
     options: {
       json: { type: "boolean", default: false },
+      md: { type: "boolean", default: false },
+      out: { type: "string" },
       "max-pages": { type: "string" },
       timeout: { type: "string" },
       help: { type: "boolean", short: "h", default: false },

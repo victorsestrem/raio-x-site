@@ -1,23 +1,10 @@
 import {
   stripControlCharacters,
-  type Area,
   type Finding,
   type Report,
   type Severity,
 } from "@raio-x-site/core";
-
-const AREA_LABEL: Readonly<Record<Area, string>> = {
-  performance: "Velocidade",
-  seo: "SEO",
-  links: "Links",
-  "frontend-errors": "Erros do site",
-  security: "Segurança",
-  "mobile-ui": "Celular",
-  accessibility: "Acessibilidade",
-  sales: "Venda",
-  privacy: "Privacidade (LGPD)",
-  "tech-stack": "De que é feito",
-};
+import { AREA_LABEL, areaCounts } from "@raio-x-site/report";
 
 const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
   critical: "CRÍTICO",
@@ -58,9 +45,10 @@ const problem = (finding: Finding): string => {
 
 /** The human summary printed on the terminal, in Portuguese (the report language). */
 export const formatSummary = (report: Report): string => {
-  const failed = report.findings.filter((f) => f.status === "failed");
+  const failed = report.findings.filter((f) => f.status === "failed" && f.severity !== "info");
+  const builtWith = report.findings.filter((f) => f.area === "tech-stack" && f.status === "passed");
   const notChecked = report.findings.filter((f) => f.status === "not-checked");
-  const scored = report.areas.filter((a) => a.score !== null);
+  const scored = areaCounts(report).filter((a) => a.score !== null);
 
   const lines = [
     `Raio-X do Site — ${safeLine(report.targetUrl)}`,
@@ -74,6 +62,9 @@ export const formatSummary = (report: Report): string => {
     "",
   ];
 
+  if (builtWith.length > 0) {
+    lines.push("De que é feito:", ...builtWith.map((f) => `  ${safeLine(f.title)}`), "");
+  }
   if (failed.length === 0) {
     lines.push("Nenhum problema encontrado no que foi conferido.", "");
   } else {
@@ -90,7 +81,7 @@ export const formatSummary = (report: Report): string => {
     "Páginas lidas:",
     ...report.pagesAnalyzed.map((url) => `  ${safeLine(url)}`),
     "",
-    "Relatório completo: acrescente --json",
+    "Relatório completo: acrescente --md (Markdown) ou --json",
   );
   return `${lines.join("\n")}\n`;
 };
