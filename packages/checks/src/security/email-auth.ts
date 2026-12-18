@@ -25,6 +25,17 @@ export const spfPermissive: Rule = {
   howToFix: "Troque o +all do fim do registro SPF por ~all ou, melhor, -all.",
 };
 
+export const spfNeutral: Rule = {
+  id: "security/spf-neutral",
+  area: "security",
+  severity: "low",
+  title: "O SPF termina em ?all (neutro)",
+  passedTitle: "SPF sem final neutro",
+  whyItMatters:
+    "Com ?all, o SPF não diz nada sobre servidores fora da lista: o provedor trata e-mail falso em seu nome como se não houvesse SPF.",
+  howToFix: "Troque o ?all do fim do registro SPF por ~all ou, melhor, -all.",
+};
+
 export const dmarcMissing: Rule = {
   id: "security/dmarc-missing",
   area: "security",
@@ -79,6 +90,7 @@ const spfFindings = (txt: readonly string[]): Finding[] => {
     /(^|\s)\+?all(\s|$)/i.test(record)
       ? failed(spfPermissive, record)
       : passed(spfPermissive, record),
+    /(^|\s)\?all(\s|$)/i.test(record) ? failed(spfNeutral, record) : passed(spfNeutral, record),
   );
   return findings;
 };

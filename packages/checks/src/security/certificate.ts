@@ -81,6 +81,11 @@ export const certificateCheck = snapshotCheck(
     const validity = `Emitido por ${cert.issuer}, válido até ${brDate(cert.validTo)}`;
     if (days < 0)
       return [failed(certificateExpired, `${validity} (venceu há ${String(-days)} dias).`)];
+    // The last day counts as expired: by the time anyone reads the report, browsers may block it.
+    if (days === 0) {
+      const gone = Date.parse(cert.validTo) <= Date.parse(snapshot.collectedAt);
+      return [failed(certificateExpired, `${validity} (${gone ? "venceu" : "vence"} hoje).`)];
+    }
 
     const findings: Finding[] = [passed(certificateExpired, `${validity}.`)];
     findings.push(

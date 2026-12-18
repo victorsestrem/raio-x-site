@@ -183,6 +183,18 @@ describe("security/certificate", () => {
       "venceu há 17 dias",
     ],
     [
+      "ending later today",
+      tlsValidUntil("2026-12-18T20:00:00.000Z"),
+      { "security/certificate-expired": "failed" },
+      "(vence hoje)",
+    ],
+    [
+      "ended earlier today",
+      tlsValidUntil("2026-12-18T06:00:00.000Z"),
+      { "security/certificate-expired": "failed" },
+      "(venceu hoje)",
+    ],
+    [
       "untrusted",
       tlsValidUntil("2027-06-01T00:00:00.000Z", {
         trusted: false,
@@ -404,6 +416,22 @@ describe("security/email-auth", () => {
       "security/spf-missing": "failed",
       "security/spf-permissive": "passed",
       "security/dmarc-none": "passed",
+    });
+  });
+
+  it("calls a neutral ?all a low problem, apart from the permissive +all", async () => {
+    const neutral = site({
+      dns: dnsOf(["v=spf1 include:_spf.google.com ?all"], ["v=DMARC1; p=reject"]),
+    });
+    expect(await statuses(emailAuthCheck, neutral)).toMatchObject({
+      "security/spf-permissive": "passed",
+      "security/spf-neutral": "failed",
+    });
+    const strict = site({
+      dns: dnsOf(["v=spf1 include:_spf.google.com -all"], ["v=DMARC1; p=reject"]),
+    });
+    expect(await statuses(emailAuthCheck, strict)).toMatchObject({
+      "security/spf-neutral": "passed",
     });
   });
 
