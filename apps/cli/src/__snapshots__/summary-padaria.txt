@@ -1,0 +1,32 @@
+Raio-X do Site — https://padaria.test/
+3 páginas lidas em 0,0 s
+
+Nota geral: 70/100
+  SEO            70/100   6 problemas · 17 ok
+
+Problemas, do mais grave ao mais leve:
+  [MÉDIO]   Páginas diferentes com o mesmo título
+            “Padaria Pão Quente — pães artesanais em Curitiba” em /, /cardapio
+            Como corrigir: Escreva um título diferente para cada página, dizendo o que só aquela página tem.
+  [BAIXO]   Página sem endereço canônico
+            Sem canônico: /sobre, /cardapio
+            Como corrigir: Adicione <link rel="canonical" href="https://seusite.com.br/pagina"> em cada página, com o endereço completo dela.
+  [BAIXO]   Títulos pulam níveis (ex.: de h1 direto para h3)
+            Saltos: /sobre (h1 → h3)
+            Como corrigir: Use os níveis em sequência: h1, depois h2, e h3 só dentro de um h2. Para mudar o tamanho da letra, use CSS, não outro nível.
+  [BAIXO]   Meta descrição curta ou longa demais (ideal: 70 a 160 caracteres)
+            Fora do tamanho (caracteres): /cardapio (8)
+            Como corrigir: Reescreva cada descrição para ficar entre 70 e 160 caracteres.
+  [BAIXO]   Sem dados estruturados (schema.org)
+            Nenhum bloco JSON-LD nas páginas lidas.
+            Como corrigir: Adicione um bloco <script type="application/ld+json"> com o tipo do seu negócio (LocalBusiness, Organization, Product…). Teste no "Teste de pesquisa aprimorada" do Google.
+  [BAIXO]   Sem cartão para o X (Twitter)
+            Sem <meta name="twitter:card">.
+            Como corrigir: Adicione <meta name="twitter:card" content="summary_large_image">. O X aproveita o og:title, og:description e og:image.
+
+Páginas lidas:
+  https://padaria.test/
+  https://padaria.test/sobre
+  https://padaria.test/cardapio
+
+Relatório completo: acrescente --json

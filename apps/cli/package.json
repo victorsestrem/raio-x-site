@@ -1,0 +1,28 @@
+{
+  "name": "@raio-x-site/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Command line for Raio-X do Site: a free website check-up from public data only.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "raio-x-site": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@raio-x-site/adapters": "workspace:*",
+    "@raio-x-site/checks": "workspace:*",
+    "@raio-x-site/collector": "workspace:*",
+    "@raio-x-site/core": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

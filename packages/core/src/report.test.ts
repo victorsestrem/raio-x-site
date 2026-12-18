@@ -14,6 +14,17 @@ describe("buildReport", () => {
     expect(report.areas.map((a) => a.area)).toEqual([...AREAS]);
   });
 
+  it("carries the schema version and the pages that were read", () => {
+    expect(buildReport({ ...base, findings: [] })).toMatchObject({
+      schemaVersion: 1,
+      pagesAnalyzed: [],
+    });
+    const pages = ["https://example.com/", "https://example.com/sobre"];
+    expect(buildReport({ ...base, pagesAnalyzed: pages, findings: [] }).pagesAnalyzed).toEqual(
+      pages,
+    );
+  });
+
   it("records timing as ISO strings and duration in ms", () => {
     const report = buildReport({ ...base, findings: [] });
     expect(report.startedAt).toBe("2026-12-18T12:00:00.000Z");

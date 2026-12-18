@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "targetUrl": {
+      "type": "string"
+    },
+    "pagesAnalyzed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "finishedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "overallScore": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string",
+            "enum": [
+              "performance",
+              "seo",
+              "links",
+              "frontend-errors",
+              "security",
+              "mobile-ui",
+              "accessibility",
+              "sales",
+              "privacy",
+              "tech-stack"
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "0–100, or null when nothing in the area could be verified."
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "passed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "notChecked": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "area",
+          "score",
+          "failed",
+          "passed",
+          "notChecked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z-]+\\/[a-z0-9-]+$",
+            "description": "Stable id, `<area>/<slug>`."
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "performance",
+              "seo",
+              "links",
+              "frontend-errors",
+              "security",
+              "mobile-ui",
+              "accessibility",
+              "sales",
+              "privacy",
+              "tech-stack"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "passed",
+              "not-checked"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "description": "What was observed. Public data only."
+          },
+          "whyItMatters": {
+            "type": "string"
+          },
+          "howToFix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "area",
+          "severity",
+          "status",
+          "title",
+          "evidence",
+          "whyItMatters",
+          "howToFix"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "partial": {
+      "type": "boolean",
+      "description": "True when at least one finding is not-checked."
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "targetUrl",
+    "pagesAnalyzed",
+    "startedAt",
+    "finishedAt",
+    "durationMs",
+    "overallScore",
+    "areas",
+    "findings",
+    "partial"
+  ],
+  "additionalProperties": false,
+  "title": "Raio-X do Site report",
+  "description": "Website check-up report produced by Raio-X do Site (https://github.com/victorsestrem/raio-x-site)."
+}

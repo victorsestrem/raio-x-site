@@ -11,10 +11,12 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./report.schema.json": "./report.schema.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "report.schema.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
