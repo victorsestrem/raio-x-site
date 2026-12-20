@@ -1,11 +1,14 @@
 import type {
+  BrowserSnapshot,
+  BrowserVisitSnapshot,
+  LayoutMeasures,
   PageSnapshot,
   RedirectProbe,
   SiteSnapshot,
   SitemapSnapshot,
   TextResource,
 } from "@raio-x-site/core";
-import { parseDocument } from "@raio-x-site/collector";
+import { parseDocument, viewportSpec } from "@raio-x-site/collector";
 
 export interface PageInput {
   readonly url?: string;
@@ -114,3 +117,64 @@ export const BAD_HOME = `<html><head>
   <meta property="og:image" content="/og.jpg">
   <script type="application/ld+json">{"name": "sem tipo",}</script>
 </head><body><h2>Sem h1</h2><h4>Pulou</h4></body></html>`;
+
+/** Layout of a page that does everything right on a phone. */
+export const goodLayout = (overrides: Partial<LayoutMeasures> = {}): LayoutMeasures => ({
+  viewportWidth: 390,
+  viewportHeight: 844,
+  scrollWidth: 390,
+  scrollHeight: 2400,
+  tapTargetCount: 12,
+  smallTapTargetCount: 0,
+  smallTapTargets: [],
+  smallTextCount: 0,
+  smallText: [],
+  largestOverlay: { label: "header", coverage: 0.08 },
+  mobileMenu: { present: true, proof: 'botão button "Menu"' },
+  primaryAction: { label: 'a "Peça pelo WhatsApp"', top: 420 },
+  ...overrides,
+});
+
+/** One successful browser visit, as `collectBrowserVisit` records it. */
+export const visit = (
+  overrides: Partial<BrowserVisitSnapshot> & Pick<BrowserVisitSnapshot, "viewport">,
+): BrowserVisitSnapshot => {
+  const spec = viewportSpec(overrides.viewport);
+  return {
+    pageUrl: "https://example.com/",
+    finalUrl: "https://example.com/",
+    width: spec.width,
+    height: spec.height,
+    engine: spec.preferredEngine,
+    engineNote: null,
+    screenshot: `prints/01-inicio-${spec.slug}.png`,
+    layout: goodLayout({
+      viewportWidth: spec.width,
+      viewportHeight: spec.height,
+      scrollWidth: spec.width,
+    }),
+    console: [],
+    requests: [],
+    scripts: [],
+    error: null,
+    ...overrides,
+  };
+};
+
+/** The six sizes of one page, each with the same overrides. */
+export const allSizes = (overrides: Partial<BrowserVisitSnapshot> = {}): BrowserVisitSnapshot[] =>
+  (
+    [
+      "phone-portrait",
+      "phone-landscape",
+      "tablet-portrait",
+      "tablet-landscape",
+      "laptop",
+      "desktop",
+    ] as const
+  ).map((viewport) => visit({ viewport, ...overrides }));
+
+export const collected = (visits: BrowserVisitSnapshot[]): BrowserSnapshot => ({
+  kind: "collected",
+  visits,
+});
