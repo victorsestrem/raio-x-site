@@ -156,9 +156,9 @@ Tamanho em sessões de trabalho (chip), não em datas: o ritmo depende das suas 
 | Fase | Entrega | Tamanho |
 |---|---|---|
 | 0 · Base | repositório privado, monorepo, lint/test/CI, README esqueleto, ADR-001 (arquitetura), `core` com tipos | 1 chip |
-| 1 · Motor | coleta (HTTP educado + SSRF + Playwright) e os checks de SEO, links, segurança visível e "de que é feito"; CLI com saída JSON/Markdown | 2–3 chips |
-| 2 · Celular, erros, a11y, LGPD, venda | prints em 6 tamanhos, console, axe, rastreador antes do aceite (com a regra conferida na ANPD), heurísticas de venda, velocidade | 2–3 chips |
-| 3 · Web | Next.js: formulário, fila pg-boss, worker, página do relatório com prints e os dois cards, Turnstile e limites | 2–3 chips |
+| 1 · Motor | coleta (HTTP educado + SSRF) e os checks de SEO, links, segurança visível e "de que é feito"; CLI com saída JSON/Markdown — **no main (PRs #3 e #4, 18/12/2026)** | 2 chips |
+| 2 · Celular, erros, a11y, LGPD, venda | navegador (Playwright, só na CLI), prints em 6 tamanhos, console, axe, rastreador antes do aceite (regra conferida no guia da ANPD em 20/12/2026), venda, velocidade — plano em `docs/PLANO-FASE-2.md` | 3 chips |
+| 3 · Web | tela no GitHub Pages + motor no Cloudflare Worker em lotes, prints pelo Cloudflare Browser Rendering quando houver cota, relatório 30 dias no D1, os dois cards, Turnstile e limites (seção 4.1); antes, o fix de DNS rebinding | 2–3 chips |
 | 4 · Auditoria completa e lançamento | auditoria inteira (abaixo) → correções → **retest** até fechar; README final com gif; deploy grátis (Pages + Cloudflare); post no LinkedIn — **cada gesto público com o seu "sim"** | 2–3 chips |
 | 1.1 | GitHub Action e `/analise` da SLabs usando o motor | depois |
 
