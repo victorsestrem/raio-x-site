@@ -163,9 +163,11 @@ describe.runIf(chromiumInstalled)("createPlaywrightBrowser with Chromium", () =>
 <body style="margin:0">
   <a href="/sobre" style="display:inline-block;font-size:10px">menu</a>
   <img src="http://169.254.169.254/latest/meta-data/iam.png">
+  <img src="/to-internal">
   <script src="http://localhost:${internalPort}/steal.js"></script>
   <script>
     console.error("falha ao carregar o carrinho");
+    console.warn("rtc:" + typeof window.RTCPeerConnection + ",wt:" + typeof window.WebTransport);
     fetch("http://10.0.0.1/admin").catch(() => {});
     try { new WebSocket("ws://127.0.0.1:${internalPort}/"); } catch (e) {}
     setTimeout(() => { throw new Error("erro sem tratamento"); }, 10);
@@ -177,6 +179,12 @@ describe.runIf(chromiumInstalled)("createPlaywrightBrowser with Chromium", () =>
           res
             .writeHead(200, { "content-type": "text/javascript" })
             .end("window.appKey = 'public';");
+          return;
+        case "/to-internal":
+          res.writeHead(302, { location: `http://localhost:${internalPort}/via-redirect` }).end();
+          return;
+        case "/to-metadata":
+          res.writeHead(302, { location: "http://169.254.169.254/latest/meta-data/" }).end();
           return;
         case "/slow":
           // Never answers: the visit deadline must end it.
@@ -225,11 +233,21 @@ describe.runIf(chromiumInstalled)("createPlaywrightBrowser with Chromium", () =>
       ]),
     );
     expect(value.requests.find((r) => r.url.includes("169.254"))?.reason).toContain("reserved");
+    const redirected = value.requests.find((r) => r.url.endsWith("/to-internal"));
+    expect(redirected?.outcome).toBe("blocked");
+    expect(redirected?.reason).toContain("redirects to http://localhost");
     expect(internal.hits).toEqual([]);
+    expect(value.console.some((c) => c.text === "rtc:undefined,wt:undefined")).toBe(true);
 
     expect(value.console.map((c) => c.kind)).toEqual(expect.arrayContaining(["error", "uncaught"]));
     expect(value.console.some((c) => c.text.includes("falha ao carregar o carrinho"))).toBe(true);
     expect(value.scripts.find((s) => s.url.endsWith("/app.js"))?.body).toContain("appKey");
+  }, 30_000);
+
+  it("refuses a redirect to an internal address, for the page itself too", async () => {
+    const visit = await browser.visit(request(`${site.origin}/to-metadata`));
+    expect(visit.ok).toBe(false);
+    expect(internal.hits).toEqual([]);
   }, 30_000);
 
   it("refuses to open an internal address at all", async () => {

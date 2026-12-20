@@ -65,6 +65,22 @@ describe("createBrowserRequestGate", () => {
     expect(recorder.asked).toEqual(["cdn.example.com", "fonts.example.org"]);
   });
 
+  it("asks again once the verdict is older than its TTL", async () => {
+    const recorder = guard();
+    let clock = 0;
+    const gate = createBrowserRequestGate({
+      guard: recorder,
+      verdictTtlMs: 1000,
+      nowMs: () => clock,
+    });
+    await gate("https://cdn.example.com/a.js");
+    clock = 999;
+    await gate("https://cdn.example.com/b.js");
+    clock = 1000;
+    await gate("https://cdn.example.com/c.js");
+    expect(recorder.asked).toEqual(["cdn.example.com", "cdn.example.com"]);
+  });
+
   it("lets only the exact test origins through, never the rest of the machine", async () => {
     const gate = createBrowserRequestGate({
       guard: guard(),

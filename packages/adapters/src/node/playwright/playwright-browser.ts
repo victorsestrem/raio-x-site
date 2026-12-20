@@ -102,6 +102,37 @@ const launchFailure = (engine: BrowserEngine, thrown: unknown): string => {
 
 class VisitTimeout extends Error {}
 
+/** One answer fetched on the browser's behalf, before it is handed back to the page. */
+interface FetchedAnswer {
+  readonly status: number;
+  readonly headers: Record<string, string>;
+  readonly body: Buffer;
+}
+
+/** Deadline for one subresource fetched on the page's behalf. */
+const ROUTE_FETCH_TIMEOUT_MS = 20_000;
+
+const resolveRedirect = (location: string, base: string): string | null => {
+  try {
+    return new URL(location, base).href;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * APIs that open connections the request router never sees: WebRTC (UDP to any address, including
+ * the local network) and WebTransport (HTTP/3 over QUIC). Removed before any script of the page
+ * runs. A landing page that needs them is rare; an internal address reached through them is not
+ * acceptable.
+ */
+const DISABLE_UNROUTED_APIS = `for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "WebTransport"]) {
+  try { Object.defineProperty(window, name, { value: undefined, configurable: false, writable: false }); } catch (e) {}
+}`;
+
+/** Chromium: WebRTC may only use a proxy, never send UDP itself (belt and braces with the above). */
+const CHROMIUM_ARGS = ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"];
+
 const withDeadline = async <T>(work: Promise<T>, ms: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_, reject) => {
@@ -245,7 +276,7 @@ class PlaywrightBrowser implements BrowserPage {
     let launched = this.#launched.get(engine);
     if (launched === undefined) {
       launched = this.#playwright[engine]
-        .launch({ headless: true })
+        .launch({ headless: true, ...(engine === "chromium" ? { args: CHROMIUM_ARGS } : {}) })
         .then((browser): Launched => ({ ok: true, browser }))
         .catch((thrown: unknown): Launched => ({
           ok: false,
@@ -286,6 +317,7 @@ class PlaywrightBrowser implements BrowserPage {
       ...(mobile ? { isMobile: true } : {}),
     };
     const context = await browser.newContext(options);
+    await context.addInitScript(DISABLE_UNROUTED_APIS);
     await context.route("**/*", (route) => this.#route(route));
     await context.routeWebSocket(/.*/, (ws) => this.#routeWebSocket(ws));
     return context;
@@ -300,6 +332,13 @@ class PlaywrightBrowser implements BrowserPage {
     }
   }
 
+  /**
+   * Every request is fetched here, never with `route.continue()`: the browser follows redirects on
+   * its own, without asking the route again, so a public page that answers "302 → 169.254.169.254"
+   * would slip past the gate. The request is sent without following redirects; a redirect's target
+   * is checked before the 3xx is handed to the browser, which then asks for the target — and that
+   * request comes back through this same gate.
+   */
   async #route(route: Route): Promise<void> {
     const request = route.request();
     const url = request.url();
@@ -309,28 +348,51 @@ class PlaywrightBrowser implements BrowserPage {
       await route.abort("blockedbyclient").catch(() => undefined);
       return;
     }
-    const testFetch = this.#options.fetchForTesting;
-    if (testFetch === undefined) {
-      await route.continue().catch(() => undefined);
-      return;
-    }
+    let answer: FetchedAnswer;
     try {
-      const response = await testFetch(url, {
-        method: request.method(),
-        headers: await request.allHeaders(),
-      });
-      const headers: Record<string, string> = {};
-      response.headers.forEach((value, name) => {
-        headers[name] = value;
-      });
-      await route.fulfill({
-        status: response.status,
-        headers,
-        body: Buffer.from(await response.arrayBuffer()),
-      });
+      answer = await this.#fetch(route);
     } catch {
       await route.abort("failed").catch(() => undefined);
+      return;
     }
+    const location = answer.headers["location"];
+    if (answer.status >= 300 && answer.status < 400 && location !== undefined) {
+      const next = resolveRedirect(location, url);
+      const nextRefused = next === null ? "redirect to an invalid address" : await this.#gate(next);
+      if (nextRefused !== null) {
+        this.#refused.set(url, `redirects to ${next ?? "an invalid address"}: ${nextRefused}`);
+        await route.abort("blockedbyclient").catch(() => undefined);
+        return;
+      }
+    }
+    await route
+      .fulfill({ status: answer.status, headers: answer.headers, body: answer.body })
+      .catch(() => undefined);
+  }
+
+  async #fetch(route: Route): Promise<FetchedAnswer> {
+    const request = route.request();
+    const testFetch = this.#options.fetchForTesting;
+    if (testFetch === undefined) {
+      const response = await route.fetch({ maxRedirects: 0, timeout: ROUTE_FETCH_TIMEOUT_MS });
+      return {
+        status: response.status(),
+        headers: response.headers(),
+        body: await response.body(),
+      };
+    }
+    const postData = request.postDataBuffer();
+    const response = await testFetch(request.url(), {
+      method: request.method(),
+      headers: await request.allHeaders(),
+      redirect: "manual",
+      ...(postData === null ? {} : { body: new Uint8Array(postData) }),
+    });
+    const headers: Record<string, string> = {};
+    response.headers.forEach((value, name) => {
+      headers[name] = value;
+    });
+    return { status: response.status, headers, body: Buffer.from(await response.arrayBuffer()) };
   }
 
   async #routeWebSocket(ws: WebSocketRoute): Promise<void> {
