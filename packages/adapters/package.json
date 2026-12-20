@@ -2,7 +2,7 @@
   "name": "@raio-x-site/adapters",
   "version": "0.0.0",
   "private": true,
-  "description": "Port implementations: polite HTTP with SSRF protection, DNS-over-HTTPS and a Node.js address guard.",
+  "description": "Port implementations: polite HTTP with SSRF protection, DNS-over-HTTPS, OSV, a Node.js address guard and an optional Playwright browser.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -28,5 +28,8 @@
   "dependencies": {
     "@raio-x-site/core": "workspace:*",
     "zod": "4.6.7"
+  },
+  "optionalDependencies": {
+    "playwright-core": "1.66.1"
   }
 }

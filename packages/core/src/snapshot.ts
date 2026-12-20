@@ -1,4 +1,11 @@
-import type { MxRecord } from "./ports.js";
+import type {
+  BrowserConsoleEntry,
+  BrowserEngine,
+  BrowserRequestRecord,
+  BrowserScript,
+  LayoutMeasures,
+  MxRecord,
+} from "./ports.js";
 
 /**
  * What the collector saw, frozen in time. Checks are pure functions over a snapshot, which is what
@@ -182,6 +189,47 @@ export interface LinkCheckSnapshot {
   readonly skippedByRobots: readonly string[];
 }
 
+/** The six screen sizes of the report (ESCOPO, section 3). */
+export type ViewportId =
+  | "phone-portrait"
+  | "phone-landscape"
+  | "tablet-portrait"
+  | "tablet-landscape"
+  | "laptop"
+  | "desktop";
+
+/** One page opened in one screen size by the optional browser. */
+export interface BrowserVisitSnapshot {
+  /** The page the collector had already read and asked the browser to open. */
+  readonly pageUrl: string;
+  /** URL after redirects; `null` when the visit failed. */
+  readonly finalUrl: string | null;
+  readonly viewport: ViewportId;
+  readonly width: number;
+  readonly height: number;
+  /** `null` when the visit failed before a browser was chosen. */
+  readonly engine: BrowserEngine | null;
+  /** Why the preferred engine was not used; `null` when it was. */
+  readonly engineNote: string | null;
+  /** What the `ScreenshotStore` returned (a relative path); `null` when no print was saved. */
+  readonly screenshot: string | null;
+  readonly layout: LayoutMeasures | null;
+  readonly console: readonly BrowserConsoleEntry[];
+  readonly requests: readonly BrowserRequestRecord[];
+  readonly scripts: readonly BrowserScript[];
+  /** Why the visit failed (timeout, blocked, crashed); `null` on success. */
+  readonly error: string | null;
+}
+
+/**
+ * - `collected`: the browser ran; failed visits are recorded with their `error`.
+ * - `unavailable`: a browser was asked for and could not start (Playwright or the browser binary
+ *   is not installed). `reason` says what to install.
+ */
+export type BrowserSnapshot =
+  | { readonly kind: "collected"; readonly visits: readonly BrowserVisitSnapshot[] }
+  | { readonly kind: "unavailable"; readonly reason: string };
+
 /** A URL the collector wanted to read and could not, with the reason. */
 export interface CollectionFailure {
   readonly url: string;
@@ -209,6 +257,8 @@ export interface SiteSnapshot {
   readonly rdap: RdapSnapshot | null;
   /** `null` when links were not checked in this run. */
   readonly links: LinkCheckSnapshot | null;
+  /** `null` when the browser was not asked for (the CLI without `--full`, for example). */
+  readonly browser: BrowserSnapshot | null;
   /** Internal pages skipped because robots.txt disallows them. */
   readonly disallowedByRobots: readonly string[];
   readonly failures: readonly CollectionFailure[];

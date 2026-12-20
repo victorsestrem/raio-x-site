@@ -15,5 +15,10 @@ export {
   type PoliteHttpClientOptions,
 } from "./http/polite-http-client.js";
 export { systemTimer, type Timer } from "./http/timer.js";
+export {
+  createBrowserRequestGate,
+  type BrowserRequestGate,
+  type BrowserRequestGateOptions,
+} from "./net/browser-request-gate.js";
 export { classifyIp, type IpClassification } from "./net/ip.js";
 export { checkUrlIsPublic } from "./net/url-guard.js";

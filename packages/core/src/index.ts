@@ -3,15 +3,25 @@ export { describeError, notCheckedFinding, runCheck, runChecks, type Check } fro
 export type { Finding, FindingStatus } from "./finding.js";
 export type {
   AddressGuard,
+  BrowserConsoleEntry,
+  BrowserEngine,
   BrowserPage,
+  BrowserRequestRecord,
+  BrowserScript,
+  BrowserVisit,
+  BrowserVisitRequest,
   Clock,
   DnsResolver,
   HttpClient,
   HttpRequest,
   HttpResponse,
+  LayoutMeasures,
   Logger,
   MxRecord,
   Ports,
+  ScreenshotStore,
+  SmallTextMeasure,
+  TapTargetMeasure,
   TlsCertificate,
   TlsInspector,
   Viewport,
@@ -27,6 +37,8 @@ export { err, ok, type DomainError, type Result } from "./result.js";
 export { scoreArea, SEVERITY_PENALTY, type AreaScore } from "./score.js";
 export { SEVERITIES, severityRank, type Severity } from "./severity.js";
 export type {
+  BrowserSnapshot,
+  BrowserVisitSnapshot,
   CollectionFailure,
   DnsSnapshot,
   FormSnapshot,
@@ -45,6 +57,7 @@ export type {
   TextResource,
   TlsCertificateInfo,
   TlsSnapshot,
+  ViewportId,
 } from "./snapshot.js";
 export { parseTargetUrl, type TargetUrl } from "./target-url.js";
 export { stripControlCharacters } from "./text.js";

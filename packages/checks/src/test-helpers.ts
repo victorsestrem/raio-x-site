@@ -73,6 +73,7 @@ export const site = (overrides: Partial<SiteSnapshot> = {}): SiteSnapshot => ({
   tls: null,
   rdap: null,
   links: null,
+  browser: null,
   disallowedByRobots: [],
   failures: [],
   ...overrides,
