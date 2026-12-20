@@ -264,6 +264,16 @@ describe("seo/robots-txt", () => {
     });
   });
 
+  it("cannot judge a robots.txt that turns robots away (403), instead of calling it missing", async () => {
+    const shielded = site({ robotsTxt: robots("Forbidden", 403) });
+    expect(await statuses(robotsTxtCheck, shielded)).toEqual({
+      "seo/robots-txt-missing": "not-checked",
+    });
+    expect(await evidence(robotsTxtCheck, shielded, "seo/robots-txt-missing")).toContain(
+      "recusou a conferência automática",
+    );
+  });
+
   it("cannot judge when robots.txt could not be fetched", async () => {
     expect(await statuses(robotsTxtCheck, site({ robotsTxt: null }))).toEqual({
       "seo/robots-txt-missing": "not-checked",
@@ -301,6 +311,14 @@ describe("seo/sitemap", () => {
     expect(await statuses(sitemapCheck, html)).toMatchObject({ "seo/sitemap-invalid": "failed" });
     const empty = site({ sitemap: sitemap({ locations: [] }) });
     expect(await evidence(sitemapCheck, empty, "seo/sitemap-invalid")).toContain("nenhum <loc>");
+  });
+
+  it("cannot judge a sitemap behind a bot shield (403), instead of calling it missing", async () => {
+    const shielded = site({ sitemap: sitemap({ status: 403, kind: "invalid", locations: [] }) });
+    expect(await statuses(sitemapCheck, shielded)).toEqual({
+      "seo/sitemap-missing": "not-checked",
+    });
+    expect(await evidence(sitemapCheck, shielded, "seo/sitemap-missing")).toContain("403");
   });
 
   it("cannot judge when the sitemap could not be fetched", async () => {
@@ -347,6 +365,19 @@ describe("seo/https-and-www", () => {
       hostTwinProbe: probe("https://www.example.com/", "https://www.example.com/", 502),
     });
     expect(await evidence(httpsAndWwwCheck, error, "seo/www-unreachable")).toContain("status 502");
+  });
+
+  it("cannot judge a twin host that turns robots away (403), instead of calling it down", async () => {
+    const shielded = site({
+      hostTwinProbe: probe("https://www.example.com/", "https://www.example.com/", 403),
+    });
+    expect(await statuses(httpsAndWwwCheck, shielded)).toEqual({
+      "seo/https-redirect": "passed",
+      "seo/www-unreachable": "not-checked",
+    });
+    expect(await evidence(httpsAndWwwCheck, shielded, "seo/www-unreachable")).toContain(
+      "abra à mão",
+    );
   });
 
   it("cannot judge what was not probed or failed to connect", async () => {

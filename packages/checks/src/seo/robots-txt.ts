@@ -1,6 +1,7 @@
 import { isAllowedByRobots, parseRobots } from "@raio-x-site/collector";
 
 import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
+import { botBlockedNote, isBotBlockedStatus } from "../links/shared.js";
 
 export const robotsTxtMissing: Rule = {
   id: "seo/robots-txt-missing",
@@ -38,6 +39,8 @@ export const robotsTxtCheck = snapshotCheck(
         failed(robotsTxtBlocksAll, `${robots.url} respondeu ${String(robots.status)}`),
       ];
     }
+    if (isBotBlockedStatus(robots.status))
+      return [notChecked(robotsTxtMissing, `${robots.url}: ${botBlockedNote(1)}.`)];
     if (robots.status !== 200)
       return [failed(robotsTxtMissing, `${robots.url} respondeu ${String(robots.status)}`)];
 
