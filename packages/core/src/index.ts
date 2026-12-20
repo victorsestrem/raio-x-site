@@ -34,6 +34,7 @@ export {
   REPORT_SCHEMA_VERSION,
   type BuildReportInput,
   type Report,
+  type ScreenshotRef,
 } from "./report.js";
 export { reportJsonSchema, reportSchema } from "./report-schema.js";
 export { err, ok, type DomainError, type Result } from "./result.js";

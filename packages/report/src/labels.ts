@@ -1,4 +1,4 @@
-import type { Area, Severity } from "@raio-x-site/core";
+import type { Area, Severity, ViewportId } from "@raio-x-site/core";
 
 /** Area names as a site owner reads them (the report is in Portuguese). */
 export const AREA_LABEL: Readonly<Record<Area, string>> = {
@@ -24,3 +24,13 @@ export const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
 
 /** Where the "complete audit" card points: the project page, never a person or a form. */
 export const PROJECT_URL = "https://github.com/victorsestrem/raio-x-site";
+
+/** The six screen sizes, as the report names them. */
+export const VIEWPORT_LABEL: Readonly<Record<ViewportId, string>> = {
+  "phone-portrait": "Celular em pé",
+  "phone-landscape": "Celular deitado",
+  "tablet-portrait": "Tablet em pé",
+  "tablet-landscape": "Tablet deitado",
+  laptop: "Notebook",
+  desktop: "Computador",
+};

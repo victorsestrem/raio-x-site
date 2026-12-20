@@ -1,16 +1,18 @@
 # Raio-X do Site — https://ruim.test/
 
-Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,0 s. Só o que qualquer visitante vê.
+Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,0 s. Só o que qualquer visitante vê. Alguns itens não puderam ser conferidos (lista no fim).
 
 ## Resumo
 
-**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 21 itens ok · 0 não conferidos
+**Nota geral: 52/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 24 itens ok · 8 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | SEO | 46/100 | 8 | 12 | 0 | 0 |
 | Links | 60/100 | 3 | 2 | 0 | 0 |
+| Erros do site | 100/100 | 0 | 3 | 2 | 1 |
 | Segurança | 0/100 | 15 | 7 | 0 | 1 |
+| Celular | — | 0 | 0 | 6 | 0 |
 | De que é feito | — | 0 | 0 | 0 | 3 |
 
 A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).
@@ -231,16 +233,42 @@ SEO · `seo/www-unreachable`
 - **Por que importa:** Muita gente digita o www por hábito (ou esquece dele). Se essa versão não abre, a visita se perde.
 - **Como corrigir:** Crie no DNS o registro da outra versão (www ou sem www) e redirecione-a (301) para o endereço principal.
 
+## Celular
+
+- **Não conferido** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+
+## Erros do front
+
+- **Ok** — Nenhuma chave secreta conhecida no código público
+- **Ok** — Nenhum id repetido
+- **Ok** — Nenhuma chave de API do Google no código público
+- **Ok** — Nenhum comentário no código da página
+- **Não conferido** — A página mostra erros no console do navegador: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Não conferido** — Biblioteca com falha de segurança pública na versão usada: A base pública de falhas (OSV) não respondeu sobre jQuery 3.5.1.
+
 ## Informações (não entram na nota)
 
+- **Nenhum comentário no código da página** — Nenhum comentário em 2 página(s).
 - **DKIM: confira com o seu provedor de e-mail** — O seletor DKIM de ruim.test não é público; não dá para conferir de fora.
 - **Plataforma: WordPress 5.8.1** — WordPress: &lt;meta name="generator" content="WordPress 5.8.1"&gt;
 - **Servidor e CDN: Apache 2.4.29** — Apache: server: Apache/2.4.29 (Ubuntu)
 - **Bibliotecas: jQuery 3.5.1** — jQuery: arquivo https://ruim.test/wp-includes/js/jquery/jquery.min.js?ver=3.5.1
 
-<details>
-<summary>O que está certo (21 itens)</summary>
+## Não conferido (não entra na nota)
 
+- **A página mostra erros no console do navegador** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Biblioteca com falha de segurança pública na versão usada** — A base pública de falhas (OSV) não respondeu sobre jQuery 3.5.1.
+- **O botão principal só aparece depois de rolar, no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **A página é mais larga que a tela do celular ou do tablet** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Uma janela tampa mais da metade da tela do celular ao abrir** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Sem menu visível no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Botões e links pequenos demais para o dedo no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Letra pequena demais para ler no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+
+<details>
+<summary>O que está certo (24 itens)</summary>
+
+- Nenhuma chave secreta conhecida no código público
 - Certificado dentro da validade
 - Certificado reconhecido pelos navegadores
 - O site abre em https
@@ -255,6 +283,8 @@ SEO · `seo/www-unreachable`
 - Cada página lida tem um único h1
 - Idioma declarado em todas as páginas
 - Todas as páginas lidas têm meta descrição
+- Nenhum id repetido
+- Nenhuma chave de API do Google no código público
 - Sem redirecionamentos em cadeia
 - SPF sem final neutro
 - Endereço canônico declarado em todas as páginas

@@ -316,6 +316,8 @@ describe("raio-x-site — security, links and Markdown against a badly kept site
       "http://ruim.test/logo.png",
       "https://ruim.test/wp-includes/js/jquery/jquery.min.js?ver=3.5.1",
       "https://rdap.org/domain/ruim.test",
+      // The old jQuery, looked up by name and version in the public OSV database.
+      "https://api.osv.dev/v1/query",
     ]);
     expect(made.map((r) => r.split(" ")[1]).filter((url) => !allowed.has(url ?? ""))).toEqual([]);
   });

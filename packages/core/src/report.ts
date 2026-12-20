@@ -1,5 +1,7 @@
 import { AREAS } from "./area.js";
 import type { Finding } from "./finding.js";
+import type { BrowserEngine } from "./ports.js";
+import type { ViewportId } from "./snapshot.js";
 import { scoreArea, type AreaScore } from "./score.js";
 import { severityRank } from "./severity.js";
 
@@ -8,6 +10,20 @@ import { severityRank } from "./severity.js";
  * so consumers of `--json` can tell what they are reading.
  */
 export const REPORT_SCHEMA_VERSION = 1;
+
+/** A print saved next to the report. The report keeps the path, never the image. */
+export interface ScreenshotRef {
+  /** The page that was opened. */
+  readonly pageUrl: string;
+  readonly viewport: ViewportId;
+  readonly width: number;
+  readonly height: number;
+  readonly engine: BrowserEngine;
+  /** Why the preferred engine was not used (WebKit missing…), `null` when it was. */
+  readonly engineNote: string | null;
+  /** Relative to the report file, `/`-separated. */
+  readonly path: string;
+}
 
 export interface Report {
   readonly schemaVersion: typeof REPORT_SCHEMA_VERSION;
@@ -27,6 +43,8 @@ export interface Report {
   readonly findings: readonly Finding[];
   /** True when at least one finding is `not-checked`: the scan was not 100%. */
   readonly partial: boolean;
+  /** Prints in six sizes (CLI with `--full`); empty when no browser ran. */
+  readonly screenshots: readonly ScreenshotRef[];
 }
 
 export interface BuildReportInput {
@@ -35,6 +53,7 @@ export interface BuildReportInput {
   readonly startedAt: Date;
   readonly finishedAt: Date;
   readonly findings: readonly Finding[];
+  readonly screenshots?: readonly ScreenshotRef[];
 }
 
 const STATUS_ORDER: Readonly<Record<Finding["status"], number>> = {
@@ -65,5 +84,6 @@ export const buildReport = (input: BuildReportInput): Report => {
     areas,
     findings: [...input.findings].sort(compareFindings),
     partial: input.findings.some((f) => f.status === "not-checked"),
+    screenshots: input.screenshots ?? [],
   };
 };
