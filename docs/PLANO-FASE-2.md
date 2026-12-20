@@ -1,7 +1,7 @@
 # Plano da Fase 2 — celular, erros do front, acessibilidade, LGPD, venda e velocidade
 
 > Escrito pela Control em 20/12/2026, depois da Fase 1 no `main` (PRs #3 e #4). Pedido do Victor:
-> "pode seguir com o plano da Fase 2" (20/12/2026 13:11). **Rascunho até o "ok" dele nas decisões.**
+> "pode seguir com o plano da Fase 2" (20/12/2026 13:11). **Decisões aprovadas pelo Victor em 20/12/2026 13:19** ("1 opcional, 2 proposta, 3 push, 4 depois").
 
 ## O que muda para quem usa
 
@@ -87,7 +87,7 @@ Cada chip: auditor antes do PR, conferência local completa, CI e CodeQL do GitH
 - Os 3 checks de SEO que tratam bloqueio de robô (403) como ausência (`https-and-www`, `robots-txt`,
   `sitemap`): entram no chip 2a como correção pequena.
 
-## Decisões do Victor
+## Decisões do Victor (aprovadas em 20/12/2026 13:19)
 
 1. **Navegador opcional na CLI** — o Playwright baixa ~150–300 MB de navegador. Recomendo: a CLI
    básica continua leve; com `--full` (ou o navegador já instalado) roda celular, erros, acessibilidade
