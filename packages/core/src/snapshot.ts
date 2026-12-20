@@ -53,6 +53,13 @@ export interface PageDocument {
    * absolute http(s) URLs without fragment, deduplicated, in page order (capped).
    */
   readonly resources: readonly ResourceRef[];
+  /** `id` values used more than once in the page (capped). */
+  readonly duplicateIds: readonly string[];
+  /**
+   * HTML comments, IE conditional comments and empty ones left out. Only the count is kept: the
+   * report says comments exist, it never copies what someone wrote in them.
+   */
+  readonly commentCount: number;
 }
 
 export interface FormSnapshot {

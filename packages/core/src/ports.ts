@@ -7,7 +7,13 @@ import type { Result } from "./result.js";
 
 export interface HttpRequest {
   readonly url: string;
-  readonly method: "GET" | "HEAD";
+  /**
+   * `POST` exists only for public JSON APIs the engine queries (OSV). Nothing ever posts to the
+   * website being analyzed: the collector only sends GET and HEAD.
+   */
+  readonly method: "GET" | "HEAD" | "POST";
+  /** Request body, `POST` only. */
+  readonly body?: string;
   readonly headers?: Readonly<Record<string, string>>;
   /**
    * Deadline for the network time of the whole request, redirects included. Waiting for the
@@ -220,9 +226,31 @@ export interface ScreenshotStore {
   save(name: string, png: Uint8Array): Promise<Result<string>>;
 }
 
+export interface VulnerablePackage {
+  readonly ecosystem: "npm";
+  readonly name: string;
+  readonly version: string;
+}
+
+export interface PublicVulnerability {
+  /** OSV id, e.g. `GHSA-gxr4-xjj5-5px2`. */
+  readonly id: string;
+  /** CVE and other aliases. */
+  readonly aliases: readonly string[];
+  readonly summary: string | null;
+  /** Severity as the advisory database labels it (`HIGH`, `MODERATE`…), when it does. */
+  readonly severity: string | null;
+}
+
+/** A public database of known vulnerabilities by package version (OSV on the CLI). */
+export interface VulnerabilityDb {
+  lookup(pkg: VulnerablePackage): Promise<Result<readonly PublicVulnerability[]>>;
+}
+
 /**
  * Everything a check may use. `browser` and `screenshots` are absent when no browser is available;
- * `tls` is absent where raw TLS sockets are not allowed (the Worker).
+ * `tls` is absent where raw TLS sockets are not allowed (the Worker); `vulnerabilities` is absent
+ * where no advisory database is wired.
  */
 export interface Ports {
   readonly http: HttpClient;
@@ -232,4 +260,5 @@ export interface Ports {
   readonly browser?: BrowserPage;
   readonly screenshots?: ScreenshotStore;
   readonly tls?: TlsInspector;
+  readonly vulnerabilities?: VulnerabilityDb;
 }

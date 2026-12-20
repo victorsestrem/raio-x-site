@@ -22,3 +22,9 @@ export {
 } from "./net/browser-request-gate.js";
 export { classifyIp, type IpClassification } from "./net/ip.js";
 export { checkUrlIsPublic } from "./net/url-guard.js";
+export {
+  DEFAULT_MAX_OSV_QUERIES,
+  OSV_QUERY_URL,
+  OsvVulnerabilityDb,
+  type OsvVulnerabilityDbOptions,
+} from "./osv/osv-vulnerability-db.js";

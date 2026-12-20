@@ -48,6 +48,8 @@ const page = (url: string, overrides: Partial<PageSnapshot> = {}): PageSnapshot 
     generator: null,
     forms: [],
     resources: [],
+    duplicateIds: [],
+    commentCount: 0,
   },
   ...overrides,
 });

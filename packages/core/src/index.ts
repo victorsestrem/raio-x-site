@@ -19,12 +19,15 @@ export type {
   Logger,
   MxRecord,
   Ports,
+  PublicVulnerability,
   ScreenshotStore,
   SmallTextMeasure,
   TapTargetMeasure,
   TlsCertificate,
   TlsInspector,
   Viewport,
+  VulnerabilityDb,
+  VulnerablePackage,
 } from "./ports.js";
 export {
   buildReport,
