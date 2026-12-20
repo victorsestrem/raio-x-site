@@ -130,8 +130,15 @@ const DISABLE_UNROUTED_APIS = `for (const name of ["RTCPeerConnection", "webkitR
   try { Object.defineProperty(window, name, { value: undefined, configurable: false, writable: false }); } catch (e) {}
 }`;
 
-/** Chromium: WebRTC may only use a proxy, never send UDP itself (belt and braces with the above). */
-const CHROMIUM_ARGS = ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"];
+/**
+ * Chromium, at the engine level (an init script does not reach Web Workers): WebRTC may only use a
+ * proxy, never send UDP itself, and QUIC is off, so WebTransport (HTTP/3 only) cannot connect and
+ * every page request uses TCP, which the router sees.
+ */
+const CHROMIUM_ARGS = [
+  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+  "--disable-quic",
+];
 
 const withDeadline = async <T>(work: Promise<T>, ms: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
