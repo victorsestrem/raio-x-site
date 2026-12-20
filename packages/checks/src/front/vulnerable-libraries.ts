@@ -130,7 +130,12 @@ export const vulnerableLibrariesCheck: Check = {
     if (affected.length === 0) {
       const finding: Finding =
         clean.length === 0
-          ? notChecked(vulnerableLibraries, `A base pública de falhas (OSV) não respondeu${tail}.`)
+          ? notChecked(
+              vulnerableLibraries,
+              `A base pública de falhas (OSV) não respondeu sobre ${unknown.join(", ")}${
+                skipped.length > 0 ? ` (fora desta análise: ${skipped.join(", ")})` : ""
+              }.`,
+            )
           : passed(vulnerableLibraries, `Consultado na base pública OSV${tail}.`);
       return ok([finding]);
     }
