@@ -43,6 +43,7 @@ const PAGES = {
       moldura: `<div style="cursor:pointer"><svg width="9" height="9"></svg><span>Rejeitar</span><span>Depois</span></div>`,
       desconhecido: `<div tabindex="0">Texto <span style="cursor:pointer">Dispensar</span></div>
         <span style="cursor:pointer"><i style="display:inline-block;width:9px;height:9px"></i></span>`,
+      script: `<span id="r">Rejeitar</span><script>r.addEventListener("click", () => undefined)</script>`,
       nada: `<span>Rejeitar</span><p tabindex="-1">Texto</p><button><span>Aceitar</span></button>
         <label style="cursor:pointer"><input type="checkbox"> Publicidade</label>`,
     }).map(([name, extra]) => [
@@ -70,6 +71,9 @@ const PAGES = {
     <label><input type="checkbox"> Estatística</label>
     <div style="display:none"><label><input type="checkbox" checked> Escondida</label></div>
     ${button("Aceitar", PAINTED)}${button("Recusar", PAINTED)}</div>`,
+  "sem-botao": `<div style="${FIXED}">${TEXT}<div><span>Aceitar</span> <span>Recusar</span></div></div>`,
+  "dialogo-sem-botao": `<div role="dialog">${TEXT}<div class="sim">Ok</div></div>`,
+  "fixo-sem-cookie": `<header style="position:sticky;top:0">Padaria · <span>Menu</span></header><p>Usamos farinha orgânica.</p>`,
   necessarios: `<div style="${FIXED}"><p>Este site usa apenas cookies necessários.</p>${button("OK", PAINTED)}</div>`,
   iframe: `<iframe title="Aviso de cookies" src="https://avisos.test/" style="${FIXED};height:200px"></iframe>`,
   aberto: shadow("open"),
@@ -106,6 +110,9 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
   it.each([
     ["sem", { kind: "none" }],
     ["formulario", { kind: "none" }],
+    ["fixo-sem-cookie", { kind: "none" }],
+    ["sem-botao", { kind: "unreadable", where: "no-buttons" }],
+    ["dialogo-sem-botao", { kind: "unreadable", where: "no-buttons" }],
     ["iframe", { kind: "unreadable", where: "iframe" }],
     ["fechado", { kind: "unreadable", where: "closed-shadow-root" }],
   ] as const)("%s", async (name, expected) => {
@@ -132,6 +139,7 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
       others: [],
       preTicked: [],
       necessaryOnly: false,
+      unmarkedReject: null,
     });
   });
 
@@ -175,6 +183,7 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
     ["cursor", "Rejeitar todos", []],
     ["moldura", "Rejeitar", ["Depois"]],
     ["desconhecido", null, ["Dispensar", "botão sem texto"]],
+    ["script", null, []],
     ["nada", null, []],
   ])("reads what works like a button without being one: %s", async (name, reject, others) => {
     const seen = await notice(`span-${name}`);
@@ -182,6 +191,7 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
     expect(seen.accept?.label).toBe("Aceitar");
     expect(seen.reject?.label ?? null).toBe(reject);
     expect(seen.others).toEqual(others);
+    expect(seen.unmarkedReject).toBe(["script", "nada"].includes(name) ? "Rejeitar" : null);
   });
 
   it.each([
@@ -293,6 +303,7 @@ describe("parseCookieNotice", () => {
       others: [],
       preTicked: [],
       necessaryOnly: false,
+      unmarkedReject: null,
     },
     {
       kind: "seen",
@@ -303,6 +314,18 @@ describe("parseCookieNotice", () => {
       others: ["x".repeat(61)],
       preTicked: [],
       necessaryOnly: false,
+      unmarkedReject: null,
+    },
+    {
+      kind: "seen",
+      tool: null,
+      accept: null,
+      reject: null,
+      close: false,
+      others: [],
+      preTicked: [],
+      necessaryOnly: false,
+      unmarkedReject: "x".repeat(61),
     },
   ])("refuses an answer the script does not give: %j", (raw) => {
     expect(parseCookieNotice(raw)).toBeNull();

@@ -243,12 +243,16 @@ export interface NoticeButton {
  * The cookie notice on the screen right after load, before any interaction.
  *
  * - `none`: nothing that looks like one was seen.
- * - `unreadable`: something is there, in an iframe or a closed shadow root we cannot look into.
+ * - `unreadable`: something is there, in an iframe or a closed shadow root we cannot look into, or
+ *   in a box on the screen that speaks of cookies with no button we recognize (`no-buttons`).
  * - `seen`: read. `accept` and `reject` are the buttons of its first screen only.
  */
 export type CookieNotice =
   | { readonly kind: "none" }
-  | { readonly kind: "unreadable"; readonly where: "iframe" | "closed-shadow-root" }
+  | {
+      readonly kind: "unreadable";
+      readonly where: "iframe" | "closed-shadow-root" | "no-buttons";
+    }
   | {
       readonly kind: "seen";
       /** The consent tool, when its markup is a known one. */
@@ -263,6 +267,8 @@ export type CookieNotice =
       readonly preTicked: readonly string[];
       /** The text says that only necessary cookies are used, so there is nothing to refuse. */
       readonly necessaryOnly: boolean;
+      /** Text that reads as a refusal with no sign of being clickable: it may be the refusal. */
+      readonly unmarkedReject: string | null;
     };
 
 export interface BrowserVisit {

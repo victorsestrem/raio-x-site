@@ -122,8 +122,18 @@ const missingReject = ({ accept, reject, close, necessaryOnly }: SeenNotice): st
 const quoted = (labels: readonly string[]): string => listOf(labels.map((l) => `“${l}”`));
 
 /** Why nobody can say that a refusal is missing: a button we do not understand may be one. */
-const unsureOfReject = ({ tool, accept, reject, close, others, necessaryOnly }: SeenNotice) => {
+const unsureOfReject = ({
+  tool,
+  accept,
+  reject,
+  close,
+  others,
+  necessaryOnly,
+  unmarkedReject,
+}: SeenNotice) => {
   if (reject !== null || necessaryOnly) return null;
+  if (unmarkedReject !== null)
+    return `“${unmarkedReject}” está escrito no aviso, mas sem sinal de que dá para clicar: não deu para saber se é a opção de rejeitar`;
   if (accept !== null)
     return others.length === 0
       ? null
@@ -197,6 +207,18 @@ export const cookieNoticeCheck = snapshotCheck(
         ...judge(notices),
       ];
     }
+    if (
+      visits.some(
+        ({ cookieNotice }) =>
+          cookieNotice?.kind === "unreadable" && cookieNotice.where === "no-buttons",
+      )
+    )
+      return [
+        notChecked(
+          cookieNotice,
+          "Algo fixo na tela fala de cookies, mas sem botão que dê para reconhecer: não deu para ler o aviso.",
+        ),
+      ];
     if (visits.some((visit) => visit.cookieNotice?.kind === "unreadable"))
       return [
         notChecked(

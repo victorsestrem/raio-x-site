@@ -235,6 +235,7 @@ const notice = (
   others: [],
   preTicked: [],
   necessaryOnly: false,
+  unmarkedReject: null,
   ...overrides,
 });
 
@@ -288,6 +289,24 @@ describe("cookie notice", () => {
     expect(find(findings, "notice-reject")).toMatchObject({ status: "not-checked" });
     expect(find(findings, "notice-reject")?.evidence).toContain(
       "tem “Aceitar” e botões que não reconhecemos: “Dispensar”",
+    );
+  });
+
+  it("does not say a refusal is missing while “Rejeitar” is written there without a click sign", async () => {
+    const cookieNotice = notice({ reject: null, unmarkedReject: "Rejeitar" });
+    const finding = find(await run(opened({ cookieNotice })), "notice-reject");
+    expect(finding).toMatchObject({ status: "not-checked" });
+    expect(finding?.evidence).toContain("“Rejeitar” está escrito no aviso, mas sem sinal");
+  });
+
+  it("does not say nothing showed up when a box on the screen speaks of cookies", async () => {
+    const findings = await run(
+      opened({ cookieNotice: { kind: "unreadable", where: "no-buttons" } }),
+    );
+    const finding = find(findings, "cookie-notice");
+    expect(finding).toMatchObject({ status: "not-checked" });
+    expect(finding?.evidence).toBe(
+      "Algo fixo na tela fala de cookies, mas sem botão que dê para reconhecer: não deu para ler o aviso.",
     );
   });
 
