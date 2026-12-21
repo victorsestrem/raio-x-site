@@ -50,6 +50,18 @@ const PAGES = {
       `<div style="${FIXED}" tabindex="0">${TEXT}${button("Aceitar", PAINTED)}${extra}</div>`,
     ]),
   ),
+  ...Object.fromEntries(
+    Object.entries({
+      fechar: button("Fechar", PAINTED),
+      x: `<span style="cursor:pointer">×</span>`,
+      "aria-label": `<button aria-label="Close"><svg></svg></button>`,
+      title: `<button title="Fechar"><svg></svg></button>`,
+      "e-aceitar": button("Fechar e continuar", PAINTED),
+    }).map(([name, extra]) => [
+      `fechar-${name}`,
+      `<div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}${button("Preferências", PAINTED)}${extra}</div>`,
+    ]),
+  ),
   acordo: `<div style="${FIXED}">${TEXT}${button("Estou de acordo", PAINTED)}${button("Não, obrigado", PAINTED)}</div>`,
   marcada: `<div role="dialog">${TEXT}
     <label><input type="checkbox" checked disabled> Necessários</label>
@@ -116,6 +128,7 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
         height: 44,
         looksLikeButton: true,
       }) as unknown,
+      close: false,
       others: [],
       preTicked: [],
       necessaryOnly: false,
@@ -146,11 +159,8 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
       tool: "OneTrust",
       accept: null,
       reject: null,
-      others: [
-        "Fechar",
-        "botão sem texto",
-        "Continuar a navegação apenas com os cookies que são estritam",
-      ],
+      close: true,
+      others: ["botão sem texto", "Continuar a navegação apenas com os cookies que são estritam"],
     });
   });
 
@@ -172,6 +182,16 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
     expect(seen.accept?.label).toBe("Aceitar");
     expect(seen.reject?.label ?? null).toBe(reject);
     expect(seen.others).toEqual(others);
+  });
+
+  it.each([
+    ["fechar", true, []],
+    ["x", true, []],
+    ["aria-label", true, []],
+    ["title", true, []],
+    ["e-aceitar", false, ["Fechar e continuar"]],
+  ])("tells a button that only closes the notice: %s", async (name, close, others) => {
+    expect(await notice(`fechar-${name}`)).toMatchObject({ reject: null, close, others });
   });
 
   it("understands other clear ways to agree and to refuse", async () => {
@@ -269,6 +289,7 @@ describe("parseCookieNotice", () => {
       tool: "Ferramenta inventada",
       accept: null,
       reject: null,
+      close: false,
       others: [],
       preTicked: [],
       necessaryOnly: false,
@@ -278,6 +299,7 @@ describe("parseCookieNotice", () => {
       tool: null,
       accept: null,
       reject: null,
+      close: false,
       others: ["x".repeat(61)],
       preTicked: [],
       necessaryOnly: false,

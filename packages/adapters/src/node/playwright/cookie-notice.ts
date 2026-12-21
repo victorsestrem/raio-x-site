@@ -68,7 +68,7 @@ const cookieNoticeScript = String.raw`(() => {
     for (let at = el; at; at = above(at)) if (at === box) return true;
     return false;
   };
-  const labelOf = (el) => cut(el.innerText || el.getAttribute("value") || el.getAttribute("aria-label"), MAX_LABEL + 1);
+  const labelOf = (el) => cut(el.innerText || el.getAttribute("value") || el.getAttribute("aria-label") || el.getAttribute("title"), MAX_LABEL + 1);
   const BUTTON = 'button, a, [role="button"], input[type="button"], input[type="submit"]';
   const hasLabel = (el) => labelOf(el) !== "" && labelOf(el).length <= MAX_LABEL;
   const clickable = all.filter((el) => el.matches(BUTTON) && visible(el));
@@ -180,13 +180,16 @@ const cookieNoticeScript = String.raw`(() => {
   const EXPLAINS = /pol[ií]tica|aviso\s+de|termos|privacidade|privacy|policy|terms|saiba\s+mais|leia|mais\s+informa|detalhes|learn\s+more|more\s+info|(?:^|\s)aqui$|fornecedores|parceiros|vendors|partners|powered\s+by/i;
   // Opens another screen: a refusal hidden there is not on this one.
   const SETTINGS = /prefer|configur|personaliz|gerenci|gerir|op[cç][õo]es|defini[cç][õo]es|escolher|settings|manage|customi[sz]e|options/i;
-  const isKnown = (el) => (!isReject(el) && (EXPLAINS.test(labelOf(el)) || SETTINGS.test(labelOf(el)))) || (own.includes(el) && (isAccept(el) || isReject(el)));
+  const CLOSE = /^(?:fechar|close|x|×)$/i;
+  const isClose = (el) => CLOSE.test(labelOf(el));
+  const isKnown = (el) => isClose(el) || (!isReject(el) && (EXPLAINS.test(labelOf(el)) || SETTINGS.test(labelOf(el)))) || (own.includes(el) && (isAccept(el) || isReject(el)));
   const others = answers.filter((el) => !isKnown(el));
   return {
     kind: "seen",
     tool,
     accept: measure(own.find(isAccept)),
     reject: measure(own.find(isReject)),
+    close: answers.some(isClose),
     others: others.map((el) => cut(labelOf(el), MAX_LABEL) || "botão sem texto").slice(0, 5),
     preTicked: choices.map(choiceOf).filter((label) => label !== "" && !NECESSARY.test(label)).slice(0, 10),
     necessaryOnly: NECESSARY_ONLY.test(textOf(box)),
@@ -208,6 +211,7 @@ const noticeSchema = z.discriminatedUnion("kind", [
     tool: z.enum(TOOLS.map(([name]) => name)).nullable(),
     accept: button,
     reject: button,
+    close: z.boolean(),
     others: z.array(z.string().max(60)).max(5),
     preTicked: z.array(label).max(10),
     necessaryOnly: z.boolean(),

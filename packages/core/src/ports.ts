@@ -255,6 +255,8 @@ export type CookieNotice =
       readonly tool: string | null;
       readonly accept: NoticeButton | null;
       readonly reject: NoticeButton | null;
+      /** It has a button that only closes it, which says nothing about what was chosen. */
+      readonly close: boolean;
       /** Labels of its other visible buttons, the ones we cannot tell what they do (capped). */
       readonly others: readonly string[];
       /** Labels of the optional choices that come already ticked. */

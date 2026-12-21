@@ -68,7 +68,7 @@ on the first screen, three things are read: a visible way to refuse, similar pro
 come ticked. Prominence is compared only by what anyone can check on the screen: whether both look like
 buttons, height (at least 75%) and letter size (at least 85%). Colors are not judged. A notice in an
 iframe or a closed shadow root, or a known consent tool that loaded without a notice we recognize, is
-"not checked", never "missing". The same goes for a missing refusal: it is reported only when every other button of the notice was recognized. "Fechar" or "Dispensar" may be a refusal, so they are quoted and left "not checked"; a button that opens the preferences is not one.
+"not checked", never "missing". The same goes for a missing refusal: it is reported only when every other button of the notice was recognized. "Dispensar" may be a refusal, so it is quoted and left "not checked", and so is a button without a readable label. A button that opens the preferences is not a refusal. Neither is one that closes the notice ("Fechar", "×"), since it does not say what was chosen: with "accept" beside it the finding states just that, and alone it is "not checked".
 
 **Tone.** Findings cite the guide _Cookies e proteção de dados pessoais_ (ANPD, v1.0, Oct 2022) with the page,
 and say "goes against the guidance" or "good practice". They never say "illegal", which a test enforces, and the

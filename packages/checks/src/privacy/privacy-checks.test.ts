@@ -231,6 +231,7 @@ const notice = (
   tool: null,
   accept: button("Aceitar"),
   reject: button("Rejeitar"),
+  close: false,
   others: [],
   preTicked: [],
   necessaryOnly: false,
@@ -270,15 +271,15 @@ describe("cookie notice", () => {
   });
 
   it.each([
-    ["a known tool with buttons we do not know", { tool: "OneTrust", others: ["Fechar"] }],
+    ["a known tool with buttons we do not know", { tool: "OneTrust", others: ["Avançar"] }],
     ["a known tool whose buttons were not seen", { tool: "OneTrust" }],
-    ["an unknown notice with buttons we do not know", { others: ["Fechar", "Dispensar"] }],
+    ["an unknown notice with buttons we do not know", { others: ["Avançar", "Dispensar"] }],
   ])("never accuses %s of having no refusal", async (_, seen) => {
     const cookieNotice = notice({ accept: null, reject: null, ...seen });
     const finding = find(await run(opened({ cookieNotice })), "notice-reject");
     expect(finding?.status).toBe("not-checked");
     expect(finding?.evidence).toContain("há um aviso, mas não reconhecemos os botões");
-    if ("others" in seen) expect(finding?.evidence).toContain("“Fechar”");
+    if ("others" in seen) expect(finding?.evidence).toContain("“Avançar”");
   });
 
   it("does not say a refusal is missing while another button may be it", async () => {
@@ -288,6 +289,23 @@ describe("cookie notice", () => {
     expect(find(findings, "notice-reject")?.evidence).toContain(
       "tem “Aceitar” e botões que não reconhecemos: “Dispensar”",
     );
+  });
+
+  it("reports accept and close without a refusal, as a fact", async () => {
+    const cookieNotice = notice({ reject: null, close: true });
+    const finding = find(await run(opened({ cookieNotice })), "notice-reject");
+    expect(finding).toMatchObject({ status: "failed", severity: "medium" });
+    expect(finding?.evidence).toContain(
+      "o aviso oferece aceitar e fechar, mas nenhuma opção de rejeitar",
+    );
+  });
+
+  it.each([
+    ["only a way to close", { accept: null, reject: null, close: true }],
+    ["a way to close and an unknown button", { reject: null, close: true, others: ["Dispensar"] }],
+  ])("does not judge a notice with %s", async (_, seen) => {
+    const findings = await run(opened({ cookieNotice: notice(seen) }));
+    expect(find(findings, "notice-reject")?.status).toBe("not-checked");
   });
 
   it("reports options that come ticked, by name", async () => {

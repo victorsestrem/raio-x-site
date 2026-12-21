@@ -111,17 +111,18 @@ const firstProblem = (
   return null;
 };
 
-const missingReject = ({ accept, reject, necessaryOnly }: SeenNotice): string | null => {
+const missingReject = ({ accept, reject, close, necessaryOnly }: SeenNotice): string | null => {
   if (reject !== null || necessaryOnly) return null;
-  return accept === null
-    ? "o aviso não tem botão de aceitar nem de rejeitar"
+  if (accept === null) return "o aviso não tem botão de aceitar nem de rejeitar";
+  return close
+    ? "o aviso oferece aceitar e fechar, mas nenhuma opção de rejeitar"
     : `o aviso tem “${accept.label}” e nenhuma opção de rejeitar na primeira tela`;
 };
 
 const quoted = (labels: readonly string[]): string => listOf(labels.map((l) => `“${l}”`));
 
 /** Why nobody can say that a refusal is missing: a button we do not understand may be one. */
-const unsureOfReject = ({ tool, accept, reject, others, necessaryOnly }: SeenNotice) => {
+const unsureOfReject = ({ tool, accept, reject, close, others, necessaryOnly }: SeenNotice) => {
   if (reject !== null || necessaryOnly) return null;
   if (accept !== null)
     return others.length === 0
@@ -129,6 +130,7 @@ const unsureOfReject = ({ tool, accept, reject, others, necessaryOnly }: SeenNot
       : `o aviso tem “${accept.label}” e botões que não reconhecemos: ${quoted(others)}`;
   if (others.length > 0)
     return `há um aviso, mas não reconhecemos os botões dele: ${quoted(others)}`;
+  if (close) return "há um aviso que só mostra como fechar, sem dizer o que isso escolhe";
   return tool === null ? null : "há um aviso, mas não reconhecemos os botões dele";
 };
 
