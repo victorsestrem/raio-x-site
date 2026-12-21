@@ -264,15 +264,18 @@ describe("seo/robots-txt", () => {
     });
   });
 
-  it("cannot judge a robots.txt that turns robots away (403), instead of calling it missing", async () => {
-    const shielded = site({ robotsTxt: robots("Forbidden", 403) });
-    expect(await statuses(robotsTxtCheck, shielded)).toEqual({
-      "seo/robots-txt-missing": "not-checked",
-    });
-    expect(await evidence(robotsTxtCheck, shielded, "seo/robots-txt-missing")).toContain(
-      "recusou a conferência automática",
-    );
-  });
+  it.each([401, 403, 429, 999])(
+    "cannot judge a robots.txt that turns robots away (%i), instead of calling it missing or broken",
+    async (status) => {
+      const shielded = site({ robotsTxt: robots("Forbidden", status) });
+      expect(await statuses(robotsTxtCheck, shielded)).toEqual({
+        "seo/robots-txt-missing": "not-checked",
+      });
+      expect(await evidence(robotsTxtCheck, shielded, "seo/robots-txt-missing")).toContain(
+        "recusou a conferência automática",
+      );
+    },
+  );
 
   it("cannot judge when robots.txt could not be fetched", async () => {
     expect(await statuses(robotsTxtCheck, site({ robotsTxt: null }))).toEqual({

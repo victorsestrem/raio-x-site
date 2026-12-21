@@ -33,14 +33,15 @@ export const robotsTxtCheck = snapshotCheck(
     const robots = snapshot.robotsTxt;
     if (robots === null)
       return [notChecked(robotsTxtMissing, "Não foi possível baixar o robots.txt.")];
+    // Before the 5xx rule: 999 is how some sites turn robots away, not a server error.
+    if (isBotBlockedStatus(robots.status))
+      return [notChecked(robotsTxtMissing, `${robots.url}: ${botBlockedNote(1)}.`)];
     if (robots.status >= 500) {
       return [
         passed(robotsTxtMissing, `${robots.url} existe, mas responde com erro.`),
         failed(robotsTxtBlocksAll, `${robots.url} respondeu ${String(robots.status)}`),
       ];
     }
-    if (isBotBlockedStatus(robots.status))
-      return [notChecked(robotsTxtMissing, `${robots.url}: ${botBlockedNote(1)}.`)];
     if (robots.status !== 200)
       return [failed(robotsTxtMissing, `${robots.url} respondeu ${String(robots.status)}`)];
 
