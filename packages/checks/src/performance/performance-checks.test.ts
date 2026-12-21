@@ -253,4 +253,16 @@ describe("Velocidade", () => {
     expect(byId(findings, "cache").evidence).toBe("O PageSpeed não avaliou isto nesta rodada.");
     expect(byId(findings, "lab-score").evidence).toContain("Celular: 95/100");
   });
+
+  it("never passes the anchor when no run carried a score", async () => {
+    const noScore = result("mobile", {
+      lab: { score: null, lcpMs: 1000, cls: 0, totalBytes: null },
+    });
+    const findings = await findingsOf(withRuns(run("mobile", noScore)));
+    expect(byId(findings, "lab-score")).toMatchObject({
+      status: "not-checked",
+      evidence: "O PageSpeed respondeu sem a nota de velocidade.",
+    });
+    expect(scoreArea("performance", findings).score).toBeNull();
+  });
 });

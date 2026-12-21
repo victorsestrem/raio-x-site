@@ -36,6 +36,9 @@ export const labScoreCheck = snapshotCheck(
     const scores = runs.results.flatMap(({ strategy, lab }) =>
       lab.score === null ? [] : [{ strategy, score: lab.score }],
     );
+    if (scores.length === 0) {
+      return [unmeasured(slowScore, TITLE, "O PageSpeed respondeu sem a nota de velocidade.")];
+    }
     const worst = Math.min(...scores.map(({ score }) => score));
     const version = runs.results.flatMap((r) => r.lighthouseVersion ?? [])[0];
     const evidence = [
