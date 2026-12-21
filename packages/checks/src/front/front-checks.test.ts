@@ -1,5 +1,6 @@
 import {
   err,
+  maskKey,
   ok,
   type Check,
   type Finding,
@@ -15,7 +16,6 @@ import { RUN_WITH_FULL } from "../browser.js";
 import { allSizes, collected, page, site, visit } from "../test-helpers.js";
 import { consoleErrorsCheck } from "./console-errors.js";
 import { duplicateIdsCheck } from "./duplicate-ids.js";
-import { maskKey } from "../keys.js";
 import { exposedKeysCheck } from "./exposed-keys.js";
 import { htmlCommentsCheck } from "./html-comments.js";
 import { FRONT_CHECKS } from "./index.js";

@@ -1,4 +1,10 @@
-import type { Finding, SiteSnapshot } from "@raio-x-site/core";
+import {
+  KEY_FORMATS,
+  maskKey,
+  type Finding,
+  type KeyFormat,
+  type SiteSnapshot,
+} from "@raio-x-site/core";
 
 import {
   failed,
@@ -9,7 +15,6 @@ import {
   snapshotCheck,
   type Rule,
 } from "../define.js";
-import { KEY_FORMATS, maskKey, type KeyFormat } from "../keys.js";
 
 export const exposedSecretKey: Rule = {
   id: "frontend-errors/exposed-secret-key",

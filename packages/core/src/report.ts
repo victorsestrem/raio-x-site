@@ -1,5 +1,6 @@
 import { AREAS } from "./area.js";
 import type { Finding } from "./finding.js";
+import { maskKeys } from "./keys.js";
 import type { BrowserEngine } from "./ports.js";
 import type { ViewportId } from "./snapshot.js";
 import { scoreArea, type AreaScore } from "./score.js";
@@ -67,6 +68,10 @@ const compareFindings = (a: Finding, b: Finding): number =>
   severityRank(a.severity) - severityRank(b.severity) ||
   a.id.localeCompare(b.id);
 
+/**
+ * The one place every output (JSON, Markdown, terminal) goes through, so known API keys in what the
+ * site shows — a page address with `?key=`, an evidence — are masked here, not in each format.
+ */
 export const buildReport = (input: BuildReportInput): Report => {
   const areas = AREAS.map((area) => scoreArea(area, input.findings));
   const scored = areas.flatMap((a) => (a.score === null ? [] : [a.score]));
@@ -75,15 +80,17 @@ export const buildReport = (input: BuildReportInput): Report => {
 
   return {
     schemaVersion: REPORT_SCHEMA_VERSION,
-    targetUrl: input.targetUrl,
-    pagesAnalyzed: input.pagesAnalyzed ?? [],
+    targetUrl: maskKeys(input.targetUrl),
+    pagesAnalyzed: (input.pagesAnalyzed ?? []).map(maskKeys),
     startedAt: input.startedAt.toISOString(),
     finishedAt: input.finishedAt.toISOString(),
     durationMs: Math.max(0, input.finishedAt.getTime() - input.startedAt.getTime()),
     overallScore,
     areas,
-    findings: [...input.findings].sort(compareFindings),
+    findings: input.findings
+      .map((f) => ({ ...f, evidence: maskKeys(f.evidence) }))
+      .sort(compareFindings),
     partial: input.findings.some((f) => f.status === "not-checked"),
-    screenshots: input.screenshots ?? [],
+    screenshots: (input.screenshots ?? []).map((s) => ({ ...s, pageUrl: maskKeys(s.pageUrl) })),
   };
 };

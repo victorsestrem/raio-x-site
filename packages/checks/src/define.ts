@@ -1,4 +1,5 @@
 import {
+  maskKeys,
   ok,
   stripControlCharacters,
   type Area,
@@ -9,8 +10,6 @@ import {
   type Severity,
   type SiteSnapshot,
 } from "@raio-x-site/core";
-
-import { maskKeys } from "./keys.js";
 
 /**
  * One thing a check verifies, with a stable id. The texts are for a site owner, in Portuguese (the

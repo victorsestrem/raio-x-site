@@ -25,6 +25,33 @@ describe("buildReport", () => {
     );
   });
 
+  it("masks known API keys in every address and evidence it carries", () => {
+    // Obviously fake, assembled at run time so no secret scanner mistakes it for a leak.
+    const key = ["AI", "za", "FAKE".repeat(8), "000"].join("");
+    const url = `https://example.com/mapa?key=${key}`;
+    const report = buildReport({
+      ...base,
+      targetUrl: url,
+      pagesAnalyzed: [url],
+      findings: [makeFinding({ evidence: `em ${url}` })],
+      screenshots: [
+        {
+          pageUrl: url,
+          viewport: "laptop",
+          width: 1366,
+          height: 768,
+          engine: "chromium",
+          engineNote: null,
+          path: "prints/01-inicio-notebook-1366x768.png",
+        },
+      ],
+    });
+    expect(JSON.stringify(report)).not.toContain(key);
+    expect(report.pagesAnalyzed).toEqual(["https://example.com/mapa?key=AIza…00"]);
+    expect(report.targetUrl).toBe("https://example.com/mapa?key=AIza…00");
+    expect(report.screenshots[0]?.pageUrl).toBe("https://example.com/mapa?key=AIza…00");
+  });
+
   it("records timing as ISO strings and duration in ms", () => {
     const report = buildReport({ ...base, findings: [] });
     expect(report.startedAt).toBe("2026-12-18T12:00:00.000Z");

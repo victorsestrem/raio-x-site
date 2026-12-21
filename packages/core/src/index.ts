@@ -64,4 +64,5 @@ export type {
   ViewportId,
 } from "./snapshot.js";
 export { parseTargetUrl, type TargetUrl } from "./target-url.js";
+export { KEY_FORMATS, maskKey, maskKeys, type KeyFormat } from "./keys.js";
 export { stripControlCharacters } from "./text.js";
