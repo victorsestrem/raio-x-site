@@ -12,7 +12,9 @@ export interface SalesSource {
   /** Text of the `<button>`s and submit inputs. */
   readonly buttons: readonly string[];
   readonly iframes: readonly string[];
-  /** Something other than a link opens WhatsApp (a script button, a floating widget). */
+  /** WhatsApp addresses found outside links, in a button's `onclick` for example. */
+  readonly widgetLinks: readonly string[];
+  /** A known floating widget, which builds its address in JavaScript. */
   readonly whatsappWidget: boolean;
   readonly testimonialBlock: boolean;
   readonly contactForm: boolean;
@@ -161,7 +163,8 @@ export const extractSalesSignals = (source: SalesSource): SalesSignals => {
   const text = collapseWhitespace(source.text);
   const data = readStructuredData(source.jsonLd);
   const links = source.links.flatMap(({ href }) => parseUrl(href) ?? []);
-  const whatsapp = links.flatMap((url) => whatsappNumber(url) ?? []);
+  const widgets = source.widgetLinks.flatMap((address) => parseUrl(address) ?? []);
+  const whatsapp = [...links, ...widgets].flatMap((url) => whatsappNumber(url) ?? []);
   const labels = [...source.links.map((link) => link.text), ...source.buttons].map((label) =>
     collapseWhitespace(label).slice(0, MAX_LABEL),
   );

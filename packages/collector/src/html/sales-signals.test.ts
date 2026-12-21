@@ -37,6 +37,21 @@ describe("ways to get in touch", () => {
     expect(read("<script>open('https://wa.me/5541999991234')</script>").whatsapp).toBe(false);
   });
 
+  it.each([
+    [`<button onclick="window.open('https://wa.me/5541999991234?text=Oi')">x</button>`, true],
+    [`<div data-href="//web.whatsapp.com/send?phone=5541999991234">x</div>`, true],
+    [`<button onclick="location='whatsapp://send?phone=5541999991234'">x</button>`, true],
+    [`<button onclick="window.open('https://api.whatsapp.com/send?text=Veja')">x</button>`, false],
+    [`<button data-url="https://wa.me/?text=Veja">x</button>`, false],
+    [`<button data-url="whatsapp://send?text=Veja">x</button>`, false],
+    [`<button data-url="https://falsowa.me/5541999991234">x</button>`, false],
+  ])("follows the same rule outside links: %s", (html, contact) => {
+    expect(read(html)).toMatchObject({
+      whatsapp: contact,
+      clickablePhones: contact ? ["5541999991234"] : [],
+    });
+  });
+
   it("reads tel: and mailto: links", () => {
     expect(read(link("tel:+55 (41) 3333-4444") + link("mailto:oi@example.com"))).toMatchObject({
       phoneLink: true,

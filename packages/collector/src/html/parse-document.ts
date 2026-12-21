@@ -25,7 +25,10 @@ const MAX_TEXT = 200_000;
 const MAX_BUTTONS = 200;
 /** Elements whose content nobody reads on the page. */
 const UNREAD = new Set(["script", "style", "noscript", "template", "title", "textarea", "select"]);
-const OPENS_WHATSAPP = /wa\.me\/|api\.whatsapp\.com\/|wa\.link\//i;
+/** A WhatsApp address inside an attribute, such as `onclick="window.open('https://wa.me/55…')"`. */
+const WHATSAPP_ADDRESS =
+  /(?<![\w.-])(?:(?:wa\.me|wa\.link|(?:api|web)\.whatsapp\.com)\/|whatsapp:\/\/)[^\s"'`<>()\\]{1,300}/i;
+const MAX_WIDGET_LINKS = 20;
 /** Join.chat, the most common WhatsApp button for WordPress, builds its link in JavaScript. */
 const WHATSAPP_WIDGET = /(?:^|\s)joinchat/i;
 const TESTIMONIAL_CLASS = /testimonial|depoimento/i;
@@ -84,6 +87,7 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
   let form: RawForm | null = null;
   let button: { text: string } | null = null;
   let whatsappWidget = false;
+  const widgetLinks: string[] = [];
   let testimonialBlock = false;
 
   const idCounts = new Map<string, number>();
@@ -125,9 +129,13 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
   const onWidget = (name: string, attributes: Attributes): void => {
     const classes = attributes["class"] ?? "";
     testimonialBlock ||= TESTIMONIAL_CLASS.test(classes);
-    whatsappWidget ||=
-      WHATSAPP_WIDGET.test(classes) ||
-      (name !== "a" && Object.values(attributes).some((value) => OPENS_WHATSAPP.test(value)));
+    whatsappWidget ||= WHATSAPP_WIDGET.test(classes);
+    if (name === "a" || widgetLinks.length >= MAX_WIDGET_LINKS) return;
+    for (const value of Object.values(attributes)) {
+      const address = WHATSAPP_ADDRESS.exec(value)?.[0];
+      if (address !== undefined)
+        widgetLinks.push(/^whatsapp:/i.test(address) ? address : `https://${address}`);
+    }
   };
 
   const parser = new Parser(
@@ -297,6 +305,7 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
       buttons: buttons.map(({ text }) => text),
       iframes: rawResources.filter(({ kind }) => kind === "iframe").map(({ href }) => href),
       whatsappWidget,
+      widgetLinks,
       testimonialBlock,
       contactForm: rawForms.some(isContactForm),
       jsonLd,
