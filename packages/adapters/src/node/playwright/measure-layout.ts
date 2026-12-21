@@ -65,6 +65,8 @@ export const measureLayoutScript = (viewport: Viewport): string => String.raw`((
   for (const el of targets) {
     if (!visible(el) || inlineInText(el)) continue;
     const r = el.getBoundingClientRect();
+    // A "skip to content" link kept at 1×1 for screen readers is not something a finger aims at.
+    if (r.width <= 1 || r.height <= 1) continue;
     tapTargetCount++;
     if (r.width < 48 || r.height < 48) {
       smallTapTargetCount++;
@@ -92,7 +94,9 @@ export const measureLayoutScript = (viewport: Viewport): string => String.raw`((
 
   let largestOverlay = null;
   for (const el of all) {
-    if (getComputedStyle(el).position !== "fixed" || !visible(el)) continue;
+    const style = getComputedStyle(el);
+    // A layer that lets touches through (confetti, a cursor effect) does not cover the page.
+    if (style.position !== "fixed" || style.pointerEvents === "none" || !visible(el)) continue;
     const r = el.getBoundingClientRect();
     const w = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
     const h = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));

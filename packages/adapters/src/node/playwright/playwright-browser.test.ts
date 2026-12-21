@@ -190,6 +190,20 @@ describe.runIf(chromiumInstalled)("createPlaywrightBrowser with Chromium", () =>
         case "/to-metadata":
           res.writeHead(302, { location: "http://169.254.169.254/latest/meta-data/" }).end();
           return;
+        case "/untouched":
+          res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html>
+<title>x</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  for (const type of ["click", "pointerdown", "mousedown", "touchstart", "keydown", "input", "change", "submit", "focusin", "scroll"])
+    addEventListener(type, () => console.error("interaction: " + type), true);
+</script>
+<a href="#main" style="position:absolute;width:1px;height:1px;overflow:hidden">Pular para o conteúdo</a>
+<div style="position:fixed;inset:0;pointer-events:none">confete</div>
+<div role="dialog" style="position:fixed;bottom:0;left:0;width:100%;height:20%">
+  Usamos cookies <button style="width:100px;height:60px">Aceitar</button></div>
+<form action="/sent"><input name="email" style="height:60px;width:200px"><button style="width:100px;height:60px">Enviar</button></form>
+<div style="height:4000px"></div>`);
+          return;
         case "/slow":
           // Never answers: the visit deadline must end it.
           return;
@@ -250,6 +264,18 @@ describe.runIf(chromiumInstalled)("createPlaywrightBrowser with Chromium", () =>
     expect(value.console.map((c) => c.kind)).toEqual(expect.arrayContaining(["error", "uncaught"]));
     expect(value.console.some((c) => c.text.includes("falha ao carregar o carrinho"))).toBe(true);
     expect(value.scripts.find((s) => s.url.endsWith("/app.js"))?.body).toContain("appKey");
+  }, 30_000);
+
+  it("never clicks, types, scrolls or accepts a cookie banner", async () => {
+    site.hits.length = 0;
+    const visit = await browser.visit(request(`${site.origin}/untouched`));
+    if (!visit.ok) throw new Error(JSON.stringify(visit.error));
+    expect(visit.value.console).toEqual([]);
+    expect(site.hits.filter((hit) => hit !== "/favicon.ico")).toEqual(["/untouched"]);
+    // The 1×1 skip link and the click-through layer are not problems of the page.
+    expect(visit.value.layout.tapTargetCount).toBe(3);
+    expect(visit.value.layout.smallTapTargetCount).toBe(0);
+    expect(visit.value.layout.largestOverlay?.coverage).toBeCloseTo(0.2, 1);
   }, 30_000);
 
   it("refuses a redirect to an internal address, for the page itself too", async () => {
