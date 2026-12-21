@@ -32,6 +32,7 @@ const PAGES = {
     <a href="#">Preferências</a><a href="/p">Saiba mais</a></div>`,
   hostil: `<h1>Página</h1><div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}</div>
     <script>Element.prototype.matches = () => { throw new Error("quebrado de propósito"); };</script>`,
+  muitos: "<div>cookies <button>Aceitar</button>".repeat(300),
   acordo: `<div style="${FIXED}">${TEXT}${button("Estou de acordo", PAINTED)}${button("Não, obrigado", PAINTED)}</div>`,
   marcada: `<div role="dialog">${TEXT}
     <label><input type="checkbox" checked disabled> Necessários</label>
@@ -162,6 +163,10 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
     expect(visit.cookieNotice).toBeNull();
     expect(visit.screenshot.byteLength).toBeGreaterThan(0);
     expect(visit.layout.viewportWidth).toBe(390);
+  });
+
+  it("gives up, without saying there is none, on a page with too many candidates", async () => {
+    expect(await notice("muitos")).toBeNull();
   });
 
   it("looks into an open shadow root", async () => {

@@ -34,6 +34,7 @@ const cookieNoticeScript = String.raw`(() => {
   const TOOLS = ${JSON.stringify(TOOLS)};
   const MAX_ELEMENTS = 20000;
   const MAX_TEXT = 3000;
+  const MAX_CANDIDATES = 50;
   const HINT = /cookie|consent|lgpd|gdpr/i;
   const SUBJECT = /cookie|privacidade|privacy|lgpd/i;
   const MAX_LABEL = 60;
@@ -86,12 +87,14 @@ const cookieNoticeScript = String.raw`(() => {
     return box;
   };
 
+  // Reading the text around a button costs a layout pass per ancestor: a page may have thousands.
+  const candidates = buttons.filter(isAccept);
   const find = () => {
     for (const [tool, selector] of TOOLS) {
       const box = all.find((el) => el.matches(selector) && visible(el));
       if (box) return { tool, box };
     }
-    for (const button of buttons.filter(isAccept)) {
+    for (const button of candidates.slice(0, MAX_CANDIDATES)) {
       const box = boxAround(button);
       if (box) return { tool: null, box };
     }
@@ -110,7 +113,8 @@ const cookieNoticeScript = String.raw`(() => {
         (el.tagName.includes("-") || (el.tagName === "DIV" && visible(el))))) {
       return { kind: "unreadable", where: "closed-shadow-root" };
     }
-    return { kind: "none" };
+    // Not everything was looked at: "none" would be a guess, and null is read as "could not tell".
+    return candidates.length > MAX_CANDIDATES || all.length >= MAX_ELEMENTS ? null : { kind: "none" };
   }
 
   const { tool, box } = found;

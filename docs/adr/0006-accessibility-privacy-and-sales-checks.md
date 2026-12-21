@@ -25,8 +25,7 @@ nothing is added to the page's requests.
 
 It runs **last**, after the layout measures and the screenshot, on two sizes of each page: phone
 portrait and laptop. The rules are WCAG 2.0, 2.1 and 2.2, levels A and AA. A deadline, an exception or
-an answer in an unexpected shape becomes "not checked" with the reason; the page being audited is
-hostile until proven otherwise, so its answer is parsed and capped like any other input.
+an answer in an unexpected shape becomes "not checked" with the reason; the page being audited is hostile until proven otherwise, so its answer is checked against a schema before it is used. The size limits apply only once the answer has reached Node.js (see Known limits).
 
 | axe-core impact        | Our severity |
 | ---------------------- | ------------ |
@@ -95,6 +94,14 @@ Accessibility is graded only when its audit ran, and privacy only when the track
 
 ## Known limits
 
+- **A hostile page can make Node.js use memory.** What the measuring scripts return is cut to size inside the
+  page, with functions the page can replace, and checked again only after the transfer. A page that
+  replaced `String.prototype.slice` took the process from 108 to 773 MB. On a person's own computer the cost is one
+  failed analysis; **Phase 3 has to limit the answer before the transfer, or isolate the process, before running this
+  on a server.**
+- **A hostile page can make the notice script slow.** Reading the text around each "accept" button costs a
+  layout pass per ancestor: 5,000 nested pairs took 5.7 seconds. The script now looks at 50 candidates at most and answers
+  "not checked" when there were more. The same page takes about 1 second, and the visit deadline remains the last resort.
 - **Accessibility does not enter iframes**, and pages behind a login or a click are not seen.
 - **What a page does later is not seen.** Trackers that wait for a scroll, a click or more than the
   settle time after `load` are missed.
