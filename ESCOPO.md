@@ -41,7 +41,9 @@ ferramenta só olha o que **qualquer visitante vê navegando**:
   sitemap.xml e os links que a própria página mostra.
 - **Não faz:** adivinhar arquivo ou pasta escondida (`/.env`, `/.git`, backup), tentar login,
   mandar texto malicioso em formulário, varrer portas, forçar qualquer coisa.
-- **Educada:** no máximo 1 pedido por segundo ao site, até 15 páginas por análise, respeita o
+- **Educada:** na leitura das páginas e dos links, no máximo 1 pedido por segundo ao site, até 15
+  páginas por análise. Com `--full`, o navegador carrega a página como a de um visitante comum
+  (imagens e scripts em paralelo), até 3 páginas em 6 tamanhos (Victor, 21/12/2026 08:28). Respeita o
   `robots.txt` para as páginas além da inicial, se identifica no User-Agent com link para o projeto.
 - **Relatório:** aponta a falha e como corrigir. Nunca passo a passo de exploração.
 
