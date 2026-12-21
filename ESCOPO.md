@@ -213,6 +213,9 @@ Respostas do Victor em 18/12/2026 10:03 ("1 ingles, 2 nao, 3 api, 4 publico, 5 o
 - **Pacote essencial no lançamento:** card de contato com foto do Victor, WhatsApp com mensagem pronta
   (site, nota e 3 piores problemas), LinkedIn e GitHub; "corrija primeiro estes 3", com a nota estimada
   depois; link do relatório com imagem da nota.
+- **Segurança antes de rodar o navegador num servidor:** rever o limite do ADR 0005 em que uma imagem ou
+  um estilo redirecionado para outro site fica legível pela página (aviso médio da revisão automática de
+  21/12/2026, aceito na CLI porque o navegador não tem login de ninguém).
 - **Depois do lançamento:** selo para colar no site, comparação com concorrente, "antes e depois", envio
   por e-mail.
 - **Fora:** Google Safe Browsing (os termos só permitem uso não comercial, e o card é comercial).
