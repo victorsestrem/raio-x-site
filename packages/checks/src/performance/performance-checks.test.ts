@@ -265,4 +265,18 @@ describe("Velocidade", () => {
     });
     expect(scoreArea("performance", findings).score).toBeNull();
   });
+
+  it.each([
+    [
+      { lcpMs: 1200, cls: null },
+      "Conteúdo principal aparece rápido (o CLS não veio)",
+      "O CLS não veio",
+    ],
+    [{ lcpMs: null, cls: 0.02 }, "A tela não pula ao carregar (o LCP não veio)", "O LCP não veio"],
+  ])("never claims a metric that did not come: %j", async (lab, title, evidence) => {
+    const partial = result("mobile", { lab: { score: 95, totalBytes: null, ...lab } });
+    const finding = byId(await findingsOf(withRuns(run("mobile", partial))), "lab-core-web-vitals");
+    expect(finding).toMatchObject({ status: "passed", title });
+    expect(finding.evidence).toContain(evidence);
+  });
 });

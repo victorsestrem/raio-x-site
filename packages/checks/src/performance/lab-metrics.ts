@@ -58,9 +58,22 @@ export const labVitalsCheck = snapshotCheck(
         ? []
         : [{ text: `CLS ${cls.toFixed(2).replace(".", ",")}`, rating: rate(cls, 0.1, 0.25) }]),
     ];
-    const evidence = `${inRun(run)}, em laboratório: ${rated.map(({ text, rating }) => `${text} (${RATING_WORD[rating]})`).join(" · ")}.`;
+    const absent =
+      lcpMs === null
+        ? " O LCP não veio nesta rodada."
+        : cls === null
+          ? " O CLS não veio nesta rodada."
+          : "";
+    const evidence = `${inRun(run)}, em laboratório: ${rated.map(({ text, rating }) => `${text} (${RATING_WORD[rating]})`).join(" · ")}.${absent}`;
     if (rated.some(({ rating }) => rating === "poor")) return [failed(poorVitals, evidence)];
     if (rated.some(({ rating }) => rating === "fair")) return [failed(fairVitals, evidence)];
-    return [passed(poorVitals, evidence)];
+    // The title of a pass says only what was measured.
+    const passedTitle =
+      lcpMs === null
+        ? "A tela não pula ao carregar (o LCP não veio)"
+        : cls === null
+          ? "Conteúdo principal aparece rápido (o CLS não veio)"
+          : base.passedTitle;
+    return [passed({ ...poorVitals, passedTitle }, evidence)];
   },
 );
