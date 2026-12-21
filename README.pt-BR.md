@@ -57,6 +57,10 @@ o motor é limitado de propósito:
   para a leitura das páginas e dos links, não para o `--full`. Nele, imagens, scripts e estilos da
   página carregam em paralelo, como em qualquer navegador. São até 18 aberturas (3 páginas × 6
   tamanhos), uma de cada vez, com pelo menos 1 segundo entre elas.
+- **Os rastreadores do site disparam de verdade:** com `--full`, os scripts da página funcionam como
+  para qualquer visitante, então as ferramentas de medição e de anúncio dela recebem a visita. Ela pode
+  aparecer nos relatórios do site como até 18 aberturas de página e contar nas contas de medição e
+  anúncio dele.
 - **Cookie só pelo nome:** o relatório mostra o nome e o domínio do cookie, nunca o valor.
 - **Sem sentença sobre a lei:** a parte de privacidade compara o que a página faz antes de qualquer
   clique com o guia da ANPD, citando a página dele. Não é parecer jurídico.

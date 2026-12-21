@@ -56,6 +56,9 @@ verification, so the engine is deliberately limited:
   pages and links, not for `--full`. There, the images, scripts and styles of a page load in parallel,
   as in any browser. That is up to 18 openings (3 pages × 6 sizes), one at a time, at least 1 second
   apart.
+- **The site's own trackers really run:** with `--full` the page's scripts work as they do for any
+  visitor, so its analytics and ad tools receive the visit. It may show up in the site's reports as up
+  to 18 page views, and count in its measurement and ad accounts.
 - **Cookies by name only:** the report shows the name and domain of a cookie, never its value.
 - **No verdicts on the law:** the privacy part compares what the page does before any click with the
   guide of the Brazilian data protection authority (ANPD), quoting the page. It is not legal advice.
