@@ -9,6 +9,7 @@ export {
   type HtmlPage,
   type Rule,
 } from "./define.js";
+export { ACCESSIBILITY_CHECKS } from "./accessibility/index.js";
 export { ALL_CHECKS } from "./all.js";
 export { FRONT_CHECKS } from "./front/index.js";
 export { LINKS_CHECKS } from "./links/index.js";

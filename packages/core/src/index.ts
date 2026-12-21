@@ -2,6 +2,9 @@ export { AREAS, type Area } from "./area.js";
 export { describeError, notCheckedFinding, runCheck, runChecks, type Check } from "./check.js";
 export type { Finding, FindingStatus } from "./finding.js";
 export type {
+  AccessibilityAudit,
+  AccessibilityImpact,
+  AccessibilityRuleResult,
   AddressGuard,
   BrowserConsoleEntry,
   BrowserEngine,

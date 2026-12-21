@@ -1,5 +1,6 @@
 import type { Check } from "@raio-x-site/core";
 
+import { ACCESSIBILITY_CHECKS } from "./accessibility/index.js";
 import { FRONT_CHECKS } from "./front/index.js";
 import { LINKS_CHECKS } from "./links/index.js";
 import { MOBILE_CHECKS } from "./mobile/index.js";
@@ -14,5 +15,6 @@ export const ALL_CHECKS: readonly Check[] = [
   ...LINKS_CHECKS,
   ...FRONT_CHECKS,
   ...MOBILE_CHECKS,
+  ...ACCESSIBILITY_CHECKS,
   ...TECH_STACK_CHECKS,
 ];

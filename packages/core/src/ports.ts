@@ -124,6 +124,8 @@ export interface BrowserVisitRequest {
   readonly timeoutMs: number;
   /** Keep the bodies of the scripts the page loads (for the exposed-key check). */
   readonly captureScripts: boolean;
+  /** Run the accessibility rules on the page, last of all (slower: seconds on a big page). */
+  readonly auditAccessibility: boolean;
 }
 
 /** One message the page wrote to its console, or an uncaught exception. */
@@ -192,6 +194,35 @@ export interface LayoutMeasures {
   readonly primaryAction: { readonly label: string; readonly top: number } | null;
 }
 
+/** How much a problem gets in the way of people with a disability, as axe-core rates it. */
+export type AccessibilityImpact = "critical" | "serious" | "moderate" | "minor";
+
+/** One WCAG rule with something to say about the page. */
+export interface AccessibilityRuleResult {
+  /** axe-core rule id, e.g. `color-contrast`. */
+  readonly ruleId: string;
+  readonly impact: AccessibilityImpact | null;
+  /** How many elements. */
+  readonly count: number;
+  /** CSS selectors of the first few, cut. */
+  readonly targets: readonly string[];
+}
+
+/**
+ * What the automatic accessibility rules (WCAG 2.0, 2.1 and 2.2, levels A and AA) found. `failed`
+ * means they could not run on this page; it never fails the visit.
+ */
+export type AccessibilityAudit =
+  | {
+      readonly kind: "audited";
+      /** Name and version of the rules engine, e.g. `axe-core 4.14.1`. */
+      readonly engine: string;
+      readonly violations: readonly AccessibilityRuleResult[];
+      /** Rules the engine could not decide: a person has to look. */
+      readonly needsReview: readonly AccessibilityRuleResult[];
+    }
+  | { readonly kind: "failed"; readonly reason: string };
+
 export interface BrowserVisit {
   /** URL after redirects. */
   readonly finalUrl: string;
@@ -204,6 +235,8 @@ export interface BrowserVisit {
   readonly console: readonly BrowserConsoleEntry[];
   readonly requests: readonly BrowserRequestRecord[];
   readonly scripts: readonly BrowserScript[];
+  /** `null` when the visit was not asked to audit. */
+  readonly accessibility: AccessibilityAudit | null;
 }
 
 /**

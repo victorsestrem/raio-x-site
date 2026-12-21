@@ -177,6 +177,7 @@ for (const { engine, inert, available } of ENGINES) {
         preferredEngine: engine,
         timeoutMs: 10_000,
         captureScripts: false,
+        auditAccessibility: false,
       });
 
     const opened = async (path: string): Promise<BrowserVisit> => {
@@ -248,6 +249,7 @@ for (const { engine, inert, available } of ENGINES) {
             preferredEngine: engine,
             timeoutMs: 10_000,
             captureScripts: false,
+            auditAccessibility: false,
           });
           expect(visit).toMatchObject({ ok: true, value: { engine: "chromium" } });
           expect(visit.ok && visit.value.engineNote).toContain("WebKit não foi usado");

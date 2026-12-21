@@ -93,6 +93,8 @@ export const MAX_BROWSER_PAGES = 3;
 export const DEFAULT_BROWSER_TIMEOUT_MS = 30_000;
 /** The size whose visit keeps the page's script bodies (once per page is enough). */
 const SCRIPTS_FROM: ViewportId = "laptop";
+/** Accessibility rules run once on a phone and once on a computer, not in all six sizes. */
+const AUDITED: readonly ViewportId[] = ["phone-portrait", "laptop"];
 
 export interface BrowserCollectOptions {
   /** 1–3, default 3. */
@@ -167,6 +169,7 @@ const failedVisit = (plan: BrowserVisitPlan, error: string): BrowserVisitSnapsho
   console: [],
   requests: [],
   scripts: [],
+  accessibility: null,
   error,
 });
 
@@ -186,6 +189,7 @@ export const collectBrowserVisit = async (
     preferredEngine: plan.viewport.preferredEngine,
     timeoutMs,
     captureScripts: plan.viewport.id === SCRIPTS_FROM,
+    auditAccessibility: AUDITED.includes(plan.viewport.id),
   });
   if (!visit.ok) return failedVisit(plan, describeError(visit.error));
 
@@ -208,6 +212,7 @@ export const collectBrowserVisit = async (
     console: visit.value.console,
     requests: visit.value.requests,
     scripts: visit.value.scripts,
+    accessibility: visit.value.accessibility,
     error: null,
   };
 };

@@ -108,6 +108,7 @@ const fakeBrowser = (
         scripts: request.captureScripts
           ? [{ url: `${request.url}app.js`, body: "x", truncated: false }]
           : [],
+        accessibility: request.auditAccessibility ? { kind: "failed", reason: "falso" } : null,
       };
       return Promise.resolve(ok(visit));
     },

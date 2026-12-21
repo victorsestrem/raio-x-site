@@ -1,4 +1,5 @@
 import type {
+  AccessibilityAudit,
   BrowserConsoleEntry,
   BrowserEngine,
   BrowserRequestRecord,
@@ -224,6 +225,8 @@ export interface BrowserVisitSnapshot {
   readonly console: readonly BrowserConsoleEntry[];
   readonly requests: readonly BrowserRequestRecord[];
   readonly scripts: readonly BrowserScript[];
+  /** Once on a phone and once on a computer per page; `null` in the other sizes. */
+  readonly accessibility: AccessibilityAudit | null;
   /** Why the visit failed (timeout, blocked, crashed); `null` on success. */
   readonly error: string | null;
 }

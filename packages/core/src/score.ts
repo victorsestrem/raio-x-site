@@ -29,9 +29,11 @@ export const SEVERITY_PENALTY: Readonly<Record<Severity, number>> = {
 /**
  * The finding an area cannot be graded without. "Front-end errors" is about what breaks in the
  * browser: repeated ids and exposed keys, readable from the HTML, do not make up for not looking.
+ * Accessibility needs its audit to have run.
  */
 export const AREA_ANCHOR: Readonly<Partial<Record<Area, Finding["id"]>>> = {
   "frontend-errors": "frontend-errors/console-errors",
+  accessibility: "accessibility/automated-audit",
 };
 
 export interface AreaScore {

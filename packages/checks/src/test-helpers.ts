@@ -156,6 +156,7 @@ export const visit = (
     console: [],
     requests: [],
     scripts: [],
+    accessibility: null,
     error: null,
     ...overrides,
   };
