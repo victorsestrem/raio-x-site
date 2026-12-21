@@ -85,7 +85,7 @@ raio-x-site/
 │   ├── checks/      # uma pasta por área (seo/, security/, links/, a11y/, lgpd/…);
 │   │                # cada check = função pura sobre um "Snapshot" do site + metadados
 │   ├── adapters/    # implementações das portas: HTTP educado (fila, 1 req/s, prazo, robots,
-│   │                # bloqueio de IP interno), Playwright, DNS, PageSpeed, OSV, Safe Browsing
+│   │                # bloqueio de IP interno), Playwright, DNS, PageSpeed, OSV
 │   └── report/      # relatório em JSON (com schema), Markdown e HTML
 ├── apps/
 │   ├── cli/         # npx raio-x-site <url> [--json|--md|--html] [--only seo,security]
@@ -160,7 +160,7 @@ Tamanho em sessões de trabalho (chip), não em datas: o ritmo depende das suas 
 | 0 · Base | repositório privado, monorepo, lint/test/CI, README esqueleto, ADR-001 (arquitetura), `core` com tipos | 1 chip |
 | 1 · Motor | coleta (HTTP educado + SSRF) e os checks de SEO, links, segurança visível e "de que é feito"; CLI com saída JSON/Markdown — **no main (PRs #3 e #4, 18/12/2026)** | 2 chips |
 | 2 · Celular, erros, a11y, LGPD, venda | navegador (Playwright, só na CLI), prints em 6 tamanhos, console, axe, rastreador antes do aceite (regra conferida no guia da ANPD em 20/12/2026), venda, velocidade — plano em `docs/PLANO-FASE-2.md` | 3 chips |
-| 3 · Web | tela no GitHub Pages + motor no Cloudflare Worker em lotes, prints pelo Cloudflare Browser Rendering quando houver cota, relatório 30 dias no D1, os dois cards, Turnstile e limites (seção 4.1); antes, o fix de DNS rebinding | 2–3 chips |
+| 3 · Web | tela no GitHub Pages + motor no Cloudflare Worker em lotes, prints pelo Cloudflare Browser Rendering quando houver cota, relatório 30 dias no D1, os dois cards, Turnstile e limites (seção 4.1), pacote essencial da seção 8.1; antes, o fix de DNS rebinding | 2–3 chips |
 | 4 · Auditoria completa e lançamento | auditoria inteira (abaixo) → correções → **retest** até fechar; README final com gif; deploy grátis (Pages + Cloudflare); post no LinkedIn — **cada gesto público com o seu "sim"** | 2–3 chips |
 | 1.1 | GitHub Action e `/analise` da SLabs usando o motor | depois |
 
@@ -203,6 +203,20 @@ Respostas do Victor em 18/12/2026 10:03 ("1 ingles, 2 nao, 3 api, 4 publico, 5 o
 - **Plano e fases — aprovados** ("5 ok").
 - **Layout — decidido: A, família visual do Raio-X da Fatura** (Victor, 18/12/2026 10:56, apontando
   `docs/layouts/a-fatura/index.html`: "esse"). Maquetes em `docs/layouts/`; B e C ficam só como registro.
+
+### 8.1 Página da Fase 3 (Victor, 21/12/2026)
+
+- **Resumo por IA: sim.** Cloudflare Workers AI, grátis e sem cartão (10.000 neurons por dia; estourou,
+  dá erro, não cobra). A nota continua sendo conta exata, a IA só explica. Ela recebe a lista de achados,
+  nunca o texto do site, e a página avisa que o resumo é de IA. Sem cota, entra o texto fixo. Modelo
+  candidato: Gemma 4 26B; testar o português antes de adotar.
+- **Pacote essencial no lançamento:** card de contato com foto do Victor, WhatsApp com mensagem pronta
+  (site, nota e 3 piores problemas), LinkedIn e GitHub; "corrija primeiro estes 3", com a nota estimada
+  depois; link do relatório com imagem da nota.
+- **Depois do lançamento:** selo para colar no site, comparação com concorrente, "antes e depois", envio
+  por e-mail.
+- **Fora:** Google Safe Browsing (os termos só permitem uso não comercial, e o card é comercial).
+  Candidatos no lugar: DNS com filtro da Cloudflare e CrUX, depois de conferir os termos.
 
 ## Endereço local
 
