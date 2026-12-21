@@ -649,6 +649,32 @@ describe("raio-x-site — speed (PageSpeed behind its port)", () => {
     expect(`${stdout}${stderr}`).not.toContain(bad);
   });
 
+  it("lets a 3 MB answer through Google's client and stops one over 8 MB", async () => {
+    const guard = { assertPublic: () => Promise.resolve(ok(undefined)) };
+    const answer = (padding: number) =>
+      JSON.stringify({
+        lighthouseResult: {
+          categories: { performance: { score: 0.5 } },
+          audits: { "final-screenshot": { details: { data: "x".repeat(padding) } } },
+        },
+      });
+    const through = async (padding: number) => {
+      const body = answer(padding);
+      const created = createNodePageSpeed(TEST_KEY, "test", {
+        guard,
+        fetch: () => Promise.resolve(new Response(body, { status: 200 })),
+      });
+      if (!created.ok) throw new Error("test key refused");
+      return created.value.analyze("https://padaria.test/", "mobile");
+    };
+    const three = await through(3 * 1024 * 1024);
+    expect(three.ok && three.value.lab.score).toBe(50);
+    const nine = await through(9 * 1024 * 1024);
+    expect(nine).toEqual(
+      err({ kind: "unavailable", message: "a resposta do PageSpeed passou de 8 MB" }),
+    );
+  });
+
   it("builds Google's client from a well-formed key", () => {
     expect(createNodePageSpeed(TEST_KEY, "test").ok).toBe(true);
     expect(createNodePageSpeed("x", "test").ok).toBe(false);

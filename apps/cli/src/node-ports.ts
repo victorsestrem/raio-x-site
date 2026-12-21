@@ -8,6 +8,7 @@ import {
 } from "@raio-x-site/adapters";
 import { NodeAddressGuard, NodeTlsInspector } from "@raio-x-site/adapters/node";
 import type {
+  AddressGuard,
   Clock,
   DnsResolver,
   Logger,
@@ -76,15 +77,16 @@ export const createNodePorts = (options: NodePortsOptions): Ports => {
 export const createNodePageSpeed = (
   apiKey: string,
   version: string,
-  fetchImpl?: typeof fetch,
+  /** Test seams. The CLI entry point never sets them. */
+  seams: { readonly fetch?: typeof fetch; readonly guard?: AddressGuard } = {},
 ): Result<PageSpeedClient> => {
-  const guard = new NodeAddressGuard();
+  const guard = seams.guard ?? new NodeAddressGuard();
   return createPageSpeedClient({
     http: new PoliteHttpClient({
       userAgent: userAgentFor(version),
       guard,
       maxBodyBytes: DEFAULT_MAX_PAGESPEED_BYTES,
-      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+      ...(seams.fetch ? { fetch: seams.fetch } : {}),
     }),
     guard,
     apiKey,
