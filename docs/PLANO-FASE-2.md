@@ -73,7 +73,12 @@ liga rastreador antes do aceite de cookies, se ajuda a vender e quão rápido el
   que o Google vai tirá-los da API; print de capa vindo do PageSpeed.
 - Sem chave: a área inteira sai "não conferido — precisa de chave grátis do PageSpeed", com o link do
   passo a passo no README.
-- ADR 0005 (navegador por porta, chave por ambiente, o que fica "não conferido" sem navegador ou chave).
+- ADR 0007 (chave por ambiente e o que fica "não conferido" sem ela; os ADRs 0005 e 0006 já são da 2a e da 2b).
+- Sobras da auditoria da 2b (21/12/2026, `ff6432b`), no aviso de cookies:
+  - "Rejeitar" escrito na tela num elemento sem sinal de clique (só `addEventListener`) ainda sai como
+    "sem rejeitar": deve virar "não conferido".
+  - Aviso feito só de `span`/`div` clicáveis, sem ferramenta conhecida, sai como "nada parecido com um
+    aviso apareceu": deve virar "não conferido".
 - Tamanho: ~15–25 arquivos, ~1.200–2.000 linhas com testes.
 
 Cada chip: auditor antes do PR, conferência local completa, CI e CodeQL do GitHub, merge com o seu "ok".
