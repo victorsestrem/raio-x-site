@@ -51,7 +51,7 @@ export const TOPIC_AUDITS: Readonly<Record<PageSpeedTopic, readonly string[]>> =
   "unused-javascript": ["unused-javascript"],
   "unused-css": ["unused-css-rules"],
   compression: ["document-latency-insight", "uses-text-compression"],
-  cache: ["use-cache-insight", "cache-insight", "uses-long-cache-ttl"],
+  cache: ["use-cache-insight", "uses-long-cache-ttl"],
 };
 
 const auditSchema = z.object({

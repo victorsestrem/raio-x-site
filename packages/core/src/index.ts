@@ -56,6 +56,7 @@ export { err, ok, type DomainError, type Result } from "./result.js";
 export {
   AREA_ANCHOR,
   OUT_OF_OVERALL,
+  overallScoreOf,
   scoreArea,
   SEVERITY_PENALTY,
   type AreaScore,

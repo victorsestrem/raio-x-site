@@ -1,0 +1,62 @@
+import type { Finding } from "@raio-x-site/core";
+
+import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
+import { duration, inRun, pageSpeedRuns } from "./shared.js";
+
+const base = {
+  id: "performance/lab-core-web-vitals",
+  area: "performance",
+  passedTitle: "Conteúdo principal aparece rápido e a tela não pula",
+  whyItMatters:
+    "O LCP mede quanto demora para o maior pedaço da tela (a foto ou o título principal) aparecer; o CLS mede quanto a tela pula enquanto carrega e faz a pessoa tocar no lugar errado.",
+  howToFix:
+    "Para o LCP: imagem principal leve, carregada logo no início e sem esperar JavaScript. Para o CLS: largura e altura em toda imagem, vídeo e anúncio, e espaço reservado para o que entra depois.",
+} as const;
+
+export const poorVitals: Rule = {
+  ...base,
+  severity: "medium",
+  title: "Conteúdo principal demora ou a tela pula ao carregar",
+};
+export const fairVitals: Rule = {
+  ...base,
+  severity: "low",
+  title: "Conteúdo principal ou estabilidade da tela a melhorar",
+};
+
+type Rating = "good" | "fair" | "poor";
+const RATING_WORD: Readonly<Record<Rating, string>> = {
+  good: "bom",
+  fair: "precisa melhorar",
+  poor: "ruim",
+};
+
+/** Google's ranges for LCP and CLS (PageSpeed Insights "About", table of experience quality). */
+const rate = (value: number, good: number, poor: number): Rating =>
+  value <= good ? "good" : value <= poor ? "fair" : "poor";
+
+/** LCP and CLS of one lab run, phone first, rated with Google's ranges. */
+export const labVitalsCheck = snapshotCheck(
+  { id: base.id, area: base.area, title: "LCP e CLS no teste de laboratório" },
+  (snapshot): Finding[] => {
+    const runs = pageSpeedRuns(snapshot);
+    if ("skip" in runs) return [notChecked(poorVitals, runs.skip)];
+    const run = runs.results.find(({ lab }) => lab.lcpMs !== null || lab.cls !== null);
+    if (run === undefined) {
+      return [notChecked(poorVitals, "O PageSpeed não mandou o LCP nem o CLS nesta rodada.")];
+    }
+    const { lcpMs, cls } = run.lab;
+    const rated = [
+      ...(lcpMs === null
+        ? []
+        : [{ text: `LCP ${duration(lcpMs)}`, rating: rate(lcpMs, 2500, 4000) }]),
+      ...(cls === null
+        ? []
+        : [{ text: `CLS ${cls.toFixed(2).replace(".", ",")}`, rating: rate(cls, 0.1, 0.25) }]),
+    ];
+    const evidence = `${inRun(run)}, em laboratório: ${rated.map(({ text, rating }) => `${text} (${RATING_WORD[rating]})`).join(" · ")}.`;
+    if (rated.some(({ rating }) => rating === "poor")) return [failed(poorVitals, evidence)];
+    if (rated.some(({ rating }) => rating === "fair")) return [failed(fairVitals, evidence)];
+    return [passed(poorVitals, evidence)];
+  },
+);
