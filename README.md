@@ -339,31 +339,39 @@ to the report (`report/prints/01-inicio-celular-em-pe-390x844.png`…); the Mark
 thumbnails with links to every size. Without `--out`, they go to `./raio-x-<host>/prints`. If
 Playwright or the browser is missing, the analysis still runs and the browser checks say why they
 were not checked. Real output from the end-to-end test
-([`apps/cli/src/full.test.ts`](apps/cli/src/full.test.ts)), against a local page 900 px wide with a
-console error and a repeated `id` (excerpt):
+([`apps/cli/src/full.test.ts`](apps/cli/src/full.test.ts)), against a local shop page with a fake Meta
+Pixel, a cookie notice without "reject" and an image without a description (excerpt):
 
 ```text
-Nota geral: 75/100
-  SEO                 46/100   8 problemas · 11 ok
-  Links              100/100   0 problemas · 5 ok
-  Erros do site       86/100   2 problemas · 3 ok
+Nota geral: 62/100
+  SEO                 22/100   11 problemas · 6 ok
+  Links               90/100   1 problema · 4 ok
+  Erros do site       90/100   1 problema · 4 ok
   Segurança           18/100   9 problemas · 6 ok
-  Celular             80/100   2 problemas · 3 ok
-  Acessibilidade     100/100   0 problemas · 9 ok
-  Venda               72/100   4 problemas · 0 ok
-  Privacidade (LGPD)  96/100   1 problema · 2 ok
+  Celular             82/100   3 problemas · 2 ok
+  Acessibilidade      60/100   3 problemas · 6 ok
+  Venda               64/100   6 problemas · 1 ok
+  Privacidade (LGPD)  66/100   3 problemas · 2 ok
 …
-  [MÉDIO]   A página mostra erros no console do navegador
-            1 erro(s) diferente(s): "falha ao carregar o carrinho" (em /).
-  [MÉDIO]   A página é mais larga que a tela do celular ou do tablet
-            / no Celular em pé (390 × 844): 900 px de largura, / no Celular deitado (844 × 390): 900 px de largura, / no Tablet em pé (820 × 1180): 900 px de largura
-  [MÉDIO]   Sem menu visível no celular
-            Nenhum botão de menu nem navegação visível: / no Celular em pé (390 × 844).
+  [ALTO]    Imagens sem texto alternativo
+            /: 1 elemento (img)
+  [ALTO]    Rastreador de anúncio liga antes do aceite de cookies
+            Meta Pixel: envio para www.facebook.com, cookie _fbp. Visto em 1 página, sem clicar em nada.
+  [MÉDIO]   Texto com pouco contraste com o fundo
+            /: 1 elemento (p:nth-child(3))
+  [MÉDIO]   Aviso de cookies sem opção de rejeitar à vista
+            / no Celular em pé (390 × 844): o aviso tem “Aceitar todos” e nenhuma opção de rejeitar na primeira tela.
+  [MÉDIO]   Telefone escrito, mas sem link para tocar e ligar
+            Sem link: (41) 3333-4444.
 …
-  [BAIXO]   O mesmo id aparece mais de uma vez na página
-            /: #oferta
+Bom saber:
 …
-6 prints salvos em raio-x-jardim.test/prints
+  Privacidade (LGPD): Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
+…
+  - Cookies gravados ao abrir a página, sem clicar em nada
+    1: _fbp (loja.test).
+…
+6 prints salvos em raio-x-loja.test/prints
 ```
 
 The JSON report carries `schemaVersion`, every finding with `id`, `severity`, `status`, `evidence`,
