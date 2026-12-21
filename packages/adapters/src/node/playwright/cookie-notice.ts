@@ -69,9 +69,10 @@ const cookieNoticeScript = String.raw`(() => {
     return false;
   };
   const labelOf = (el) => cut(el.innerText || el.getAttribute("value") || el.getAttribute("aria-label"), MAX_LABEL + 1);
-  const clickable = all.filter((el) =>
-    el.matches('button, a, [role="button"], input[type="button"], input[type="submit"]') && visible(el));
-  const buttons = clickable.filter((el) => labelOf(el) !== "" && labelOf(el).length <= MAX_LABEL);
+  const BUTTON = 'button, a, [role="button"], input[type="button"], input[type="submit"]';
+  const hasLabel = (el) => labelOf(el) !== "" && labelOf(el).length <= MAX_LABEL;
+  const clickable = all.filter((el) => el.matches(BUTTON) && visible(el));
+  const buttons = clickable.filter(hasLabel);
   const isReject = (el) => REJECT.test(labelOf(el));
   const isAccept = (el) => !isReject(el) && ACCEPT.test(labelOf(el));
 
@@ -147,13 +148,40 @@ const cookieNoticeScript = String.raw`(() => {
     !el.disabled && el.getAttribute("aria-disabled") !== "true" && [el, ...(el.labels || [])].some(visible));
   const choiceOf = (el) => cut(el.getAttribute("aria-label") || (el.labels && el.labels[0] && el.labels[0].innerText) ||
     (above(el) && above(el).innerText), 60);
-  const own = buttons.filter((el) => inside(el, box));
+  const within = all.filter((el) => el !== box && inside(el, box));
+  const points = (el) => getComputedStyle(el).cursor === "pointer";
+  const hasOwnText = (el) => Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.data.trim() !== "");
+  const lineage = (el) => {
+    const found = [];
+    for (let at = above(el); at && at !== box; at = above(at)) found.push(at);
+    return found;
+  };
+  // What works like a button without being one: a <span> or <div> with a click handler, a place in
+  // the tab order or the hand cursor. The cursor is inherited, so it counts where it starts.
+  const FIELD = 'label, input, select, textarea, [role="switch"], [role="checkbox"]';
+  const starts = within.filter((el) => !el.matches(BUTTON) && visible(el) &&
+    (el.hasAttribute("onclick") || (el.hasAttribute("tabindex") && el.tabIndex >= 0) || (points(el) && !points(above(el)))) &&
+    ![el, ...lineage(el)].some((at) => at.matches(BUTTON) || at.matches(FIELD)));
+  if (starts.length > MAX_CANDIDATES) return null;
+  // Only the innermost: whatever is around another button, a field or another of these is a frame.
+  const frames = new Set();
+  for (const el of [...within.filter((el) => el.matches(BUTTON) || el.matches(FIELD)), ...starts]) {
+    for (let at = above(el); at && at !== box && !frames.has(at); at = above(at)) frames.add(at);
+  }
+  const lookalikes = starts.filter((el) => !frames.has(el)).flatMap((el) => {
+    if (hasOwnText(el) || !points(el)) return [el];
+    // A frame with the hand cursor around several texts: each text is a button of its own.
+    const texts = within.filter((at) => visible(at) && hasOwnText(at) && lineage(at).includes(el));
+    return texts.length === 0 ? [el] : texts.filter((at) => !lineage(at).some((up) => texts.includes(up)));
+  });
+  const answers = [...clickable.filter((el) => inside(el, box)), ...lookalikes];
+  const own = answers.filter(hasLabel);
   // Links that explain, not answers to the notice.
   const EXPLAINS = /pol[ií]tica|aviso\s+de|termos|privacidade|privacy|policy|terms|saiba\s+mais|leia|mais\s+informa|detalhes|learn\s+more|more\s+info|(?:^|\s)aqui$|fornecedores|parceiros|vendors|partners|powered\s+by/i;
   // Opens another screen: a refusal hidden there is not on this one.
   const SETTINGS = /prefer|configur|personaliz|gerenci|gerir|op[cç][õo]es|defini[cç][õo]es|escolher|settings|manage|customi[sz]e|options/i;
   const isKnown = (el) => (!isReject(el) && (EXPLAINS.test(labelOf(el)) || SETTINGS.test(labelOf(el)))) || (own.includes(el) && (isAccept(el) || isReject(el)));
-  const others = clickable.filter((el) => inside(el, box) && !isKnown(el));
+  const others = answers.filter((el) => !isKnown(el));
   return {
     kind: "seen",
     tool,

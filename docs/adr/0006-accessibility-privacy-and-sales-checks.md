@@ -115,8 +115,9 @@ Accessibility is graded only when its audit ran, and privacy only when the track
   - TikTok (`analytics.tiktok.com/api/`, cookie `_ttp`) and LinkedIn (`px.ads.linkedin.com`);
   - the hosts of the consent tools, AdOpt (`goadopt.io`) and Privacy Tools (`privacytools.com.br`) among
     them, and the selector of every tool in `cookie-notice.ts`.
-- **A button that is not a button is not seen.** A refusal made of a plain `<span>` or `<div>` with a click handler
-  is not recognized as one, so a notice that has one is reported as having no refusal.
+- **A button that is not marked as one** (a `<span>` or `<div>`) is recognized by a click attribute, a place in the
+  tab order or the hand cursor. One with none of the three, whose handler was added by a script, is missed, and
+  a notice that has one is reported as having no refusal.
 - **A tracker proxied through the site's own domain** is recognized only for Google Analytics, by its
   path and property id, or by its cookies.
 - **A closed shadow root** is invisible: it is recognized by the name of its host element, when it has

@@ -33,7 +33,23 @@ const PAGES = {
     <a href="#">Preferências</a><a href="/p">Saiba mais</a></div>`,
   hostil: `<h1>Página</h1><div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}</div>
     <script>Element.prototype.matches = () => { throw new Error("quebrado de propósito"); };</script>`,
+  "muitos-spans": `<div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}${"<div><span onclick='void 0'>Dispensar</span></div>".repeat(60)}</div>`,
   muitos: "<div>cookies <button>Aceitar</button>".repeat(300),
+  ...Object.fromEntries(
+    Object.entries({
+      onclick: `<span onclick="void 0">Rejeitar</span>`,
+      tabindex: `<div tabindex="0">Rejeitar</div>`,
+      cursor: `<span style="cursor:pointer">Rejeitar <b>todos</b></span>`,
+      moldura: `<div style="cursor:pointer"><svg width="9" height="9"></svg><span>Rejeitar</span><span>Depois</span></div>`,
+      desconhecido: `<div tabindex="0">Texto <span style="cursor:pointer">Dispensar</span></div>
+        <span style="cursor:pointer"><i style="display:inline-block;width:9px;height:9px"></i></span>`,
+      nada: `<span>Rejeitar</span><p tabindex="-1">Texto</p><button><span>Aceitar</span></button>
+        <label style="cursor:pointer"><input type="checkbox"> Publicidade</label>`,
+    }).map(([name, extra]) => [
+      `span-${name}`,
+      `<div style="${FIXED}" tabindex="0">${TEXT}${button("Aceitar", PAINTED)}${extra}</div>`,
+    ]),
+  ),
   acordo: `<div style="${FIXED}">${TEXT}${button("Estou de acordo", PAINTED)}${button("Não, obrigado", PAINTED)}</div>`,
   marcada: `<div role="dialog">${TEXT}
     <label><input type="checkbox" checked disabled> Necessários</label>
@@ -48,7 +64,7 @@ const PAGES = {
   fechado: shadow("closed"),
   // Text about privacy next to a button that has nothing to do with cookies.
   formulario: `<form><p>Leia a política de privacidade.</p><button>Continuar</button></form>`,
-} as const;
+};
 
 const routes = Object.fromEntries(
   Object.entries(PAGES).map(([name, body]) => [
@@ -72,7 +88,7 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
     await browser.close();
   });
 
-  const notice = async (name: keyof typeof PAGES): Promise<CookieNotice | null> =>
+  const notice = async (name: string): Promise<CookieNotice | null> =>
     (await openOn(browser, engine, `https://${name}.test/`)).cookieNotice;
 
   it.each([
@@ -143,6 +159,21 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
     expect(await notice("preferencias")).toMatchObject({ reject: null, others: [] });
   });
 
+  it.each([
+    ["onclick", "Rejeitar", []],
+    ["tabindex", "Rejeitar", []],
+    ["cursor", "Rejeitar todos", []],
+    ["moldura", "Rejeitar", ["Depois"]],
+    ["desconhecido", null, ["Dispensar", "botão sem texto"]],
+    ["nada", null, []],
+  ])("reads what works like a button without being one: %s", async (name, reject, others) => {
+    const seen = await notice(`span-${name}`);
+    if (seen?.kind !== "seen") throw new Error("the notice was not seen");
+    expect(seen.accept?.label).toBe("Aceitar");
+    expect(seen.reject?.label ?? null).toBe(reject);
+    expect(seen.others).toEqual(others);
+  });
+
   it("understands other clear ways to agree and to refuse", async () => {
     expect(await notice("acordo")).toMatchObject({
       accept: { label: "Estou de acordo" },
@@ -168,6 +199,7 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
 
   it("gives up, without saying there is none, on a page with too many candidates", async () => {
     expect(await notice("muitos")).toBeNull();
+    expect(await notice("muitos-spans")).toBeNull();
   });
 
   it("looks into an open shadow root", async () => {
