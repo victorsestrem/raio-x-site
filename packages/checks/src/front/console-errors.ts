@@ -1,6 +1,6 @@
 import type { BrowserConsoleEntry } from "@raio-x-site/core";
 
-import { browserVisits, skipped } from "../browser.js";
+import { ALL_SIZES, browserVisits, skipped } from "../browser.js";
 import {
   cleanEvidence,
   failed,
@@ -56,14 +56,7 @@ const inOneWording = (text: string): string =>
 export const consoleErrorsCheck = snapshotCheck(
   { id: "frontend-errors/console-errors", area: "frontend-errors", title: "Erros no console" },
   (snapshot) => {
-    const found = browserVisits(snapshot, [
-      "phone-portrait",
-      "phone-landscape",
-      "tablet-portrait",
-      "tablet-landscape",
-      "laptop",
-      "desktop",
-    ]);
+    const found = browserVisits(snapshot, ALL_SIZES);
     if ("skip" in found) return skipped(consoleErrors, found.skip);
     const errors = new Map<string, Set<string>>();
     for (const visit of found.visits) {

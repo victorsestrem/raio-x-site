@@ -1,6 +1,7 @@
 import type {
   FormSnapshot,
   HeadingSnapshot,
+  LinkText,
   PageDocument,
   ResourceKind,
   ResourceRef,
@@ -15,6 +16,9 @@ const MAX_FORMS = 50;
 const MAX_DUPLICATE_IDS = 50;
 /** `<!--[if IE]>` and `<![endif]-->`: old Internet Explorer switches, not notes left by someone. */
 const CONDITIONAL_COMMENT = /^\s*(\[if\b|<!\[endif\]|\[endif\])/i;
+const MAX_PRIVACY_LINKS = 10;
+const MAX_LINK_TEXT = 100;
+const PRIVACY = /privaci|privacy|cookie|lgpd|dados pessoais|prote[cç][aã]o de dados/i;
 const HEADING = /^h([1-6])$/;
 
 type Attributes = Readonly<Record<string, string>>;
@@ -36,7 +40,7 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
   let canonical: string | null = null;
   let baseHref: string | null = null;
   const headings: HeadingSnapshot[] = [];
-  const rawLinks: string[] = [];
+  const rawLinks: { href: string; text: string }[] = [];
   const icons: string[] = [];
   const openGraph: Record<string, string> = {};
   const twitter: Record<string, string> = {};
@@ -57,6 +61,7 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
   let titleText: string | null = null;
   let heading: { level: HeadingSnapshot["level"]; text: string } | null = null;
   let script: string | null = null;
+  let link: { href: string; text: string } | null = null;
 
   const onMeta = (attributes: Attributes): void => {
     const name = (attributes["name"] ?? attributes["property"] ?? "").toLowerCase();
@@ -123,7 +128,9 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
             break;
           case "a": {
             const href = attributes["href"];
-            if (href !== undefined && rawLinks.length < MAX_LINKS) rawLinks.push(href.trim());
+            if (href === undefined || rawLinks.length >= MAX_LINKS) break;
+            link = { href: href.trim(), text: `${attributes["aria-label"] ?? ""} ` };
+            rawLinks.push(link);
             break;
           }
           case "script":
@@ -140,6 +147,7 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
         if (titleText !== null) titleText += text;
         if (heading !== null) heading.text += text;
         if (script !== null) script += text;
+        if (link !== null && link.text.length < MAX_LINK_TEXT) link.text += text;
       },
       onclosetag(name) {
         if (name === "svg" && svgDepth > 0) {
@@ -153,6 +161,8 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
         } else if (heading !== null && name === `h${String(heading.level)}`) {
           headings.push({ level: heading.level, text: collapseWhitespace(heading.text) });
           heading = null;
+        } else if (name === "a") {
+          link = null;
         } else if (name === "script" && script !== null) {
           jsonLd.push(script.trim());
           script = null;
@@ -173,7 +183,10 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
     metaRobots,
     canonical,
     headings,
-    links: resolveLinks(rawLinks, base),
+    links: resolveLinks(
+      rawLinks.map(({ href }) => href),
+      base,
+    ),
     icons,
     openGraph,
     twitter,
@@ -189,6 +202,15 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
       .map(([id]) => id)
       .slice(0, MAX_DUPLICATE_IDS),
     commentCount,
+    privacyLinks: rawLinks
+      .flatMap(({ href, text }): LinkText[] => {
+        const url = resolveHttp(href, base);
+        const said = collapseWhitespace(text).slice(0, MAX_LINK_TEXT);
+        return url !== null && PRIVACY.test(`${said} ${new URL(url).pathname}`)
+          ? [{ url, text: said }]
+          : [];
+      })
+      .slice(0, MAX_PRIVACY_LINKS),
   };
 };
 

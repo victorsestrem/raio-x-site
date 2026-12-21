@@ -223,6 +223,44 @@ export type AccessibilityAudit =
     }
   | { readonly kind: "failed"; readonly reason: string };
 
+/** A cookie the browser holds after the page opened. Its value is never read into the snapshot. */
+export interface BrowserCookie {
+  readonly name: string;
+  readonly domain: string;
+}
+
+/** A button of the cookie notice, with what decides how much it stands out. */
+export interface NoticeButton {
+  readonly label: string;
+  readonly width: number;
+  readonly height: number;
+  readonly fontSizePx: number;
+  /** It has a background or a border of its own; otherwise it looks like plain text. */
+  readonly looksLikeButton: boolean;
+}
+
+/**
+ * The cookie notice on the screen right after load, before any interaction.
+ *
+ * - `none`: nothing that looks like one was seen.
+ * - `unreadable`: something is there, in an iframe or a closed shadow root we cannot look into.
+ * - `seen`: read. `accept` and `reject` are the buttons of its first screen only.
+ */
+export type CookieNotice =
+  | { readonly kind: "none" }
+  | { readonly kind: "unreadable"; readonly where: "iframe" | "closed-shadow-root" }
+  | {
+      readonly kind: "seen";
+      /** The consent tool, when its markup is a known one. */
+      readonly tool: string | null;
+      readonly accept: NoticeButton | null;
+      readonly reject: NoticeButton | null;
+      /** Labels of the optional choices that come already ticked. */
+      readonly preTicked: readonly string[];
+      /** The text says that only necessary cookies are used, so there is nothing to refuse. */
+      readonly necessaryOnly: boolean;
+    };
+
 export interface BrowserVisit {
   /** URL after redirects. */
   readonly finalUrl: string;
@@ -234,6 +272,12 @@ export interface BrowserVisit {
   readonly layout: LayoutMeasures;
   readonly console: readonly BrowserConsoleEntry[];
   readonly requests: readonly BrowserRequestRecord[];
+  /** The page made more requests than the adapter records. */
+  readonly requestsTruncated: boolean;
+  /** Everything stored in this run, in a session that started empty and never accepted anything. */
+  readonly cookies: readonly BrowserCookie[];
+  /** `null` when the page gave an answer that makes no sense. */
+  readonly cookieNotice: CookieNotice | null;
   readonly scripts: readonly BrowserScript[];
   /** `null` when the visit was not asked to audit. */
   readonly accessibility: AccessibilityAudit | null;

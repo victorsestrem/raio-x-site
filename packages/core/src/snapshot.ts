@@ -1,9 +1,11 @@
 import type {
   AccessibilityAudit,
   BrowserConsoleEntry,
+  BrowserCookie,
   BrowserEngine,
   BrowserRequestRecord,
   BrowserScript,
+  CookieNotice,
   LayoutMeasures,
   MxRecord,
 } from "./ports.js";
@@ -61,6 +63,15 @@ export interface PageDocument {
    * report says comments exist, it never copies what someone wrote in them.
    */
   readonly commentCount: number;
+  /** Links whose text or address speaks of privacy, cookies or personal data (capped). */
+  readonly privacyLinks: readonly LinkText[];
+}
+
+export interface LinkText {
+  /** Absolute http(s) URL, without fragment. */
+  readonly url: string;
+  /** What the link says, cut; empty for an image without description. */
+  readonly text: string;
 }
 
 export interface FormSnapshot {
@@ -224,6 +235,10 @@ export interface BrowserVisitSnapshot {
   readonly layout: LayoutMeasures | null;
   readonly console: readonly BrowserConsoleEntry[];
   readonly requests: readonly BrowserRequestRecord[];
+  readonly requestsTruncated: boolean;
+  /** Names and domains only, never values. */
+  readonly cookies: readonly BrowserCookie[];
+  readonly cookieNotice: CookieNotice | null;
   readonly scripts: readonly BrowserScript[];
   /** Once on a phone and once on a computer per page; `null` in the other sizes. */
   readonly accessibility: AccessibilityAudit | null;

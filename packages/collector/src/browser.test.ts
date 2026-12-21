@@ -50,6 +50,7 @@ const page = (url: string, overrides: Partial<PageSnapshot> = {}): PageSnapshot 
     resources: [],
     duplicateIds: [],
     commentCount: 0,
+    privacyLinks: [],
   },
   ...overrides,
 });
@@ -105,6 +106,9 @@ const fakeBrowser = (
         layout: { ...LAYOUT, viewportWidth: request.viewport.width },
         console: [{ kind: "error", text: "boom" }],
         requests: [],
+        requestsTruncated: false,
+        cookies: [{ name: "sessao", domain: "example.com" }],
+        cookieNotice: { kind: "none" },
         scripts: request.captureScripts
           ? [{ url: `${request.url}app.js`, body: "x", truncated: false }]
           : [],

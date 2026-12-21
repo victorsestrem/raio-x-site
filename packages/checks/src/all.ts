@@ -4,6 +4,7 @@ import { ACCESSIBILITY_CHECKS } from "./accessibility/index.js";
 import { FRONT_CHECKS } from "./front/index.js";
 import { LINKS_CHECKS } from "./links/index.js";
 import { MOBILE_CHECKS } from "./mobile/index.js";
+import { PRIVACY_CHECKS } from "./privacy/index.js";
 import { SECURITY_CHECKS } from "./security/index.js";
 import { SEO_CHECKS } from "./seo/index.js";
 import { TECH_STACK_CHECKS } from "./tech-stack/index.js";
@@ -16,5 +17,6 @@ export const ALL_CHECKS: readonly Check[] = [
   ...FRONT_CHECKS,
   ...MOBILE_CHECKS,
   ...ACCESSIBILITY_CHECKS,
+  ...PRIVACY_CHECKS,
   ...TECH_STACK_CHECKS,
 ];

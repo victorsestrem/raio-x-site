@@ -1,11 +1,13 @@
 import type { BrowserVisitSnapshot, Finding, SiteSnapshot, ViewportId } from "@raio-x-site/core";
-import { viewportSpec } from "@raio-x-site/collector";
+import { viewportSpec, VIEWPORTS } from "@raio-x-site/collector";
 
 import { notChecked, pathOf, type Rule } from "./define.js";
 
 /** What the CLI tells a person to do when the browser areas were not run. */
 export const RUN_WITH_FULL =
   "Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).";
+
+export const ALL_SIZES: readonly ViewportId[] = VIEWPORTS.map(({ id }) => id);
 
 /**
  * The successful visits in the given sizes, or why there are none — the evidence of the

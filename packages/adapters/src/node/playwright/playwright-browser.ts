@@ -30,6 +30,7 @@ import {
   type BrowserRequestGate,
 } from "../../net/browser-request-gate.js";
 import { auditAccessibility, loadAxeSource } from "./accessibility-audit.js";
+import { cookieNoticeScript, parseCookieNotice } from "./cookie-notice.js";
 import { DeadlineExpired, withDeadline } from "./deadline.js";
 import { measureLayoutScript, parseLayout } from "./measure-layout.js";
 import { testIsolation, type SelfTestResult } from "./self-test.js";
@@ -46,6 +47,7 @@ export const DEFAULT_VISIT_INTERVAL_MS = 1000;
 export const MAX_CONSOLE_ENTRIES = 50;
 export const MAX_CONSOLE_TEXT = 500;
 export const MAX_REQUEST_RECORDS = 300;
+export const MAX_COOKIES = 100;
 export const MAX_SCRIPTS = 15;
 export const MAX_SCRIPT_BYTES = 512 * 1024;
 /** The most the accessibility rules may take, and what they always leave for ending the visit. */
@@ -590,6 +592,7 @@ class PlaywrightBrowser implements BrowserPage {
   ): Promise<BrowserVisit> {
     const consoleEntries: BrowserConsoleEntry[] = [];
     const requests: BrowserRequestRecord[] = [];
+    let requestsTruncated = false;
     const scripts: BrowserScript[] = [];
     const pendingBodies: Promise<void>[] = [];
 
@@ -599,6 +602,7 @@ class PlaywrightBrowser implements BrowserPage {
     };
     const record = (entry: BrowserRequestRecord): void => {
       if (requests.length < MAX_REQUEST_RECORDS) requests.push(entry);
+      else requestsTruncated = true;
     };
 
     page.on("console", (message) => {
@@ -663,6 +667,7 @@ class PlaywrightBrowser implements BrowserPage {
     await page.waitForTimeout(this.#options.settleMs ?? DEFAULT_SETTLE_MS);
     const layout = parseLayout(await page.evaluate(measureLayoutScript(request.viewport)));
     if (layout === null) throw new Error("the page returned measures that make no sense");
+    const cookieNotice = parseCookieNotice(await page.evaluate(cookieNoticeScript));
     const height = Math.max(
       1,
       Math.min(
@@ -678,6 +683,7 @@ class PlaywrightBrowser implements BrowserPage {
       timeout: request.timeoutMs,
     });
     await Promise.all(pendingBodies);
+    const cookies = await page.context().cookies();
     // Everything about the page is read before the audit: what its rules do is not the site's.
     const visit = {
       finalUrl: page.url(),
@@ -687,6 +693,12 @@ class PlaywrightBrowser implements BrowserPage {
       layout,
       console: [...consoleEntries],
       requests: [...requests],
+      requestsTruncated,
+      // The value may identify a person or open a session: only the name and the domain leave here.
+      cookies: cookies
+        .slice(0, MAX_COOKIES)
+        .map(({ name, domain }) => ({ name: cut(name, 100), domain: cut(domain, 100) })),
+      cookieNotice,
       scripts,
     };
     if (!request.auditAccessibility) return { ...visit, accessibility: null };
