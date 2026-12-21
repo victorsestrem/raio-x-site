@@ -119,6 +119,21 @@ describe("parseDocument", () => {
       duplicateIds: [],
       commentCount: 0,
       privacyLinks: [],
+      sales: {
+        whatsapp: false,
+        clickablePhones: [],
+        phoneLink: false,
+        writtenPhones: [],
+        emailLink: false,
+        contactForm: false,
+        callToAction: null,
+        address: false,
+        map: false,
+        openingHours: false,
+        testimonials: false,
+        businessData: false,
+        businessWords: [],
+      },
     });
   });
 

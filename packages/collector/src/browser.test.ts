@@ -22,6 +22,7 @@ import {
   VIEWPORTS,
   viewportSpec,
 } from "./browser.js";
+import { parseDocument } from "./html/parse-document.js";
 
 const page = (url: string, overrides: Partial<PageSnapshot> = {}): PageSnapshot => ({
   requestedUrl: url,
@@ -32,26 +33,7 @@ const page = (url: string, overrides: Partial<PageSnapshot> = {}): PageSnapshot 
   bodyTruncated: false,
   redirects: [],
   elapsedMs: 0,
-  document: {
-    lang: null,
-    title: null,
-    titleCount: 0,
-    metaDescription: null,
-    metaRobots: null,
-    canonical: null,
-    headings: [],
-    links: [],
-    icons: [],
-    openGraph: {},
-    twitter: {},
-    jsonLd: [],
-    generator: null,
-    forms: [],
-    resources: [],
-    duplicateIds: [],
-    commentCount: 0,
-    privacyLinks: [],
-  },
+  document: parseDocument("<html></html>", url),
   ...overrides,
 });
 

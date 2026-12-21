@@ -65,6 +65,31 @@ export interface PageDocument {
   readonly commentCount: number;
   /** Links whose text or address speaks of privacy, cookies or personal data (capped). */
   readonly privacyLinks: readonly LinkText[];
+  readonly sales: SalesSignals;
+}
+
+/** What a page offers to someone who wants to buy, as the HTML shows it. */
+export interface SalesSignals {
+  /** A link or button that opens a conversation; one that only shares the page does not count. */
+  readonly whatsapp: boolean;
+  /** Digits of the numbers in `tel:` and WhatsApp links (capped). */
+  readonly clickablePhones: readonly string[];
+  readonly phoneLink: boolean;
+  /** Phone numbers in the text, as written (capped). */
+  readonly writtenPhones: readonly string[];
+  readonly emailLink: boolean;
+  /** A form to write to the business: search, sign-in and newsletter forms are left out. */
+  readonly contactForm: boolean;
+  /** The first link or button that asks the visitor to act ("Peça pelo WhatsApp"). */
+  readonly callToAction: string | null;
+  readonly address: boolean;
+  readonly map: boolean;
+  readonly openingHours: boolean;
+  readonly testimonials: boolean;
+  /** The structured data describes a business: opening hours, price range or offers. */
+  readonly businessData: boolean;
+  /** Which words of a business show up in the title, description, headings, links and buttons. */
+  readonly businessWords: readonly string[];
 }
 
 export interface LinkText {

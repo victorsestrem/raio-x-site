@@ -63,6 +63,7 @@ export type {
   RedirectProbe,
   ResourceKind,
   ResourceRef,
+  SalesSignals,
   SiteSnapshot,
   SitemapSnapshot,
   TextResource,
