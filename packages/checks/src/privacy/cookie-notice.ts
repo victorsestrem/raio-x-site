@@ -118,18 +118,37 @@ const missingReject = ({ accept, reject, necessaryOnly }: SeenNotice): string | 
     : `o aviso tem “${accept.label}” e nenhuma opção de rejeitar na primeira tela`;
 };
 
+const quoted = (labels: readonly string[]): string => listOf(labels.map((l) => `“${l}”`));
+
+/** Why nobody can say that a refusal is missing: a button we do not understand may be one. */
+const unsureOfReject = ({ tool, accept, reject, others, necessaryOnly }: SeenNotice) => {
+  if (accept !== null || reject !== null || necessaryOnly) return null;
+  if (others.length > 0)
+    return `há um aviso, mas não reconhecemos os botões dele: ${quoted(others)}`;
+  return tool === null ? null : "há um aviso, mas não reconhecemos os botões dele";
+};
+
+const rejectFinding = (notices: readonly NoticeIn[]): Finding => {
+  const missing = firstProblem(notices, (notice) =>
+    unsureOfReject(notice) === null ? missingReject(notice) : null,
+  );
+  if (missing !== null) return failed(noticeReject, missing);
+  const unsure = firstProblem(notices, unsureOfReject);
+  if (unsure !== null) return notChecked(noticeReject, unsure);
+  return passed(
+    noticeReject,
+    notices.some(({ notice }) => notice.reject !== null)
+      ? "O aviso mostra a opção de rejeitar na primeira tela."
+      : "O aviso diz que só usa cookies necessários: não há o que rejeitar.",
+  );
+};
+
 const judge = (notices: readonly NoticeIn[]): Finding[] => {
   const finding = (rule: Rule, problem: string | null, fine: string): Finding =>
     problem === null ? passed(rule, fine) : failed(rule, problem);
   const withBoth = notices.some(({ notice }) => notice.accept !== null && notice.reject !== null);
   return [
-    finding(
-      noticeReject,
-      firstProblem(notices, missingReject),
-      withBoth
-        ? "O aviso mostra a opção de rejeitar na primeira tela."
-        : "O aviso diz que só usa cookies necessários: não há o que rejeitar.",
-    ),
+    rejectFinding(notices),
     ...(withBoth
       ? [
           finding(

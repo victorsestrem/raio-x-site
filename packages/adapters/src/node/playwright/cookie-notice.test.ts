@@ -23,6 +23,11 @@ const PAGES = {
   desigual: `<div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}<a href="#" style="${PLAIN}">Continuar sem aceitar</a></div>`,
   "so-aceitar": `<div class="barra-cookies"><div>${TEXT}</div><div>${button("Entendi", PAINTED)}</div></div>`,
   ferramenta: `<div id="onetrust-banner-sdk" style="${FIXED}">${TEXT}${button("Aceitar todos os cookies", PAINTED)}</div>`,
+  desconhecidos: `<div id="onetrust-banner-sdk" style="${FIXED}">${TEXT}${button("Fechar", PAINTED)}
+    <button style="${PAINTED}"><svg></svg></button><a href="/p">Política de cookies</a>
+    <a href="#">Continuar a navegação apenas com os cookies que são estritamente necessários ao site</a>
+    <button style="display:none">Escondido</button></div>`,
+  acordo: `<div style="${FIXED}">${TEXT}${button("Estou de acordo", PAINTED)}${button("Não, obrigado", PAINTED)}</div>`,
   marcada: `<div role="dialog">${TEXT}
     <label><input type="checkbox" checked disabled> Necessários</label>
     <label><input type="checkbox" checked> Essenciais do site</label>
@@ -88,6 +93,7 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
         height: 44,
         looksLikeButton: true,
       }) as unknown,
+      others: [],
       preTicked: [],
       necessaryOnly: false,
     });
@@ -110,6 +116,27 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
 
   it("names the tool of a known notice", async () => {
     expect(await notice("ferramenta")).toMatchObject({ tool: "OneTrust", reject: null });
+  });
+
+  it("lists the buttons it cannot tell what they do, and leaves out links that explain", async () => {
+    expect(await notice("desconhecidos")).toMatchObject({
+      tool: "OneTrust",
+      accept: null,
+      reject: null,
+      others: [
+        "Fechar",
+        "botão sem texto",
+        "Continuar a navegação apenas com os cookies que são estritam",
+      ],
+    });
+  });
+
+  it("understands other clear ways to agree and to refuse", async () => {
+    expect(await notice("acordo")).toMatchObject({
+      accept: { label: "Estou de acordo" },
+      reject: { label: "Não, obrigado" },
+      others: [],
+    });
   });
 
   it("lists only optional choices that are ticked, enabled and on the screen", async () => {
@@ -167,6 +194,16 @@ describe("parseCookieNotice", () => {
       tool: "Ferramenta inventada",
       accept: null,
       reject: null,
+      others: [],
+      preTicked: [],
+      necessaryOnly: false,
+    },
+    {
+      kind: "seen",
+      tool: null,
+      accept: null,
+      reject: null,
+      others: ["x".repeat(61)],
       preTicked: [],
       necessaryOnly: false,
     },

@@ -255,6 +255,8 @@ export type CookieNotice =
       readonly tool: string | null;
       readonly accept: NoticeButton | null;
       readonly reject: NoticeButton | null;
+      /** Labels of its other visible buttons, the ones we cannot tell what they do (capped). */
+      readonly others: readonly string[];
       /** Labels of the optional choices that come already ticked. */
       readonly preTicked: readonly string[];
       /** The text says that only necessary cookies are used, so there is nothing to refuse. */

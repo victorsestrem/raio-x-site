@@ -219,6 +219,7 @@ const notice = (
   tool: null,
   accept: button("Aceitar"),
   reject: button("Rejeitar"),
+  others: [],
   preTicked: [],
   necessaryOnly: false,
   ...overrides,
@@ -249,11 +250,23 @@ describe("cookie notice", () => {
     expect(find(findings, "notice-prominence")).toBeUndefined();
   });
 
-  it("reports a notice that only informs, unless it says there is nothing to refuse", async () => {
+  it("reports a notice without any visible button, unless it says there is nothing to refuse", async () => {
     const mute = notice({ accept: null, reject: null });
     expect(find(await run(opened({ cookieNotice: mute })), "notice-reject")?.status).toBe("failed");
     const only = notice({ reject: null, necessaryOnly: true });
     expect(find(await run(opened({ cookieNotice: only })), "notice-reject")?.status).toBe("passed");
+  });
+
+  it.each([
+    ["a known tool with buttons we do not know", { tool: "OneTrust", others: ["Fechar"] }],
+    ["a known tool whose buttons were not seen", { tool: "OneTrust" }],
+    ["an unknown notice with buttons we do not know", { others: ["Fechar", "Dispensar"] }],
+  ])("never accuses %s of having no refusal", async (_, seen) => {
+    const cookieNotice = notice({ accept: null, reject: null, ...seen });
+    const finding = find(await run(opened({ cookieNotice })), "notice-reject");
+    expect(finding?.status).toBe("not-checked");
+    expect(finding?.evidence).toContain("há um aviso, mas não reconhecemos os botões");
+    if ("others" in seen) expect(finding?.evidence).toContain("“Fechar”");
   });
 
   it("reports options that come ticked, by name", async () => {

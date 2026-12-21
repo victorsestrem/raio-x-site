@@ -35,8 +35,9 @@ export const cookieNoticeScript = String.raw`(() => {
   const MAX_TEXT = 3000;
   const HINT = /cookie|consent|lgpd|gdpr/i;
   const SUBJECT = /cookie|privacidade|privacy|lgpd/i;
-  const REJECT = /rejeit|recus|negar|n[ãa]o\s+(?:aceit|concord|permit)|sem\s+aceitar|(?:apenas|somente|s[óo])\s+(?:os\s+)?(?:cookies\s+)?(?:estritamente\s+)?(?:necess|essenc|obrigat)|reject|decline|deny|refuse|only\s+(?:necessary|essential)|(?:necessary|essential)\s+only/i;
-  const ACCEPT = /^(?:sim|ok|okay|entendi|ciente|estou\s+ciente|aceit|concord|permit|prosseguir|continuar|accept|allow|agree|i\s+agree|got\s+it)/i;
+  const MAX_LABEL = 60;
+  const REJECT = /rejeit|recus|negar|n[ãa]o\s+(?:aceit|concord|permit)|n[ãa]o,?\s+obrigad|sem\s+aceitar|(?:apenas|somente|s[óo])\s+(?:os\s+)?(?:cookies\s+)?(?:estritamente\s+)?(?:necess|essenc|obrigat)|reject|decline|deny|refuse|only\s+(?:necessary|essential)|(?:necessary|essential)\s+only/i;
+  const ACCEPT = /^(?:sim|ok|okay|entendi|ciente|estou\s+ciente|(?:estou\s+)?de\s+acordo|aceit|concord|permit|prosseguir|continuar|accept|allow|agree|i\s+agree|got\s+it)/i;
   const NECESSARY = /necess|essenc|essential|obrigat|t[ée]cnic|strictly|required/i;
   const NECESSARY_ONLY = /(?:apenas|somente|s[óo]|only)\s+(?:(?:usa|utiliza)\S*\s+|use\s+)?(?:os\s+)?(?:cookies\s+)?(?:estritamente\s+|strictly\s+)?(?:necess|essenc|essential|t[ée]cnic)/i;
 
@@ -65,9 +66,10 @@ export const cookieNoticeScript = String.raw`(() => {
     for (let at = el; at; at = above(at)) if (at === box) return true;
     return false;
   };
-  const labelOf = (el) => cut(el.innerText || el.getAttribute("value") || el.getAttribute("aria-label"), 61);
-  const buttons = all.filter((el) =>
-    el.matches('button, a, [role="button"], input[type="button"], input[type="submit"]') && visible(el) && labelOf(el) !== "" && labelOf(el).length <= 60);
+  const labelOf = (el) => cut(el.innerText || el.getAttribute("value") || el.getAttribute("aria-label"), MAX_LABEL + 1);
+  const clickable = all.filter((el) =>
+    el.matches('button, a, [role="button"], input[type="button"], input[type="submit"]') && visible(el));
+  const buttons = clickable.filter((el) => labelOf(el) !== "" && labelOf(el).length <= MAX_LABEL);
   const isReject = (el) => REJECT.test(labelOf(el));
   const isAccept = (el) => !isReject(el) && ACCEPT.test(labelOf(el));
 
@@ -141,11 +143,16 @@ export const cookieNoticeScript = String.raw`(() => {
   const choiceOf = (el) => cut(el.getAttribute("aria-label") || (el.labels && el.labels[0] && el.labels[0].innerText) ||
     (above(el) && above(el).innerText), 60);
   const own = buttons.filter((el) => inside(el, box));
+  // Links that explain, not answers to the notice.
+  const EXPLAINS = /pol[ií]tica|aviso\s+de|termos|privacidade|privacy|policy|terms|saiba\s+mais|leia|mais\s+informa|detalhes|learn\s+more|more\s+info|(?:^|\s)aqui$|fornecedores|parceiros|vendors|partners|powered\s+by/i;
+  const isKnown = (el) => (!isReject(el) && EXPLAINS.test(labelOf(el))) || (own.includes(el) && (isAccept(el) || isReject(el)));
+  const others = clickable.filter((el) => inside(el, box) && !isKnown(el));
   return {
     kind: "seen",
     tool,
     accept: measure(own.find(isAccept)),
     reject: measure(own.find(isReject)),
+    others: others.map((el) => cut(labelOf(el), MAX_LABEL) || "botão sem texto").slice(0, 5),
     preTicked: choices.map(choiceOf).filter((label) => label !== "" && !NECESSARY.test(label)).slice(0, 10),
     necessaryOnly: NECESSARY_ONLY.test(textOf(box)),
   };
@@ -166,6 +173,7 @@ const noticeSchema = z.discriminatedUnion("kind", [
     tool: z.enum(TOOLS.map(([name]) => name)).nullable(),
     accept: button,
     reject: button,
+    others: z.array(z.string().max(60)).max(5),
     preTicked: z.array(label).max(10),
     necessaryOnly: z.boolean(),
   }),
