@@ -44,6 +44,7 @@ export const snapshot: SiteSnapshot = {
   rdap: null,
   links: null,
   browser: null,
+  performance: null,
   disallowedByRobots: [],
   failures: [],
 };

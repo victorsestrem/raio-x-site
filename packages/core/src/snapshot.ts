@@ -8,6 +8,8 @@ import type {
   CookieNotice,
   LayoutMeasures,
   MxRecord,
+  PageSpeedResult,
+  PageSpeedStrategy,
 } from "./ports.js";
 
 /**
@@ -281,6 +283,21 @@ export type BrowserSnapshot =
   | { readonly kind: "collected"; readonly visits: readonly BrowserVisitSnapshot[] }
   | { readonly kind: "unavailable"; readonly reason: string };
 
+/** One PageSpeed analysis: the compact result, or why there is none. */
+export interface PageSpeedRun {
+  readonly strategy: PageSpeedStrategy;
+  readonly result: PageSpeedResult | null;
+  /** Why there is no result (quota, timeout, Google could not load the page); `null` with one. */
+  readonly error: string | null;
+}
+
+/** What PageSpeed said about the start page, on a phone and on a computer. */
+export interface PerformanceSnapshot {
+  /** The page sent to PageSpeed: the start page, after redirects. */
+  readonly url: string;
+  readonly runs: readonly PageSpeedRun[];
+}
+
 /** A URL the collector wanted to read and could not, with the reason. */
 export interface CollectionFailure {
   readonly url: string;
@@ -310,6 +327,8 @@ export interface SiteSnapshot {
   readonly links: LinkCheckSnapshot | null;
   /** `null` when the browser was not asked for (the CLI without `--full`, for example). */
   readonly browser: BrowserSnapshot | null;
+  /** `null` when PageSpeed was not asked: there is no API key in this run. */
+  readonly performance: PerformanceSnapshot | null;
   /** Internal pages skipped because robots.txt disallows them. */
   readonly disallowedByRobots: readonly string[];
   readonly failures: readonly CollectionFailure[];

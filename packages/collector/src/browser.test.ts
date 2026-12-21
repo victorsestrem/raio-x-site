@@ -50,6 +50,7 @@ const snapshot = (pages: PageSnapshot[]): SiteSnapshot => ({
   rdap: null,
   links: null,
   browser: null,
+  performance: null,
   disallowedByRobots: [],
   failures: [],
 });

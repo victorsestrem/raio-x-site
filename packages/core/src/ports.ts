@@ -330,10 +330,84 @@ export interface VulnerabilityDb {
   lookup(pkg: VulnerablePackage): Promise<Result<readonly PublicVulnerability[]>>;
 }
 
+/** The two ways PageSpeed Insights loads a page: an emulated phone or a computer. */
+export type PageSpeedStrategy = "mobile" | "desktop";
+
+/**
+ * What Lighthouse measured in Google's lab: one simulated load, not a real visitor. `null` when the
+ * answer did not carry the value.
+ */
+export interface LabMeasures {
+  /** Performance score, 0–100. */
+  readonly score: number | null;
+  readonly lcpMs: number | null;
+  readonly cls: number | null;
+  readonly totalBytes: number | null;
+}
+
+/** A topic of the page's weight that Lighthouse rates, each read from one audit. */
+export type PageSpeedTopic =
+  "page-weight" | "images" | "fonts" | "unused-javascript" | "unused-css" | "compression" | "cache";
+
+/** One Lighthouse audit about a topic, with its rating. */
+export interface PageSpeedAudit {
+  readonly topic: PageSpeedTopic;
+  /** Lighthouse audit id, e.g. `image-delivery-insight`. */
+  readonly auditId: string;
+  /** 0–1, as Lighthouse rates it. */
+  readonly score: number;
+  /** Lighthouse's own short summary ("Economia estimada de 120 KiB"), cut; untrusted text. */
+  readonly displayValue: string | null;
+}
+
+/** How Google rates a metric from real visitors. */
+export type FieldCategory = "fast" | "average" | "slow";
+
+export interface FieldMetric {
+  /** In milliseconds for LCP and INP; `null` for CLS, whose unit the answer does not document. */
+  readonly percentileMs: number | null;
+  readonly category: FieldCategory | null;
+}
+
+/**
+ * Real visitors, from the Chrome User Experience Report, when Google has enough of them. `origin`
+ * means the page had too few and Google answered for the whole site.
+ */
+export interface FieldData {
+  readonly scope: "page" | "origin";
+  readonly overall: FieldCategory | null;
+  readonly lcp: FieldMetric | null;
+  readonly inp: FieldMetric | null;
+  readonly cls: FieldMetric | null;
+}
+
+/** The compact picture kept from one PageSpeed answer; the rest of the JSON is dropped. */
+export interface PageSpeedResult {
+  readonly strategy: PageSpeedStrategy;
+  /** The page Lighthouse ended on, after redirects. */
+  readonly finalUrl: string | null;
+  readonly lighthouseVersion: string | null;
+  readonly lab: LabMeasures;
+  /** The topics Lighthouse rated in this run, at most one audit each. */
+  readonly audits: readonly PageSpeedAudit[];
+  readonly field: FieldData | null;
+}
+
+/**
+ * Google PageSpeed Insights: Lighthouse run by Google on a public page. Optional — it needs an API
+ * key, which only the edge (the CLI, later the Worker) reads. Implementations must send only a URL
+ * that passed the same public-address rules as the HTTP client, and must never let the key appear
+ * in an error, a log or a result.
+ */
+export interface PageSpeedClient {
+  analyze(url: string, strategy: PageSpeedStrategy): Promise<Result<PageSpeedResult>>;
+}
+
 /**
  * Everything a check may use. `browser` and `screenshots` are absent when no browser is available;
  * `tls` is absent where raw TLS sockets are not allowed (the Worker); `vulnerabilities` is absent
- * where no advisory database is wired.
+ * where no advisory database is wired;
+ * `pagespeed` is absent without an API key.
  */
 export interface Ports {
   readonly http: HttpClient;
@@ -344,4 +418,5 @@ export interface Ports {
   readonly screenshots?: ScreenshotStore;
   readonly tls?: TlsInspector;
   readonly vulnerabilities?: VulnerabilityDb;
+  readonly pagespeed?: PageSpeedClient;
 }
