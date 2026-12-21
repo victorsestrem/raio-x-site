@@ -48,7 +48,6 @@ Exemplo:
   raio-x-site exemplo.com.br
   raio-x-site exemplo.com.br --md --out relatorio.md
   raio-x-site exemplo.com.br --full --md --out relatorio/relatorio.md
-  PAGESPEED_API_KEY=<sua chave> raio-x-site exemplo.com.br
 `;
 
 const optionsSchema = z.object({

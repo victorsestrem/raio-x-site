@@ -400,10 +400,20 @@ which needs an API key of your own:
    that API only.
 3. **Check quota and billing on the console screen before you use it.** This project does not state
    limits or prices, because Google's PageSpeed documentation we read does not.
-4. Pass the key in the environment, never in a file inside the repository:
+4. Pass the key in the environment, never in a file inside the repository. Typing it on the command
+   line (even after `export`) leaves it in your shell history; `read -rs` asks for it without
+   showing it or saving it there:
 
 ```bash
-PAGESPEED_API_KEY=<your key> node apps/cli/dist/bin.js example.com --md --out r.md
+read -rs PAGESPEED_API_KEY && export PAGESPEED_API_KEY
+node apps/cli/dist/bin.js example.com --md --out r.md
+```
+
+Or keep it in a file outside the repository, readable only by you, and load it in each terminal:
+
+```bash
+# ~/.config/raio-x/pagespeed.env (chmod 600) holds one line: export PAGESPEED_API_KEY=...
+source ~/.config/raio-x/pagespeed.env
 ```
 
 Each analysis makes two requests to the API, one after the other: phone first, then computer. If

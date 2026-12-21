@@ -233,8 +233,19 @@ do Google, que precisa de uma chave sua:
    preço, porque a documentação do PageSpeed que lemos não diz.
 4. Passe a chave pelo ambiente, nunca num arquivo dentro do repositório:
 
+Digitar a chave na linha de comando (mesmo depois de `export`) deixa ela no histórico do shell; o
+`read -rs` pede a chave sem mostrar e sem gravar lá:
+
 ```bash
-PAGESPEED_API_KEY=<sua chave> node apps/cli/dist/bin.js exemplo.com.br --md --out r.md
+read -rs PAGESPEED_API_KEY && export PAGESPEED_API_KEY
+node apps/cli/dist/bin.js exemplo.com.br --md --out r.md
+```
+
+Ou guarde a chave num arquivo fora do repositório, que só você lê, e carregue em cada terminal:
+
+```bash
+# ~/.config/raio-x/pagespeed.env (chmod 600) tem uma linha: export PAGESPEED_API_KEY=...
+source ~/.config/raio-x/pagespeed.env
 ```
 
 Cada análise faz dois pedidos à API, um depois do outro: celular, depois computador. Se o Google
