@@ -178,6 +178,7 @@ export const trackingSeen = (visits: readonly BrowserVisitSnapshot[]): TrackingS
     trackers: TRACKERS.map((tracker) => activityOf(tracker, requests, cookieNames)),
     tagManager: managers.some(({ answered }) => answered),
     incomplete:
-      visits.some((visit) => visit.requestsTruncated) || managers.some(({ answered }) => !answered),
+      visits.some((visit) => visit.requestsTruncated || visit.cookiesTruncated) ||
+      managers.some(({ answered }) => !answered),
   };
 };

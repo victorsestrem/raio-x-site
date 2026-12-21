@@ -77,7 +77,7 @@ const trackerFinding = (
       `${listOf(unsure)}: o pedido não completou nesta rede, então não dá para dizer o que faria.`,
     );
   if (seen.incomplete)
-    return notChecked(rule, "Não deu para ver todos os pedidos que a página fez.");
+    return notChecked(rule, "Não deu para ver todos os pedidos e cookies da página.");
   return passed(rule, `Nenhum dos conhecidos agiu em ${where}, sem clicar em nada.`);
 };
 
@@ -107,6 +107,7 @@ export const beforeConsentCheck = snapshotCheck(
     const { visits } = found;
     const seen = trackingSeen(visits);
     const where = pagesCount(new Set(visits.map(({ pageUrl }) => pageUrl)).size);
+    const more = visits.some((visit) => visit.cookiesTruncated) ? "mais de " : "";
     const cookies = new Set(
       visits.flatMap((visit) => visit.cookies.map(({ name, domain }) => `${name} (${domain})`)),
     );
@@ -116,7 +117,7 @@ export const beforeConsentCheck = snapshotCheck(
       ...toolsFinding(seen),
       ...(cookies.size === 0
         ? []
-        : [passed(storedCookies, `${String(cookies.size)}: ${listOf([...cookies])}.`)]),
+        : [passed(storedCookies, `${more}${String(cookies.size)}: ${listOf([...cookies])}.`)]),
     ];
   },
 );

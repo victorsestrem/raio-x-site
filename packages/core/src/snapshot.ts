@@ -263,6 +263,7 @@ export interface BrowserVisitSnapshot {
   readonly requestsTruncated: boolean;
   /** Names and domains only, never values. */
   readonly cookies: readonly BrowserCookie[];
+  readonly cookiesTruncated: boolean;
   readonly cookieNotice: CookieNotice | null;
   readonly scripts: readonly BrowserScript[];
   /** Once on a phone and once on a computer per page; `null` in the other sizes. */

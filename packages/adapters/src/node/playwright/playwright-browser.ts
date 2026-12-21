@@ -698,6 +698,7 @@ class PlaywrightBrowser implements BrowserPage {
       cookies: cookies
         .slice(0, MAX_COOKIES)
         .map(({ name, domain }) => ({ name: cut(name, 100), domain: cut(domain, 100) })),
+      cookiesTruncated: cookies.length > MAX_COOKIES,
       cookieNotice,
       scripts,
     };

@@ -157,6 +157,7 @@ export const visit = (
     requests: [],
     requestsTruncated: false,
     cookies: [],
+    cookiesTruncated: false,
     cookieNotice: { kind: "none" },
     scripts: [],
     accessibility: null,

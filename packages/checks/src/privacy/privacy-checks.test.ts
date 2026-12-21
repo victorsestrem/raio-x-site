@@ -185,6 +185,15 @@ describe("trackers before consent", () => {
     }
   });
 
+  it("clears nobody when the list of cookies was cut, and says there are more", async () => {
+    const findings = await run(opened({ cookies: [cookie("PHPSESSID")], cookiesTruncated: true }));
+    expect(find(findings, AD)?.status).toBe("not-checked");
+    expect(find(findings, ANALYTICS)?.status).toBe("not-checked");
+    expect(find(findings, "cookies-before-consent")?.evidence).toMatch(/^mais de 1: /);
+    const caught = await run(opened({ cookies: [cookie("_fbp")], cookiesTruncated: true }));
+    expect(find(caught, AD)?.status).toBe("failed");
+  });
+
   it("still reports a tracker it did see when the list was cut", async () => {
     const findings = await run(opened({ requestsTruncated: true, cookies: [cookie("_fbp")] }));
     expect(find(findings, AD)?.status).toBe("failed");

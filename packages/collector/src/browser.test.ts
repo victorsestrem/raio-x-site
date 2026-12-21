@@ -90,6 +90,7 @@ const fakeBrowser = (
         requests: [],
         requestsTruncated: false,
         cookies: [{ name: "sessao", domain: "example.com" }],
+        cookiesTruncated: false,
         cookieNotice: { kind: "none" },
         scripts: request.captureScripts
           ? [{ url: `${request.url}app.js`, body: "x", truncated: false }]

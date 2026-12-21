@@ -2,6 +2,7 @@ import type { BrowserPage, CookieNotice } from "@raio-x-site/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { parseCookieNotice } from "./cookie-notice.js";
+import { MAX_COOKIES } from "./playwright-browser.js";
 import { browserOn, installedEngines, openOn } from "./test-helpers.js";
 
 const FIXED = "position:fixed;bottom:0;left:0;right:0;background:#fff;padding:16px";
@@ -197,9 +198,29 @@ describe.each(engines)("what a page stores before anything is accepted — %s", 
       ]);
       expect(JSON.stringify(visit)).not.toContain("valor-secreto");
       expect(visit.requestsTruncated).toBe(false);
+      expect(visit.cookiesTruncated).toBe(false);
       expect(visit.requests).toContainEqual(
         expect.objectContaining({ url: "https://www.facebook.com/tr/?id=1", outcome: "allowed" }),
       );
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+});
+
+describe.each(engines)("a page that stores too many cookies — %s", (engine) => {
+  it("lists the first ones and says the list was cut", async () => {
+    const browser = await browserOn({
+      "https://muitos.test/": {
+        body: `<!doctype html><title>x</title><script>
+          for (let i = 0; i <= ${String(MAX_COOKIES)}; i++) document.cookie = "c" + i + "=1; path=/";
+        </script>`,
+      },
+    });
+    try {
+      const visit = await openOn(browser, engine, "https://muitos.test/");
+      expect(visit.cookies).toHaveLength(MAX_COOKIES);
+      expect(visit.cookiesTruncated).toBe(true);
     } finally {
       await browser.close();
     }

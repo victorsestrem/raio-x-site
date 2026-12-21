@@ -278,6 +278,8 @@ export interface BrowserVisit {
   readonly requestsTruncated: boolean;
   /** Everything stored in this run, in a session that started empty and never accepted anything. */
   readonly cookies: readonly BrowserCookie[];
+  /** The page stored more cookies than the adapter lists. */
+  readonly cookiesTruncated: boolean;
   /** `null` when the page gave an answer that makes no sense. */
   readonly cookieNotice: CookieNotice | null;
   readonly scripts: readonly BrowserScript[];
