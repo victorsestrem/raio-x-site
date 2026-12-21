@@ -35,6 +35,23 @@ const hinted = (script = "") => `<!doctype html>
 <link rel="prefetch" href="/depois.js">
 </head><body><h1>Pão</h1>${script}</body></html>`;
 
+/**
+ * A shop that measures ads before anyone accepts, with a notice that only lets one accept. The fixture
+ * server answers for facebook.com: no test talks to the real one.
+ */
+const SHOP = `<!doctype html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja da Ana — roupas e entregas em Curitiba</title>
+</head><body style="font-size:18px">
+<h1>Loja da Ana</h1><img src="/vestido.png"><p style="color:#bbb;background:#fff">Só hoje</p>
+<p>Ligue (41) 3333-4444</p>
+<div id="cookie-banner" style="position:fixed;bottom:0;left:0;right:0;background:#eee;padding:16px">
+Usamos cookies para melhorar a sua experiência. <button style="padding:12px">Aceitar todos</button></div>
+<script>
+document.cookie = "_fbp=valor-que-ninguem-pode-ver; path=/";
+new Image().src = "https://www.facebook.com/tr?id=1&ev=PageView";
+</script></body></html>`;
+
 let server: FixtureServer;
 let cwd: string;
 
@@ -42,6 +59,11 @@ beforeAll(async () => {
   server = await startFixtureServer({
     "https://jardim.test/": { headers: HTML, body: START_PAGE },
     "https://jardim.test/robots.txt": { headers: { "content-type": "text/plain" }, body: "" },
+    "https://loja.test/": { headers: HTML, body: SHOP },
+    "https://www.facebook.com/tr?id=1&ev=PageView": {
+      headers: { "content-type": "image/gif" },
+      body: "",
+    },
     "https://fontes.test/": { headers: HTML, body: hinted() },
     "https://fontes.test/depois.js": { body: "" },
     "https://fontes-erro.test/": {
@@ -225,6 +247,36 @@ describe.runIf(chromiumInstalled)("raio-x-site --full — with a real browser", 
     expect(markdown).toContain("oferta");
     expect(markdown).toContain("A página é mais larga que a tela do celular ou do tablet");
     expect(markdown).toContain("O mesmo id aparece mais de uma vez na página");
+  }, 120_000);
+
+  it("audits accessibility, privacy and sales, and never shows the value of a cookie", async () => {
+    const { code, stdout } = await cli(["loja.test", "--max-pages", "1", "--full", "--json"], {
+      createBrowser: fixtureBrowser,
+    });
+    expect(code).toBe(EXIT_OK);
+    const report = JSON.parse(stdout) as {
+      findings: { id: string; status: string; severity: string; evidence: string }[];
+      areas: { area: string; score: number | null }[];
+    };
+    const failed = new Map(
+      report.findings.filter((f) => f.status === "failed").map((f) => [f.id, f]),
+    );
+    for (const id of [
+      "accessibility/image-alt",
+      "accessibility/contrast",
+      "accessibility/page-language",
+      "privacy/notice-reject",
+      "privacy/policy-link",
+      "sales/phone-not-clickable",
+    ])
+      expect([...failed.keys()]).toContain(id);
+    const trackers = failed.get("privacy/ad-trackers-before-consent");
+    expect(trackers?.severity).toBe("high");
+    expect(trackers?.evidence).toContain("Meta Pixel: envio para www.facebook.com, cookie _fbp");
+    expect(stdout).toContain("_fbp (loja.test)");
+    expect(stdout).not.toContain("valor-que-ninguem-pode-ver");
+    for (const area of ["accessibility", "privacy", "sales"])
+      expect(report.areas.find((a) => a.area === area)?.score).toEqual(expect.any(Number));
   }, 120_000);
 
   it.each([

@@ -1,6 +1,6 @@
 import type { Area, Finding, Report, ScreenshotRef, ViewportId } from "@raio-x-site/core";
 
-import { VIEWPORT_LABEL } from "./labels.js";
+import { AREA_LABEL, AREA_NOTE, VIEWPORT_LABEL } from "./labels.js";
 import { escapeMarkdown as md } from "./markdown-escape.js";
 
 /**
@@ -96,3 +96,27 @@ export const frontSection = (report: Report): string[] => {
   if (findings.length === 0) return [];
   return ["## Erros do front", "", ...statusList(findings), ""];
 };
+
+/**
+ * An area at a glance, under the note that says how far its checks go. The `info` findings are left
+ * for the "Informações" section, which shows what was seen and not only a title.
+ */
+const areaSection = (report: Report, area: Area): string[] => {
+  const findings = ofArea(report, area).filter(
+    (f) => f.severity !== "info" || f.status === "not-checked",
+  );
+  if (findings.length === 0) return [];
+  const note = AREA_NOTE[area];
+  return [
+    `## ${AREA_LABEL[area]}`,
+    "",
+    ...(note === undefined ? [] : [note, ""]),
+    ...statusList(findings),
+    "",
+  ];
+};
+
+export const accessibilitySection = (report: Report): string[] =>
+  areaSection(report, "accessibility");
+export const privacySection = (report: Report): string[] => areaSection(report, "privacy");
+export const salesSection = (report: Report): string[] => areaSection(report, "sales");

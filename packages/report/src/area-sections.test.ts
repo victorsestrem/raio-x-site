@@ -1,7 +1,13 @@
 import { buildReport, type Finding, type ScreenshotRef } from "@raio-x-site/core";
 import { describe, expect, it } from "vitest";
 
-import { frontSection, mobileSection } from "./browser-sections.js";
+import {
+  accessibilitySection,
+  frontSection,
+  mobileSection,
+  privacySection,
+  salesSection,
+} from "./area-sections.js";
 import { renderMarkdown } from "./markdown.js";
 
 const finding = (overrides: Partial<Finding>): Finding => ({
@@ -167,6 +173,64 @@ describe("frontSection", () => {
     expect(text).toContain("## Erros do front");
     expect(text).toContain("- **Problema** — Erros no console: 2 erros");
     expect(text).toContain("- **Atenção** — Comentários no HTML: 4 comentários");
+  });
+});
+
+describe("the accessibility, privacy and sales sections", () => {
+  const contrast = finding({
+    id: "accessibility/contrast",
+    area: "accessibility",
+    title: "Texto com pouco contraste",
+    evidence: "/: 3 elementos (<b>.preço</b>)",
+  });
+  const trackers = finding({
+    id: "privacy/ad-trackers-before-consent",
+    area: "privacy",
+    severity: "high",
+    title: "Rastreador de anúncio liga antes do aceite",
+    evidence: "Meta Pixel: cookie _fbp",
+  });
+
+  it("are left out when there is nothing to grade in them", () => {
+    const facts = report([
+      finding({ id: "sales/not-a-business", area: "sales", severity: "info", status: "passed" }),
+    ]);
+    expect(accessibilitySection(facts)).toEqual([]);
+    expect(privacySection(facts)).toEqual([]);
+    expect(salesSection(facts)).toEqual([]);
+  });
+
+  it("say how far an automatic check goes, and escape what came from the site", () => {
+    const text = accessibilitySection(report([contrast])).join("\n");
+    expect(text).toContain("## Acessibilidade");
+    expect(text).toContain("perto de 57%");
+    expect(text).toContain("&lt;b&gt;.preço&lt;/b&gt;");
+  });
+
+  it("say the privacy part is not legal advice, and leave the facts to their own section", () => {
+    const cookies = finding({
+      id: "privacy/cookies-before-consent",
+      area: "privacy",
+      severity: "info",
+      status: "passed",
+      title: "Cookies gravados",
+    });
+    const text = privacySection(report([trackers, cookies])).join("\n");
+    expect(text).toContain("## Privacidade (LGPD)");
+    expect(text).toContain("não é parecer jurídico");
+    expect(text).toContain("- **Problema** — Rastreador de anúncio liga antes do aceite");
+    expect(text).not.toContain("Cookies gravados");
+  });
+
+  it("lists sales opportunities, and appears in the full report in order", () => {
+    const address = finding({ id: "sales/address", area: "sales", title: "Sem endereço" });
+    const markdown = renderMarkdown(report([address, trackers, contrast]));
+    const at = ["## Acessibilidade", "## Privacidade (LGPD)", "## Venda", "## Páginas lidas"].map(
+      (heading) => markdown.indexOf(heading),
+    );
+    expect(at.every((index) => index > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(salesSection(report([address])).join("\n")).toContain("Sem endereço");
   });
 });
 

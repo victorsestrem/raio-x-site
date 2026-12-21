@@ -7,10 +7,10 @@
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 > **Status: em desenvolvimento.** O motor já roda pelo terminal com as conferências de SEO, segurança
-> visível, links quebrados e "de que é feito", e escreve o relatório em Markdown ou JSON; com `--full`,
-> abre também as páginas num navegador de verdade para prints em seis tamanhos, celular e erros do
-> front. Velocidade, acessibilidade, LGPD e a página chegam nas próximas fases. Nada foi publicado no
-> npm ainda.
+> visível, links quebrados, venda e "de que é feito", e escreve o relatório em Markdown ou JSON; com
+> `--full`, abre também as páginas num navegador de verdade para prints em seis tamanhos, celular, erros
+> do front, acessibilidade e LGPD. Velocidade e a página chegam nas próximas fases. Nada foi publicado
+> no npm ainda.
 
 Um **raio-x de site** grátis e de código aberto. Você digita o endereço e recebe um relatório do que dá
 para melhorar — velocidade, SEO, links quebrados, erros do front, segurança visível, celular,
@@ -57,6 +57,11 @@ o motor é limitado de propósito:
   para a leitura das páginas e dos links, não para o `--full`. Nele, imagens, scripts e estilos da
   página carregam em paralelo, como em qualquer navegador. São até 18 aberturas (3 páginas × 6
   tamanhos), uma de cada vez, com pelo menos 1 segundo entre elas.
+- **Cookie só pelo nome:** o relatório mostra o nome e o domínio do cookie, nunca o valor.
+- **Sem sentença sobre a lei:** a parte de privacidade compara o que a página faz antes de qualquer
+  clique com o guia da ANPD, citando a página dele. Não é parecer jurídico.
+- **Acessibilidade só em parte é automática:** o [axe-core](https://github.com/dequelabs/axe-core) acha
+  cerca de 57% dos problemas; resultado limpo não quer dizer que a página é acessível.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
 - **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
   (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`), e o registro dele no RDAP pelo
@@ -81,6 +86,9 @@ corrigir. O que não deu para conferir aparece como tal e nunca baixa a nota.
 | Links          | links internos e externos quebrados, arquivos que não carregam, páginas que respondem erro, redirecionamentos em cadeia                                                                                                                                                                                                                                                                  |
 | Celular        | só com `--full`: página mais larga que a tela, janela que tampa mais da metade da tela do celular, sem menu visível, botões e links pequenos demais para o dedo, letra pequena demais, botão principal só depois de rolar — medido em seis tamanhos (celular e tablet, em pé e deitados, notebook e computador), com os prints no relatório                                              |
 | Erros do front | erros no console do navegador (`--full`), o mesmo `id` usado duas vezes, comentários deixados no HTML (só a contagem), chave secreta à mostra na página ou nos scripts (mostrada mascarada), biblioteca com falha de segurança pública na versão usada (OSV)                                                                                                                             |
+| Acessibilidade | só com `--full`: axe-core com as regras WCAG 2.0, 2.1 e 2.2 (A e AA) no celular e no computador — contraste, texto das imagens, nome de campos, botões e links, idioma, título da página, zoom bloqueado e outras; o que a ferramenta deixa em dúvida é listado para uma pessoa conferir, sem mexer na nota                                                                              |
+| Privacidade    | com `--full`: rastreador de anúncio e de medição que age antes do aceite (Google Ads, Google Analytics, Meta, TikTok, LinkedIn, Hotjar, Clarity), cookies gravados ao abrir a página (só o nome), aviso de cookies sem "rejeitar", com ele menos visível ou com caixa já marcada. Sempre: link para a política de privacidade em português                                               |
+| Venda          | link de WhatsApp, telefone e e-mail, telefone escrito mas não clicável, botão que chama para uma ação, formulário de contato, endereço ou mapa, horário, depoimentos — só em site que parece de um negócio, no máximo com gravidade média                                                                                                                                                |
 | De que é feito | plataforma (CMS), servidor e CDN, bibliotecas com a versão que o endereço do arquivo declara — só informação, sem nota                                                                                                                                                                                                                                                                   |
 
 O certificado é lido por uma conexão TLS, que só o terminal consegue abrir; no Worker ele vai aparecer
@@ -90,7 +98,8 @@ Veja o [ADR 0004](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md).
 Sem `--full`, as conferências que precisam de navegador aparecem como não conferidas ("rode com
 `--full`"), nunca como erro. Os tamanhos de celular abrem no WebKit — o motor de todo navegador do
 iPhone — e os outros no Chromium; sem o WebKit instalado, o celular abre no Chromium e o relatório
-avisa. Veja o [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md).
+avisa. Veja o [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md) e, sobre acessibilidade,
+privacidade e venda, o [ADR 0006](docs/adr/0006-accessibility-privacy-and-sales-checks.md).
 
 ## Arquitetura
 
@@ -132,7 +141,7 @@ flowchart LR
 | -------------------- | --------------------------------------------------------------------------------------------------------------- | --------- |
 | `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node                             | ✅ Fase 0 |
 | `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS, TLS, RDAP, links     | ✅ Fase 1 |
-| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (SEO, segurança, links, de que é feito ✅)     | Fases 1–2 |
+| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (falta a de velocidade)                        | Fases 1–2 |
 | `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS, leitor de TLS, navegador opcional, OSV ✅ | Fases 1–2 |
 | `packages/report`    | Markdown ✅ (o JSON com schema fica no `core`); HTML depois                                                     | Fase 1    |
 | `apps/cli`           | `raio-x-site <url>` com resumo, `--md`, `--json`, `--out` e `--full` (prints) ✅                                | Fases 1–2 |
@@ -143,7 +152,8 @@ Por que assim: [ADR 0001 — monorepo em Ports & Adapters](docs/adr/0001-ports-a
 [ADR 0002 — hospedagem grátis em Cloudflare e GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
 [ADR 0003 — coleta em lotes, leitor de HTML e SSRF em duas camadas](docs/adr/0003-batched-collection-parser-and-ssrf.md)
 [ADR 0004 — porta de TLS opcional, links em lotes e RDAP](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md)
-e [ADR 0005 — porta de navegador opcional, no Playwright](docs/adr/0005-optional-browser-port-and-playwright.md).
+[ADR 0005 — porta de navegador opcional, no Playwright](docs/adr/0005-optional-browser-port-and-playwright.md)
+e [ADR 0006 — acessibilidade, privacidade e venda](docs/adr/0006-accessibility-privacy-and-sales-checks.md).
 
 ## Rodar no seu computador
 
@@ -204,3 +214,7 @@ Siga o [SECURITY.md](SECURITY.md) e avise em particular.
 ## Licença
 
 [MIT](LICENSE) © SestremLabs
+
+As conferências de acessibilidade usam o [axe-core](https://github.com/dequelabs/axe-core), da Deque
+Systems, sob a [MPL-2.0](https://www.mozilla.org/MPL/2.0/): dependência opcional, instalada do npm e
+sem modificação.

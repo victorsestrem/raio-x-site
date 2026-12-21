@@ -4,7 +4,7 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 
 ## Resumo
 
-**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 24 itens ok · 8 não conferidos
+**Nota geral: 45/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 12 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -13,6 +13,9 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 | Erros do site | — | 0 | 3 | 2 | 1 |
 | Segurança | 0/100 | 15 | 7 | 0 | 1 |
 | Celular | — | 0 | 0 | 6 | 0 |
+| Acessibilidade | — | 0 | 0 | 1 | 0 |
+| Venda | 72/100 | 4 | 0 | 0 | 0 |
+| Privacidade (LGPD) | — | 1 | 0 | 3 | 0 |
 | De que é feito | — | 0 | 0 | 0 | 3 |
 
 A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou o principal não pôde ser conferido).
@@ -69,7 +72,7 @@ SEO · `seo/https-redirect`
 - **Por que importa:** Quem digita o endereço sem https, ou clica num link antigo, fica na versão sem cadeado: o navegador marca como "Não seguro" e o Google prefere páginas em https.
 - **Como corrigir:** Configure no servidor ou na hospedagem um redirecionamento permanente (301) de todo http:// para https://.
 
-### Médio (9)
+### Médio (11)
 
 #### Links para outros sites que não abrem mais
 
@@ -86,6 +89,22 @@ Links · `links/resources-broken`
 - **O que vimos:** http://ruim.test/logo.png (404) em /
 - **Por que importa:** Imagem que não carrega vira um quadro vazio; script ou estilo que falta pode quebrar o menu, o formulário ou o visual da página inteira.
 - **Como corrigir:** Suba de novo o arquivo que falta ou corrija o endereço dele no HTML. Se veio de um serviço externo que saiu do ar, troque por outro ou hospede o arquivo no próprio site.
+
+#### Nenhum botão que chame para uma ação
+
+Venda · `sales/call-to-action`
+
+- **O que vimos:** Não encontrado no HTML de 2 páginas.
+- **Por que importa:** Um botão com um verbo claro (“Peça um orçamento”, “Agende uma visita”) diz à pessoa qual é o próximo passo. Sem ele, ela lê e vai embora.
+- **Como corrigir:** Escolha a ação mais importante do site e faça dela um botão em destaque no começo da página, com um verbo no texto.
+
+#### Nenhuma forma de contato à vista
+
+Venda · `sales/contact-channel`
+
+- **O que vimos:** Sem WhatsApp, telefone, e-mail ou formulário no HTML de 2 páginas.
+- **Por que importa:** Quem se interessou precisa achar em segundos como falar com você. Sem um caminho claro, a pessoa procura outro.
+- **Como corrigir:** Ponha no topo e no rodapé de todas as páginas pelo menos um contato que funcione com um toque: WhatsApp, telefone ou e-mail.
 
 #### Cookie sem a marca Secure
 
@@ -143,7 +162,31 @@ SEO · `seo/open-graph`
 - **Por que importa:** Quando alguém manda o link do site, o WhatsApp e as redes montam um cartão com título, texto e imagem a partir das tags Open Graph. Sem elas, o link chega pelado e recebe menos cliques.
 - **Como corrigir:** Na página inicial, adicione &lt;meta property="og:title"&gt;, &lt;meta property="og:description"&gt; e &lt;meta property="og:image"&gt; com o endereço completo (https://…) de uma imagem de 1200×630 px.
 
-### Baixo (11)
+### Baixo (14)
+
+#### Sem link para uma política de privacidade em português
+
+Privacidade (LGPD) · `privacy/policy-link`
+
+- **O que vimos:** Nenhum link de política nas páginas lidas.
+- **Por que importa:** A pessoa tem direito a informação “clara, adequada e ostensiva” sobre o que é feito com os dados dela (Lei 13.709/2018, art. 9º). A política é o lugar comum para isso, e quem visita o site daqui precisa entender o que está escrito.
+- **Como corrigir:** Escreva, em português simples, quais dados o site guarda, para quê, por quanto tempo e como pedir para apagar. Ponha o link no rodapé de todas as páginas.
+
+#### Sem endereço nem mapa
+
+Venda · `sales/address`
+
+- **O que vimos:** Não encontrado no HTML de 2 páginas.
+- **Por que importa:** O endereço mostra que o negócio existe de verdade e ajuda quem procura algo perto. Quem atende só pela internet pode dizer isso.
+- **Como corrigir:** Escreva o endereço completo no rodapé, com link para o mapa. Se não atende no local, diga a região atendida.
+
+#### Sem depoimentos ou avaliações
+
+Venda · `sales/testimonials`
+
+- **O que vimos:** Não encontrado no HTML de 2 páginas.
+- **Por que importa:** A opinião de outros clientes ajuda quem ainda não conhece o negócio a confiar nele.
+- **Como corrigir:** Mostre de dois a cinco depoimentos reais, com o nome de quem deu e a autorização da pessoa.
 
 #### Falta X-Content-Type-Options: nosniff
 
@@ -237,6 +280,12 @@ SEO · `seo/www-unreachable`
 
 - **Não conferido** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 
+## Acessibilidade
+
+A conferência automática (axe-core, regras WCAG 2.2 A e AA) acha perto de 57% dos problemas de acessibilidade, segundo a Deque, que a mantém. O resto só aparece testando com pessoas, teclado e leitor de tela.
+
+- **Não conferido** — Conferência automática de acessibilidade: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+
 ## Erros do front
 
 - **Ok** — Nenhuma chave secreta conhecida no código público
@@ -245,6 +294,22 @@ SEO · `seo/www-unreachable`
 - **Ok** — Nenhum comentário no código da página
 - **Não conferido** — A página mostra erros no console do navegador: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Não conferido** — Biblioteca com falha de segurança pública na versão usada: Sem versão no nome do arquivo ou da pasta, não dá para consultar sem adivinhar: jQuery (não conferido: versão por parâmetro).
+
+## Privacidade (LGPD)
+
+Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
+
+- **Problema** — Sem link para uma política de privacidade em português: Nenhum link de política nas páginas lidas.
+- **Não conferido** — Rastreador de anúncio liga antes do aceite de cookies: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Não conferido** — Medição de visitas liga antes do aceite de cookies: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Não conferido** — Aviso de cookies: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+
+## Venda
+
+- **Problema** — Nenhum botão que chame para uma ação: Não encontrado no HTML de 2 páginas.
+- **Problema** — Nenhuma forma de contato à vista: Sem WhatsApp, telefone, e-mail ou formulário no HTML de 2 páginas.
+- **Problema** — Sem endereço nem mapa: Não encontrado no HTML de 2 páginas.
+- **Problema** — Sem depoimentos ou avaliações: Não encontrado no HTML de 2 páginas.
 
 ## Informações (não entram na nota)
 
@@ -256,6 +321,7 @@ SEO · `seo/www-unreachable`
 
 ## Não conferido (não entra na nota)
 
+- **Conferência automática de acessibilidade** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **A página mostra erros no console do navegador** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Biblioteca com falha de segurança pública na versão usada** — Sem versão no nome do arquivo ou da pasta, não dá para consultar sem adivinhar: jQuery (não conferido: versão por parâmetro).
 - **O botão principal só aparece depois de rolar, no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
@@ -264,6 +330,9 @@ SEO · `seo/www-unreachable`
 - **Sem menu visível no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Botões e links pequenos demais para o dedo no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Letra pequena demais para ler no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Rastreador de anúncio liga antes do aceite de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Medição de visitas liga antes do aceite de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Aviso de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 
 <details>
 <summary>O que está certo (24 itens)</summary>

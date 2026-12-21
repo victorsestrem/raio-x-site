@@ -1,0 +1,118 @@
+# ADR 0006 — Accessibility, privacy and sales checks
+
+- **Status:** accepted
+- **Date:** 2026-12-21
+
+## Context
+
+Phase 2b adds three areas to the report: can everyone use the page, what does it do with a visitor's
+data before they accept anything, and does it help someone to buy. The first two need the browser of
+[ADR 0005](0005-optional-browser-port-and-playwright.md); the third is readable from the HTML.
+
+All three are easy to get wrong in the same way: by stating more than was seen. An accessibility
+scanner that says "accessible", a privacy scanner that says "illegal", or a sales check that punishes a
+personal blog for having no opening hours would each be worse than no check. The ethics rules still
+hold: the browser only looks, and never clicks, accepts, fills in or scrolls.
+
+## Decision
+
+### 1. axe-core, run inside the page the browser already opened
+
+[axe-core](https://github.com/dequelabs/axe-core) 4.14.1 (MPL-2.0, used unmodified as a dependency) is an **optional
+dependency** of the adapters, loaded with a dynamic `import()` only when an audit is asked for. It is
+injected by script evaluation, not by a `<script>` tag, so a page with a strict CSP is audited too, and
+nothing is added to the page's requests.
+
+It runs **last**, after the layout measures and the screenshot, on two sizes of each page: phone
+portrait and laptop. The rules are WCAG 2.0, 2.1 and 2.2, levels A and AA. A deadline, an exception or
+an answer in an unexpected shape becomes "not checked" with the reason; the page being audited is
+hostile until proven otherwise, so its answer is parsed and capped like any other input.
+
+| axe-core impact        | Our severity |
+| ---------------------- | ------------ |
+| `critical`             | high         |
+| `serious`              | medium       |
+| `moderate`, `minor`    | low          |
+| none given by the rule | low          |
+
+One step lower than the names suggest, because our `critical` is kept for a site that is down, unsafe
+or out of Google. Eight groups of rules have their own text in plain Portuguese; the others share one
+finding that lists them. Elements axe-core is unsure about (`incomplete`) are listed for a person to
+check and cost nothing.
+
+The report always says that an automatic check finds
+[about 57% of the problems](https://github.com/dequelabs/axe-core),
+and never that a page is accessible.
+
+### 2. Privacy: only what a request or a cookie proves
+
+A tracker is reported when, in a clean session where nothing was touched, **a request that sends data
+was answered** or **a cookie only that tool writes exists**. A cookie travels through the code as name and domain;
+its value is dropped in the adapter and never reaches the snapshot.
+
+| Seen                                                                        | Reported as                    |
+| --------------------------------------------------------------------------- | ------------------------------ |
+| Ad tracker (Google Ads, Meta, TikTok, LinkedIn) sent data or wrote a cookie | high                           |
+| Analytics (Google Analytics, Hotjar, Clarity) did                           | medium                         |
+| Google Tag Manager, or a tool's script, loaded and sent nothing             | information                    |
+| Google ping that says consent is denied (`gcs`), without a cookie           | information                    |
+| Any other cookie                                                            | information, listed by name    |
+| A tracker's request that was blocked or failed                              | not checked: it proves nothing |
+| No tracker, but the list of requests was cut                                | not checked                    |
+
+Addresses are matched by exact host or by a dot before the domain, so `facebook.com.evil.test` is
+nobody. Patterns are narrow: an embedded YouTube video also talks to `doubleclick.net`, and that is not
+Google Ads.
+
+**Cookie notice.** Its absence is never a problem, since the ANPD guide does not make it mandatory. When there is one
+on the first screen, three things are read: a visible way to refuse, similar prominence, and boxes that
+come ticked. Prominence is compared only by what anyone can check on the screen: whether both look like
+buttons, height (at least 75%) and letter size (at least 85%). Colors are not judged. A notice in an
+iframe or a closed shadow root, or a known consent tool that loaded without a notice we recognize, is
+"not checked", never "missing".
+
+**Tone.** Findings cite the guide _Cookies e proteção de dados pessoais_ (ANPD, v1.0, Oct 2022) with the page,
+and say "goes against the guidance" or "good practice". They never say "illegal", which a test enforces, and the
+section states it is not legal advice.
+
+### 3. Sales signals are extracted once, by the collector
+
+`PageDocument.sales` holds what the parser saw: contact links, phones, address, hours, forms,
+testimonials, the first call to action. The checks only decide. Every pattern has bounded repetitions, and a
+test feeds it text made to slow it down.
+
+- **Nothing is above medium.** A missing item is an opportunity, not a defect.
+- **A site must look like a business to be graded**: one strong sign (WhatsApp or phone link, map, business data
+  in JSON-LD) or two weak ones (words such as "orçamento" or "encomenda", a price, a phone in the text).
+  Otherwise the area has one line of information and no score.
+- A `wa.me/?text=…` link shares the page; it is not a contact.
+- A page whose HTML is only a container for JavaScript is "not checked".
+
+### 4. Anchors
+
+Accessibility is graded only when its audit ran, and privacy only when the trackers were looked for
+(`AREA_ANCHOR`). Without `--full`, a link to a policy would otherwise be worth 100 in privacy.
+
+## Known limits
+
+- **Accessibility does not enter iframes**, and pages behind a login or a click are not seen.
+- **What a page does later is not seen.** Trackers that wait for a scroll, a click or more than the
+  settle time after `load` are missed.
+- **Some addresses were not confirmed in official documentation.** Those of TikTok and LinkedIn, the
+  meaning of `gcs` and the selectors of the consent tools come from third parties or from experience.
+  A mistake there makes the check miss something, or list it as information.
+- **A tracker proxied through the site's own domain** is recognized only for Google Analytics, by its
+  path and property id, or by its cookies.
+- **A closed shadow root** is invisible: it is recognized by the name of its host element, when it has
+  a telling one. If not, the notice is reported as not seen.
+- **Sales signals are read from the HTML.** A WhatsApp button that a script adds is seen only when the HTML
+  already carries it in some form.
+- **The overall score is a plain mean of the graded areas**, so a new area with mild penalties can raise the score of a
+  site that does badly in the others.
+
+## Consequences
+
+- `pnpm install` gets `axe-core` (no dependencies of its own). An install without optional dependencies
+  still works, with accessibility reported as not checked.
+- A run with `--full` audits each page twice, up to 10 seconds each; on the test pages it takes well under a second.
+- A run without `--full` gains the sales area and the policy link.

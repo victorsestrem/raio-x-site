@@ -7,9 +7,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Status: in development.** The engine runs from the command line with the SEO, visible security,
-> broken links and "built with" checks, and writes a Markdown or JSON report; with `--full` it also
-> opens the pages in a real browser for screenshots in six sizes, mobile layout and front-end errors.
-> Speed, accessibility, privacy and the web page land in the next phases. Nothing is published to npm yet.
+> broken links, sales and "built with" checks, and writes a Markdown or JSON report; with `--full` it also
+> opens the pages in a real browser for screenshots in six sizes, mobile layout, front-end errors,
+> accessibility and privacy. Speed and the web page land in the next phases. Nothing is published to npm yet.
 
 A free, open source **website check-up**. Type an address and get a report on what can be improved —
 speed, SEO, broken links, front-end errors, visible security, mobile layout, accessibility, sales
@@ -56,6 +56,11 @@ verification, so the engine is deliberately limited:
   pages and links, not for `--full`. There, the images, scripts and styles of a page load in parallel,
   as in any browser. That is up to 18 openings (3 pages × 6 sizes), one at a time, at least 1 second
   apart.
+- **Cookies by name only:** the report shows the name and domain of a cookie, never its value.
+- **No verdicts on the law:** the privacy part compares what the page does before any click with the
+  guide of the Brazilian data protection authority (ANPD), quoting the page. It is not legal advice.
+- **Accessibility is only partly automatic:** [axe-core](https://github.com/dequelabs/axe-core) finds
+  about 57% of the problems, so a clean result does not mean the page is accessible.
 - **Reports, never exploits:** every finding says what is wrong and how to fix it — never how to
   attack it.
 - **Third parties:** the analyzed domain is looked up in the public DNS-over-HTTPS resolvers of
@@ -74,14 +79,17 @@ every redirect, pacing checked with a fake clock, and robots.txt honoured for ev
 Every finding has an id (`<area>/<slug>`), a severity, the evidence seen, why it matters and how to
 fix it. What could not be checked is listed as such and never lowers a score.
 
-| Area       | Checks                                                                                                                                                                                                                                                                                                                                    |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SEO        | title and description, headings, `lang`, canonical, `noindex`, robots.txt, sitemap, https and www, Open Graph and X cards, favicon, structured data, duplicate titles and descriptions                                                                                                                                                    |
-| Security   | https and the http→https redirect, TLS certificate (expired, untrusted, expiring, old protocol), HSTS, CSP, frame protection, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, server version exposed, cookie flags (names only, never values), forms posting over http, mixed content, SPF, DMARC, domain expiry       |
-| Links      | broken internal and external links, files that do not load, pages that answer an error, redirect chains                                                                                                                                                                                                                                   |
-| Mobile     | `--full` only: page wider than the screen, pop-up covering more than half of the phone screen, no visible menu, buttons and links too small for a finger, text too small to read, main button only below the fold — measured in six sizes (phone and tablet, portrait and landscape, laptop, desktop), with the screenshots in the report |
-| Front-end  | errors in the browser console (`--full`), the same `id` used twice, HTML comments left in the page (count only), secret keys exposed in the page or its scripts (shown masked), libraries with a public vulnerability in the version used (OSV)                                                                                           |
-| Built with | CMS, server and CDN, libraries with the version their file address declares — information only, no score                                                                                                                                                                                                                                  |
+| Area          | Checks                                                                                                                                                                                                                                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEO           | title and description, headings, `lang`, canonical, `noindex`, robots.txt, sitemap, https and www, Open Graph and X cards, favicon, structured data, duplicate titles and descriptions                                                                                                                                                    |
+| Security      | https and the http→https redirect, TLS certificate (expired, untrusted, expiring, old protocol), HSTS, CSP, frame protection, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, server version exposed, cookie flags (names only, never values), forms posting over http, mixed content, SPF, DMARC, domain expiry       |
+| Links         | broken internal and external links, files that do not load, pages that answer an error, redirect chains                                                                                                                                                                                                                                   |
+| Mobile        | `--full` only: page wider than the screen, pop-up covering more than half of the phone screen, no visible menu, buttons and links too small for a finger, text too small to read, main button only below the fold — measured in six sizes (phone and tablet, portrait and landscape, laptop, desktop), with the screenshots in the report |
+| Front-end     | errors in the browser console (`--full`), the same `id` used twice, HTML comments left in the page (count only), secret keys exposed in the page or its scripts (shown masked), libraries with a public vulnerability in the version used (OSV)                                                                                           |
+| Accessibility | `--full` only: axe-core with the WCAG 2.0, 2.1 and 2.2 rules (A and AA) on a phone and a computer — contrast, image descriptions, field, button and link names, language, page title, blocked zoom and others; what the tool is unsure about is listed for a person to check, without touching the score                                  |
+| Privacy       | `--full`: ad and analytics trackers that act before consent (Google Ads, Google Analytics, Meta, TikTok, LinkedIn, Hotjar, Clarity), cookies stored on opening the page (names only), a cookie notice without "reject", with a less visible one or with boxes already ticked. Always: link to a privacy policy in Portuguese              |
+| Sales         | WhatsApp, phone and e-mail links, phone written but not clickable, a call to action, contact form, address or map, opening hours, testimonials — only for sites that look like a business, never above medium                                                                                                                             |
+| Built with    | CMS, server and CDN, libraries with the version their file address declares — information only, no score                                                                                                                                                                                                                                  |
 
 The certificate is read over a TLS connection, which only the CLI can open; on the Worker it will be
 reported as not checked. DKIM cannot be seen from outside (its selector is private), so it is shown
@@ -90,7 +98,8 @@ as information. See [ADR 0004](docs/adr/0004-optional-tls-port-batched-links-and
 Without `--full`, the checks that need a browser are listed as not checked ("run with `--full`"), never
 as an error. The phone sizes open in WebKit — the engine of every browser on the iPhone — and the
 others in Chromium; when WebKit is not installed, the phone sizes open in Chromium and the report says
-so. See [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md).
+so. See [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md), and
+[ADR 0006](docs/adr/0006-accessibility-privacy-and-sales-checks.md) for accessibility, privacy and sales.
 
 ## Architecture
 
@@ -132,7 +141,7 @@ flowchart LR
 | -------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
 | `packages/core`      | Domain: `Check`, `Finding`, `Severity`, scoring, `Result`, ports. No I/O, no Node APIs                            | ✅ Phase 0 |
 | `packages/collector` | Builds the snapshot in resumable batches: pages, robots.txt, sitemap, redirects, DNS, TLS, RDAP, links            | ✅ Phase 1 |
-| `packages/checks`    | One folder per area; each check is a pure function over a snapshot (SEO, security, links, built with ✅)          | Phase 1–2  |
+| `packages/checks`    | One folder per area; each check is a pure function over a snapshot (speed is what is left)                        | Phase 1–2  |
 | `packages/adapters`  | Polite HTTP with two-layer SSRF protection, DNS over HTTPS, TLS reader, optional browser, OSV ✅; PageSpeed later | Phase 1–2  |
 | `packages/report`    | Markdown ✅ (JSON with schema lives in `core`); HTML later                                                        | Phase 1    |
 | `apps/cli`           | `raio-x-site <url>` with a summary, `--md`, `--json`, `--out` and `--full` (screenshots) ✅                       | Phase 1–2  |
@@ -143,7 +152,8 @@ Why these choices: [ADR 0001 — Ports & Adapters monorepo](docs/adr/0001-ports-
 [ADR 0002 — Free hosting on Cloudflare and GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
 [ADR 0003 — Batched collection, HTML parser and SSRF in two layers](docs/adr/0003-batched-collection-parser-and-ssrf.md)
 [ADR 0004 — Optional TLS port, links checked in batches, RDAP](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md)
-and [ADR 0005 — Optional browser port on Playwright](docs/adr/0005-optional-browser-port-and-playwright.md).
+[ADR 0005 — Optional browser port on Playwright](docs/adr/0005-optional-browser-port-and-playwright.md)
+and [ADR 0006 — Accessibility, privacy and sales checks](docs/adr/0006-accessibility-privacy-and-sales-checks.md).
 
 Engineering practices: TypeScript `strict` with `noUncheckedIndexedAccess` and
 `exactOptionalPropertyTypes`, typed errors (`Result`) instead of exceptions, ESLint
@@ -192,6 +202,7 @@ Nota geral: 73/100
   SEO            70/100   6 problemas · 17 ok
   Links         100/100   0 problemas · 5 ok
   Segurança      48/100   7 problemas · 16 ok
+  Venda          72/100   4 problemas · 0 ok
 
 De que é feito:
   Plataforma do site não identificada
@@ -199,6 +210,12 @@ De que é feito:
   Nenhuma biblioteca conhecida identificada
 
 Problemas, do mais grave ao mais leve:
+  [MÉDIO]   Nenhum botão que chame para uma ação
+            Não encontrado no HTML de 3 páginas.
+            Como corrigir: Escolha a ação mais importante do site e faça dela um botão em destaque no começo da página, com um verbo no texto.
+  [MÉDIO]   Nenhuma forma de contato à vista
+            Sem WhatsApp, telefone, e-mail ou formulário no HTML de 3 páginas.
+            Como corrigir: Ponha no topo e no rodapé de todas as páginas pelo menos um contato que funcione com um toque: WhatsApp, telefone ou e-mail.
   [MÉDIO]   Falta a política de segurança de conteúdo (CSP)
             Sem Content-Security-Policy na página inicial.
             Como corrigir: Comece com Content-Security-Policy-Report-Only para ver o que o site carrega, ajuste a lista e depois troque para Content-Security-Policy. Um começo comum: default-src 'self'; frame-ancestors 'self'.
@@ -214,6 +231,15 @@ Problemas, do mais grave ao mais leve:
   [MÉDIO]   Páginas diferentes com o mesmo título
             “Padaria Pão Quente — pães artesanais em Curitiba” em /, /cardapio
             Como corrigir: Escreva um título diferente para cada página, dizendo o que só aquela página tem.
+  [BAIXO]   Sem link para uma política de privacidade em português
+            Nenhum link de política nas páginas lidas.
+            Como corrigir: Escreva, em português simples, quais dados o site guarda, para quê, por quanto tempo e como pedir para apagar. Ponha o link no rodapé de todas as páginas.
+  [BAIXO]   Sem endereço nem mapa
+            Não encontrado no HTML de 3 páginas.
+            Como corrigir: Escreva o endereço completo no rodapé, com link para o mapa. Se não atende no local, diga a região atendida.
+  [BAIXO]   Sem depoimentos ou avaliações
+            Não encontrado no HTML de 3 páginas.
+            Como corrigir: Mostre de dois a cinco depoimentos reais, com o nome de quem deu e a autorização da pessoa.
   [BAIXO]   Falta X-Content-Type-Options: nosniff
             Sem X-Content-Type-Options na página inicial.
             Como corrigir: Envie X-Content-Type-Options: nosniff em todas as respostas.
@@ -239,8 +265,11 @@ Problemas, do mais grave ao mais leve:
             Sem <meta name="twitter:card">.
             Como corrigir: Adicione <meta name="twitter:card" content="summary_large_image">. O X aproveita o og:title, og:description e og:image.
 
+Bom saber:
+  Privacidade (LGPD): Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
+
 Não conferido (não entra na nota):
-  - 7 itens: A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular
+  - 11 itens: Conferência automática de acessibilidade; A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular; Rastreador de anúncio liga antes do aceite de cookies; Medição de visitas liga antes do aceite de cookies; Aviso de cookies
     Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 
 Páginas lidas:
@@ -261,7 +290,7 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 
 ## Resumo
 
-**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 24 itens ok · 8 não conferidos
+**Nota geral: 45/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 12 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -270,6 +299,9 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 | Erros do site | — | 0 | 3 | 2 | 1 |
 | Segurança | 0/100 | 15 | 7 | 0 | 1 |
 | Celular | — | 0 | 0 | 6 | 0 |
+| Acessibilidade | — | 0 | 0 | 1 | 0 |
+| Venda | 72/100 | 4 | 0 | 0 | 0 |
+| Privacidade (LGPD) | — | 1 | 0 | 3 | 0 |
 | De que é feito | — | 0 | 0 | 0 | 3 |
 
 A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou o principal não pôde ser conferido).
@@ -308,12 +340,15 @@ were not checked. Real output from the end-to-end test
 console error and a repeated `id` (excerpt):
 
 ```text
-Nota geral: 66/100
-  SEO            46/100   8 problemas · 11 ok
-  Links         100/100   0 problemas · 5 ok
-  Erros do site  86/100   2 problemas · 3 ok
-  Segurança      18/100   9 problemas · 6 ok
-  Celular        80/100   2 problemas · 3 ok
+Nota geral: 75/100
+  SEO                 46/100   8 problemas · 11 ok
+  Links              100/100   0 problemas · 5 ok
+  Erros do site       86/100   2 problemas · 3 ok
+  Segurança           18/100   9 problemas · 6 ok
+  Celular             80/100   2 problemas · 3 ok
+  Acessibilidade     100/100   0 problemas · 9 ok
+  Venda               72/100   4 problemas · 0 ok
+  Privacidade (LGPD)  96/100   1 problema · 2 ok
 …
   [MÉDIO]   A página mostra erros no console do navegador
             1 erro(s) diferente(s): "falha ao carregar o carrinho" (em /).
@@ -342,3 +377,6 @@ check. Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Found a vulnerabil
 ## License
 
 [MIT](LICENSE) © SestremLabs
+
+The accessibility checks use [axe-core](https://github.com/dequelabs/axe-core) by Deque Systems, under the
+[MPL-2.0](https://www.mozilla.org/MPL/2.0/): an optional dependency, installed from npm and not modified.
