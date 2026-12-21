@@ -95,7 +95,7 @@ export const TRACKERS: readonly Tracker[] = [
     name: "Microsoft Clarity",
     kind: "analytics",
     sends: (url) => at(url, "clarity.ms", /^\/collect$/),
-    loads: (url) => at(url, "clarity.ms", /^\/(?:tag\/|s\/)|\.js$/),
+    loads: (url) => at(url, "clarity.ms", /^\/(?:tag|s)\//) || at(url, "clarity.ms", /\.js$/),
     cookies: /^_cl(?:ck|sk)$/,
   },
 ];
