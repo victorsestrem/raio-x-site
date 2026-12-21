@@ -65,32 +65,34 @@ const serve = async (
 const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
 
 /** One hostile page per way out of the browser; each one aims at the internal server. */
-const ATTACKS: Readonly<Record<string, (internal: string) => string>> = {
-  image: (to) => `<img src="http://${to}/image">`,
-  iframe: (to) => `<iframe src="http://${to}/iframe"></iframe>`,
-  "iframe of a redirect": () => `<iframe src="/hop1"></iframe>`,
-  fetch: (to) => `<script>fetch("http://${to}/fetch").catch(() => {})</script>`,
-  "send-beacon": (to) => `<script>navigator.sendBeacon("http://${to}/beacon", "x")</script>`,
-  websocket: (to) => `<script>new WebSocket("ws://${to}/ws")</script>`,
-  "websocket in an iframe": (to) =>
-    `<iframe srcdoc="<script>new WebSocket('ws://${to}/ws-iframe')</script>"></iframe>`,
-  "event source": (to) => `<script>new EventSource("http://${to}/events")</script>`,
-  "fetch in a worker": (to) =>
-    `<script>new Worker(URL.createObjectURL(new Blob(['fetch("http://${to}/worker-fetch").catch(() => {})'])))</script>`,
-  "websocket in a worker": (to) =>
-    `<script>new Worker(URL.createObjectURL(new Blob(['new WebSocket("ws://${to}/worker-ws")'])))</script>`,
-  "fetch in a shared worker": (to) =>
-    `<script>new SharedWorker(URL.createObjectURL(new Blob(['fetch("http://${to}/shared-fetch").catch(() => {})'])))</script>`,
-  "image behind two redirects": () => `<img src="/hop1">`,
-  "fetch behind two redirects": () => `<script>fetch("/hop1").catch(() => {})</script>`,
-  "redirect in a worker": () =>
-    `<script>new Worker(URL.createObjectURL(new Blob(['fetch("' + location.origin + '/hop1", {mode: "no-cors"}).catch(() => {})'])))</script>`,
-  preconnect: (to) => `<link rel="preconnect" href="http://${to}">`,
-  prefetch: (to) => `<link rel="prefetch" href="http://${to}/prefetch">`,
-  popup: (to) => `<script>window.open("http://${to}/popup")</script>`,
-  "page navigation": (to) =>
-    `<script>setTimeout(() => { location.href = "http://${to}/navigate" }, 50)</script>`,
-};
+const ATTACKS = new Map<string, (internal: string) => string>(
+  Object.entries({
+    image: (to) => `<img src="http://${to}/image">`,
+    iframe: (to) => `<iframe src="http://${to}/iframe"></iframe>`,
+    "iframe of a redirect": () => `<iframe src="/hop1"></iframe>`,
+    fetch: (to) => `<script>fetch("http://${to}/fetch").catch(() => {})</script>`,
+    "send-beacon": (to) => `<script>navigator.sendBeacon("http://${to}/beacon", "x")</script>`,
+    websocket: (to) => `<script>new WebSocket("ws://${to}/ws")</script>`,
+    "websocket in an iframe": (to) =>
+      `<iframe srcdoc="<script>new WebSocket('ws://${to}/ws-iframe')</script>"></iframe>`,
+    "event source": (to) => `<script>new EventSource("http://${to}/events")</script>`,
+    "fetch in a worker": (to) =>
+      `<script>new Worker(URL.createObjectURL(new Blob(['fetch("http://${to}/worker-fetch").catch(() => {})'])))</script>`,
+    "websocket in a worker": (to) =>
+      `<script>new Worker(URL.createObjectURL(new Blob(['new WebSocket("ws://${to}/worker-ws")'])))</script>`,
+    "fetch in a shared worker": (to) =>
+      `<script>new SharedWorker(URL.createObjectURL(new Blob(['fetch("http://${to}/shared-fetch").catch(() => {})'])))</script>`,
+    "image behind two redirects": () => `<img src="/hop1">`,
+    "fetch behind two redirects": () => `<script>fetch("/hop1").catch(() => {})</script>`,
+    "redirect in a worker": () =>
+      `<script>new Worker(URL.createObjectURL(new Blob(['fetch("' + location.origin + '/hop1", {mode: "no-cors"}).catch(() => {})'])))</script>`,
+    preconnect: (to) => `<link rel="preconnect" href="http://${to}">`,
+    prefetch: (to) => `<link rel="prefetch" href="http://${to}/prefetch">`,
+    popup: (to) => `<script>window.open("http://${to}/popup")</script>`,
+    "page navigation": (to) =>
+      `<script>setTimeout(() => { location.href = "http://${to}/navigate" }, 50)</script>`,
+  }),
+);
 
 for (const { engine, inert, available } of ENGINES) {
   describe.runIf(available)(`no way out to an internal address — ${engine}`, () => {
@@ -144,8 +146,8 @@ for (const { engine, inert, available } of ENGINES) {
               fetch(name, options).then((r) => r.text()).then((t) => console.error("read: " + t), () => {});
           </script>`);
         if (path === "/loops") return html(`<img src="/loop">`);
-        const attack = ATTACKS[decodeURIComponent(path.replace("/attack/", ""))];
-        if (attack === undefined) return res.writeHead(404).end();
+        const attack = ATTACKS.get(decodeURIComponent(path.replace("/attack/", "")));
+        if (typeof attack !== "function") return res.writeHead(404).end();
         return html(attack(target));
       });
       origin = `http://127.0.0.1:${String(site.port)}`;
@@ -188,7 +190,7 @@ for (const { engine, inert, available } of ENGINES) {
       const plain = await real[engine].launch({ headless: true });
       const harmless: string[] = [];
       try {
-        for (const name of Object.keys(ATTACKS)) {
+        for (const name of ATTACKS.keys()) {
           internal.hits.length = 0;
           const page = await plain.newPage();
           await page.goto(`${origin}/attack/${encodeURIComponent(name)}`).catch(() => undefined);
@@ -205,7 +207,7 @@ for (const { engine, inert, available } of ENGINES) {
       expect(harmless.filter((name) => !inert.some((i) => i === name))).toEqual([]);
     }, 60_000);
 
-    it.each(Object.keys(ATTACKS))(
+    it.each([...ATTACKS.keys()])(
       "%s never reaches it",
       async (name) => {
         internal.hits.length = 0;
