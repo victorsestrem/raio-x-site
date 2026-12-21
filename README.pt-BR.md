@@ -9,8 +9,8 @@
 > **Status: em desenvolvimento.** O motor já roda pelo terminal com as conferências de SEO, segurança
 > visível, links quebrados, venda e "de que é feito", e escreve o relatório em Markdown ou JSON; com
 > `--full`, abre também as páginas num navegador de verdade para prints em seis tamanhos, celular, erros
-> do front, acessibilidade e LGPD. Velocidade e a página chegam nas próximas fases. Nada foi publicado
-> no npm ainda.
+> do front, acessibilidade e LGPD, e com uma chave grátis do Google dá nota de velocidade pelo PageSpeed
+> Insights. A página chega na Fase 3. Nada foi publicado no npm ainda.
 
 Um **raio-x de site** grátis e de código aberto. Você digita o endereço e recebe um relatório do que dá
 para melhorar — velocidade, SEO, links quebrados, erros do front, segurança visível, celular,
@@ -48,6 +48,10 @@ o motor é limitado de propósito:
   (sair, descadastrar, pôr no carrinho, apagar) nunca é pedido, a fase de links para depois de 120
   segundos, e site que recusa robôs (401, 403, 429, 999) aparece como não conferido, nunca como
   quebrado.
+- **Velocidade, pelo Google:** com a `PAGESPEED_API_KEY`, o endereço da página inicial vai duas vezes
+  para o PageSpeed Insights do Google (celular, depois computador), só depois de passar na mesma
+  conferência de endereço público de todo pedido; aí os servidores do Google abrem a página. A chave
+  é lida do ambiente e nunca aparece em relatório, erro ou registro.
 - **No navegador (`--full`), só olhando:** a página inicial e no máximo duas internas já lidas, em seis
   tamanhos de tela. O navegador nunca clica, digita, rola para disparar coisa, aceita aviso de cookie
   nem baixa arquivo; espera um pouco depois de a página carregar, tira o print e mede o layout. O
@@ -86,6 +90,7 @@ corrigir. O que não deu para conferir aparece como tal e nunca baixa a nota.
 
 | Área           | Conferências                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Velocidade     | com chave do PageSpeed: nota de laboratório do Google no celular e no computador, LCP e CLS, peso da página, imagens, fontes, JavaScript e CSS não usados, entrega do HTML (compressão, servidor, redirecionamento), cache — e, à parte, o que visitantes reais viram nos últimos 28 dias, quando o Google tem visitas suficientes                                                       |
 | SEO            | título e descrição, títulos h1–h6, `lang`, canônico, `noindex`, robots.txt, sitemap, https e www, Open Graph e cartão do X, favicon, dados estruturados, títulos e descrições repetidos                                                                                                                                                                                                  |
 | Segurança      | https e o redirecionamento de http para https, certificado TLS (vencido, não reconhecido, vencendo, protocolo antigo), HSTS, CSP, proteção contra iframe, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, versão do servidor à mostra, marcas dos cookies (só o nome, nunca o valor), formulário enviando por http, conteúdo misto, SPF, DMARC, vencimento do domínio |
 | Links          | links internos e externos quebrados, arquivos que não carregam, páginas que respondem erro, redirecionamentos em cadeia                                                                                                                                                                                                                                                                  |
@@ -105,6 +110,10 @@ Sem `--full`, as conferências que precisam de navegador aparecem como não conf
 iPhone — e os outros no Chromium; sem o WebKit instalado, o celular abre no Chromium e o relatório
 avisa. Veja o [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md) e, sobre acessibilidade,
 privacidade e venda, o [ADR 0006](docs/adr/0006-accessibility-privacy-and-sales-checks.md).
+
+Sem chave do PageSpeed, a área de velocidade aparece como não conferida, com uma linha dizendo como
+criar a chave, e fica sem nota: a nota geral não muda. Veja o
+[ADR 0007](docs/adr/0007-pagespeed-port-and-speed-area.md).
 
 ## Arquitetura
 
@@ -142,16 +151,16 @@ flowchart LR
   REP --> CORE
 ```
 
-| Pacote / app         | Papel                                                                                                           | Situação  |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- | --------- |
-| `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node                             | ✅ Fase 0 |
-| `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS, TLS, RDAP, links     | ✅ Fase 1 |
-| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (falta a de velocidade)                        | Fases 1–2 |
-| `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS, leitor de TLS, navegador opcional, OSV ✅ | Fases 1–2 |
-| `packages/report`    | Markdown ✅ (o JSON com schema fica no `core`); HTML depois                                                     | Fase 1    |
-| `apps/cli`           | `raio-x-site <url>` com resumo, `--md`, `--json`, `--out` e `--full` (prints) ✅                                | Fases 1–2 |
-| `apps/worker`        | Cloudflare Worker que roda o motor em lotes pequenos                                                            | Fase 3    |
-| `apps/web`           | Página estática no GitHub Pages                                                                                 | Fase 3    |
+| Pacote / app         | Papel                                                                                                                      | Situação  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node                                        | ✅ Fase 0 |
+| `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS, TLS, RDAP, links                | ✅ Fase 1 |
+| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato                                                           | Fases 1–2 |
+| `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS, leitor de TLS, navegador opcional, OSV, PageSpeed ✅ | Fases 1–2 |
+| `packages/report`    | Markdown ✅ (o JSON com schema fica no `core`); HTML depois                                                                | Fase 1    |
+| `apps/cli`           | `raio-x-site <url>` com resumo, `--md`, `--json`, `--out` e `--full` (prints) ✅                                           | Fases 1–2 |
+| `apps/worker`        | Cloudflare Worker que roda o motor em lotes pequenos                                                                       | Fase 3    |
+| `apps/web`           | Página estática no GitHub Pages                                                                                            | Fase 3    |
 
 Por que assim: [ADR 0001 — monorepo em Ports & Adapters](docs/adr/0001-ports-and-adapters-monorepo.md),
 [ADR 0002 — hospedagem grátis em Cloudflare e GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
@@ -209,6 +218,30 @@ com link para todos os tamanhos. Sem `--out`, eles vão para `./raio-x-<site>/pr
 Playwright ou sem o navegador, a análise roda igual e as conferências de navegador dizem por que não
 foram feitas. Saída real do teste de ponta a ponta
 ([`apps/cli/src/full.test.ts`](apps/cli/src/full.test.ts)) no [README em inglês](README.md#with-a-browser---full).
+
+### Velocidade: chave grátis do PageSpeed Insights
+
+A área de velocidade vem da [API do PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/get-started),
+do Google, que precisa de uma chave sua:
+
+1. Abra a [página de início](https://developers.google.com/speed/docs/insights/v5/get-started) e use
+   **Get a Key**, ou crie a chave na [página de credenciais](https://console.cloud.google.com/apis/credentials)
+   do Google Cloud. Precisa de uma conta Google e de um projeto no Cloud.
+2. Confira se a API do PageSpeed Insights está ativada nesse projeto. Sugerimos limitar a chave só a
+   essa API.
+3. **Confira cota e cobrança na tela do console antes de usar.** Este projeto não afirma limite nem
+   preço, porque a documentação do PageSpeed que lemos não diz.
+4. Passe a chave pelo ambiente, nunca num arquivo dentro do repositório:
+
+```bash
+PAGESPEED_API_KEY=<sua chave> node apps/cli/dist/bin.js exemplo.com.br --md --out r.md
+```
+
+Cada análise faz dois pedidos à API, um depois do outro: celular, depois computador. Se o Google
+recusar a chave ou a cota acabar, o segundo não é enviado. Chave fora do formato é ignorada com uma
+linha no terminal que não a repete. O relatório separa a medição de laboratório do Google (um
+carregamento simulado, que muda um pouco a cada rodada) dos dados de visitantes reais; o Google avisa,
+na mesma página, que pretende parar de mandar esses dados reais nesta API.
 
 ## Como contribuir
 

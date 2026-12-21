@@ -116,6 +116,7 @@ const areaSection = (report: Report, area: Area): string[] => {
   ];
 };
 
+export const performanceSection = (report: Report): string[] => areaSection(report, "performance");
 export const accessibilitySection = (report: Report): string[] =>
   areaSection(report, "accessibility");
 export const privacySection = (report: Report): string[] => areaSection(report, "privacy");

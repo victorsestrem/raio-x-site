@@ -38,12 +38,17 @@ Opções:
   -h, --help         mostra esta ajuda
   -v, --version      mostra a versão
 
+Velocidade: precisa de uma chave grátis do PageSpeed Insights, do Google, na
+variável PAGESPEED_API_KEY (passo a passo no README). Sem ela, a área sai como
+"não conferido" e o resto roda igual.
+
 Saída: 0 sem problema crítico · 1 achou problema crítico · 2 erro (endereço inválido, site fora do ar…)
 
 Exemplo:
   raio-x-site exemplo.com.br
   raio-x-site exemplo.com.br --md --out relatorio.md
   raio-x-site exemplo.com.br --full --md --out relatorio/relatorio.md
+  PAGESPEED_API_KEY=<sua chave> raio-x-site exemplo.com.br
 `;
 
 const optionsSchema = z.object({

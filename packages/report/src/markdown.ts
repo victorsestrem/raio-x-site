@@ -4,6 +4,7 @@ import {
   accessibilitySection,
   frontSection,
   mobileSection,
+  performanceSection,
   privacySection,
   salesSection,
 } from "./area-sections.js";
@@ -145,6 +146,7 @@ export const renderMarkdown = (report: Report, options: MarkdownOptions = {}): s
     "",
     ...summary(report, failed),
     ...problems(failed),
+    ...performanceSection(report),
     ...mobileSection(report),
     ...accessibilitySection(report),
     ...frontSection(report),

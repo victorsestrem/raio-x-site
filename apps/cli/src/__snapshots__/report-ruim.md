@@ -4,10 +4,11 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 
 ## Resumo
 
-**Nota geral: 35/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 12 não conferidos
+**Nota geral: 35/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 22 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| Velocidade | — | 0 | 0 | 10 | 0 |
 | SEO | 46/100 | 8 | 12 | 0 | 0 |
 | Links | 60/100 | 3 | 2 | 0 | 0 |
 | Erros do site | — | 0 | 3 | 2 | 1 |
@@ -276,6 +277,12 @@ SEO · `seo/www-unreachable`
 - **Por que importa:** Muita gente digita o www por hábito (ou esquece dele). Se essa versão não abre, a visita se perde.
 - **Como corrigir:** Crie no DNS o registro da outra versão (www ou sem www) e redirecione-a (301) para o endereço principal.
 
+## Velocidade
+
+A nota vem do PageSpeed Insights, do Google: é uma medição de laboratório, um carregamento simulado que muda um pouco a cada rodada. Os dados de visitantes reais (Chrome, últimos 28 dias) aparecem à parte, quando o Google tem; ele avisa que pretende parar de mandá-los nesta API.
+
+- **Não conferido** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+
 ## Celular
 
 - **Não conferido** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
@@ -332,6 +339,16 @@ Este relatório não é parecer jurídico. Ele mostra o que a página faz antes 
 - **Sem menu visível no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Botões e links pequenos demais para o dedo no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Letra pequena demais para ler no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **Cache** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **Entrega do HTML** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **Velocidade para visitantes reais** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **Fontes** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **Imagens** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **LCP e CLS no teste de laboratório** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **Nota de velocidade (PageSpeed)** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **Peso da página** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **CSS não usado** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
+- **JavaScript não usado** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
 - **Rastreador de anúncio liga antes do aceite de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Medição de visitas liga antes do aceite de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Aviso de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).

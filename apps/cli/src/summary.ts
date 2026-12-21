@@ -65,7 +65,7 @@ const FOLD_FROM = 3;
  * cookies or of doubts is worth reading even when no score changes.
  */
 const goodToKnow = (report: Report): string[] =>
-  (["accessibility", "privacy", "sales"] as const).flatMap((area) => {
+  (["performance", "accessibility", "privacy", "sales"] as const).flatMap((area) => {
     const seen = report.findings.filter((f) => f.area === area && f.status !== "not-checked");
     const note = AREA_NOTE[area];
     return [

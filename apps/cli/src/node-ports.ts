@@ -1,11 +1,21 @@
 import {
+  createPageSpeedClient,
+  DEFAULT_MAX_PAGESPEED_BYTES,
   DohDnsResolver,
   OsvVulnerabilityDb,
   PoliteHttpClient,
   userAgentFor,
 } from "@raio-x-site/adapters";
 import { NodeAddressGuard, NodeTlsInspector } from "@raio-x-site/adapters/node";
-import type { Clock, DnsResolver, Logger, Ports, TlsInspector } from "@raio-x-site/core";
+import type {
+  Clock,
+  DnsResolver,
+  Logger,
+  PageSpeedClient,
+  Ports,
+  Result,
+  TlsInspector,
+} from "@raio-x-site/core";
 
 export interface NodePortsOptions {
   readonly version: string;
@@ -56,4 +66,27 @@ export const createNodePorts = (options: NodePortsOptions): Ports => {
     logger: stderrLogger(options.stderr),
     vulnerabilities: new OsvVulnerabilityDb(http),
   };
+};
+
+/**
+ * PageSpeed Insights with the key from `PAGESPEED_API_KEY`. It has a polite HTTP client of its own,
+ * with the same SSRF gate and pace, because a Lighthouse answer is larger than a web page is allowed
+ * to be.
+ */
+export const createNodePageSpeed = (
+  apiKey: string,
+  version: string,
+  fetchImpl?: typeof fetch,
+): Result<PageSpeedClient> => {
+  const guard = new NodeAddressGuard();
+  return createPageSpeedClient({
+    http: new PoliteHttpClient({
+      userAgent: userAgentFor(version),
+      guard,
+      maxBodyBytes: DEFAULT_MAX_PAGESPEED_BYTES,
+      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+    }),
+    guard,
+    apiKey,
+  });
 };

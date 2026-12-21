@@ -75,6 +75,8 @@ Bom saber:
 Não conferido (não entra na nota):
   - 11 itens: Conferência automática de acessibilidade; A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular; Rastreador de anúncio liga antes do aceite de cookies; Medição de visitas liga antes do aceite de cookies; Aviso de cookies
     Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+  - 10 itens: Cache; Entrega do HTML; Velocidade para visitantes reais; Fontes; Imagens; LCP e CLS no teste de laboratório; Nota de velocidade (PageSpeed); Peso da página; CSS não usado; JavaScript não usado
+    Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED_API_KEY=<sua chave> (passo a passo no README).
 
 Páginas lidas:
   https://padaria.test/

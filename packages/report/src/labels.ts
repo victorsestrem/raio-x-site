@@ -16,6 +16,8 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
 
 /** What a reader must know before trusting the score of an area. */
 export const AREA_NOTE: Readonly<Partial<Record<Area, string>>> = {
+  performance:
+    "A nota vem do PageSpeed Insights, do Google: é uma medição de laboratório, um carregamento simulado que muda um pouco a cada rodada. Os dados de visitantes reais (Chrome, últimos 28 dias) aparecem à parte, quando o Google tem; ele avisa que pretende parar de mandá-los nesta API.",
   accessibility:
     "A conferência automática (axe-core, regras WCAG 2.2 A e AA) acha perto de 57% dos problemas de acessibilidade, segundo a Deque, que a mantém. O resto só aparece testando com pessoas, teclado e leitor de tela.",
   sales: "É oportunidade, não defeito, e não conta na nota geral.",

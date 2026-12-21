@@ -1,6 +1,7 @@
 import { ALL_CHECKS } from "@raio-x-site/checks";
 import {
   collectBrowserSnapshot,
+  collectPerformanceSnapshot,
   collectSnapshot,
   MAX_BROWSER_PAGES,
   type CollectOptions,
@@ -78,7 +79,7 @@ export const screenshotRefs = (browser: BrowserSnapshot | null): ScreenshotRef[]
       )
     : [];
 
-/** Collect → (browser) → check → score: the whole engine in one call, for runtimes without call limits. */
+/** Collect → (PageSpeed) → (browser) → check → score: the whole engine in one call, for runtimes without call limits. */
 export const analyze = async (
   target: TargetUrl,
   ports: Ports,
@@ -88,13 +89,17 @@ export const analyze = async (
   const startedAt = ports.clock.now();
   const collected = await collectSnapshot(target, ports, options);
   if (!collected.ok) return collected;
+  // Google's own servers load the page here: two requests to the API, phone then computer.
+  const performance = ports.pagespeed
+    ? await collectPerformanceSnapshot(collected.value, ports.pagespeed)
+    : null;
   const browser = await browserSnapshot(
     options.browser ?? { kind: "off" },
     collected.value,
     ports,
     options.maxPages ?? MAX_BROWSER_PAGES,
   );
-  const snapshot: SiteSnapshot = { ...collected.value, browser };
+  const snapshot: SiteSnapshot = { ...collected.value, performance, browser };
   const findings = await runChecks(checks, snapshot, ports);
   const report = buildReport({
     targetUrl: target.href,

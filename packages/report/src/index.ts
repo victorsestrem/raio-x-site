@@ -3,6 +3,7 @@ export {
   accessibilitySection,
   frontSection,
   mobileSection,
+  performanceSection,
   privacySection,
   salesSection,
 } from "./area-sections.js";

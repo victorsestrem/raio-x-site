@@ -13,6 +13,7 @@ import {
   parseTargetUrl,
   stripControlCharacters,
   type BrowserPage,
+  type PageSpeedClient,
   type Ports,
   type Report,
   type Result,
@@ -22,7 +23,7 @@ import { renderMarkdown } from "@raio-x-site/report";
 
 import { analyze, type BrowserMode } from "./analyze.js";
 import { parseCliArgs, USAGE, type CliOptions, type OutputFormat } from "./args.js";
-import { createNodePorts } from "./node-ports.js";
+import { createNodePageSpeed, createNodePorts } from "./node-ports.js";
 import { formatSummary } from "./summary.js";
 
 export const EXIT_OK = 0;
@@ -43,7 +44,25 @@ export interface CliDeps {
   readonly createBrowser?: (version: string) => Promise<Result<BrowserPage>>;
   /** Where relative paths start. Defaults to `process.cwd()`. */
   readonly cwd?: string;
+  /** Where `PAGESPEED_API_KEY` is read. Defaults to `process.env`. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  /** Builds the PageSpeed client from the key. Defaults to Google's API. */
+  readonly createPageSpeed?: (apiKey: string, version: string) => Result<PageSpeedClient>;
 }
+
+/**
+ * The PageSpeed client, when `PAGESPEED_API_KEY` holds a key. Read here, at the edge, and only
+ * here: the core never sees the environment. A malformed key is ignored with one line on stderr
+ * that does not repeat it.
+ */
+const pageSpeedFor = (io: CliIo, version: string, deps: CliDeps): PageSpeedClient | null => {
+  const apiKey = (deps.env ?? process.env)["PAGESPEED_API_KEY"]?.trim() ?? "";
+  if (apiKey === "") return null;
+  const created = (deps.createPageSpeed ?? createNodePageSpeed)(apiKey, version);
+  if (created.ok) return created.value;
+  io.stderr(`Velocidade não conferida: ${describeError(created.error)}.\n`);
+  return null;
+};
 
 export const readVersion = (): string => {
   const raw: unknown = JSON.parse(
@@ -192,7 +211,9 @@ const runUnsafe = async (argv: readonly string[], io: CliIo, deps: CliDeps): Pro
     return EXIT_ERROR;
   }
 
-  const basePorts = (deps.createPorts ?? defaultPorts)(io, version);
+  const pagespeed = pageSpeedFor(io, version, deps);
+  const createdPorts = (deps.createPorts ?? defaultPorts)(io, version);
+  const basePorts: Ports = pagespeed === null ? createdPorts : { ...createdPorts, pagespeed };
   const setup = await setUpBrowser(args.options, target.value, basePorts, version, deps);
   let analysis: Awaited<ReturnType<typeof analyze>>;
   try {
