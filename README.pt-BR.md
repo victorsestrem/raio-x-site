@@ -38,8 +38,9 @@ o motor é limitado de propósito:
   `sitemap.xml` e os links que a própria página mostra.
 - **Não faz:** adivinhar arquivo ou pasta escondida (`/.env`, `/.git`, backup), tentar login, mandar
   texto malicioso em formulário, varrer portas ou forçar qualquer coisa.
-- **Educado:** no máximo 1 pedido por segundo ao site, até 15 páginas por análise, respeita o
-  `robots.txt` além da página inicial e se identifica no User-Agent com link para este repositório.
+- **Educado:** páginas e links são lidos a no máximo 1 pedido por segundo ao site, até 15 páginas por
+  análise, respeitando o `robots.txt` além da página inicial. Todo pedido se identifica no User-Agent
+  com link para este repositório.
 - **Links, com calma:** só os links e arquivos que as páginas lidas mostram, `HEAD` primeiro (`GET` só
   quando o `HEAD` é recusado), no máximo 100 links internos, 50 externos e 50 arquivos por análise.
   Link para outro site é conferido só ele — nada atrás dele é rastreado. Link com cara de ação
@@ -52,6 +53,10 @@ o motor é limitado de propósito:
   navegador não tem rede própria: o que a página pede é buscado pelo motor, cada redirecionamento
   incluído, pela mesma proteção contra endereço interno. WebSocket nunca é conectado, e WebRTC e QUIC
   ficam desligados.
+- **O navegador carrega a página como a de um visitante comum:** o limite de 1 pedido por segundo vale
+  para a leitura das páginas e dos links, não para o `--full`. Nele, imagens, scripts e estilos da
+  página carregam em paralelo, como em qualquer navegador. São até 18 aberturas (3 páginas × 6
+  tamanhos), uma de cada vez, com pelo menos 1 segundo entre elas.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
 - **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
   (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`), e o registro dele no RDAP pelo

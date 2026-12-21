@@ -54,6 +54,12 @@ dialogs dismissed and service workers blocked.
 The phone sizes prefer **WebKit**, the engine of every iPhone browser; the others use Chromium. When
 WebKit is not installed the phone sizes fall back to Chromium and the report says so in a note.
 
+**Pace.** The limit of 1 request per second to a site covers the collector: pages and links. It does
+not cover the browser, which loads a page the way a visitor's does, with images, scripts and styles in
+parallel. Spacing those out would make every visit take minutes and measure a page nobody sees. What
+is limited is the number of openings: up to 18 (3 pages × 6 sizes), one at a time, at least 1 second
+apart. The owner chose this on 2026-12-21.
+
 ### 3. The browser has no network; the adapter fetches for it, hop by hop
 
 Both engines start behind a **proxy that does not exist** (`127.0.0.1:9`; in Chromium with

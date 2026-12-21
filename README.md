@@ -37,9 +37,9 @@ verification, so the engine is deliberately limited:
   `sitemap.xml` and the links the pages themselves show.
 - **Does not:** guess hidden files or folders (`/.env`, `/.git`, backups), try to log in, submit
   malicious input to forms, scan ports or force anything.
-- **Polite:** at most 1 request per second to the site, up to 15 pages per analysis, honours
-  `robots.txt` beyond the first page, and identifies itself in the User-Agent with a link to this
-  repository.
+- **Polite:** pages and links are read at no more than 1 request per second to the site, up to 15
+  pages per analysis, honouring `robots.txt` beyond the first page. Every request identifies itself in
+  the User-Agent with a link to this repository.
 - **Links, slowly:** only the links and files the pages read actually show, `HEAD` first (`GET` only
   when `HEAD` is refused), at most 100 internal links, 50 external links and 50 files per analysis.
   An external link is checked itself only — nothing behind it is crawled. Links that look like
@@ -52,6 +52,10 @@ verification, so the engine is deliberately limited:
   measures the layout. The browser has no network of its own: what the page asks for is fetched by
   the engine, each redirect included, through the same protection against internal addresses.
   WebSockets are never connected, and WebRTC and QUIC are turned off.
+- **The browser loads a page like any visitor's does:** the 1 request per second limit is for reading
+  pages and links, not for `--full`. There, the images, scripts and styles of a page load in parallel,
+  as in any browser. That is up to 18 openings (3 pages × 6 sizes), one at a time, at least 1 second
+  apart.
 - **Reports, never exploits:** every finding says what is wrong and how to fix it — never how to
   attack it.
 - **Third parties:** the analyzed domain is looked up in the public DNS-over-HTTPS resolvers of
