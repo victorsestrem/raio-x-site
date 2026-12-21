@@ -43,6 +43,23 @@ const problem = (finding: Finding): string => {
   ].join("\n");
 };
 
+/**
+ * Not-checked findings with the same reason (all the browser checks without `--full`) are folded
+ * into one item, so the reason is read once instead of eleven times.
+ */
+const notCheckedLines = (findings: readonly Finding[]): string[] => {
+  const byReason = new Map<string, string[]>();
+  for (const f of findings)
+    byReason.set(f.evidence, [...(byReason.get(f.evidence) ?? []), f.title]);
+  return [...byReason].map(([evidence, titles]) =>
+    titles.length >= FOLD_FROM
+      ? `  - ${plural(titles.length, "item", "itens")}: ${titles.join("; ")}\n${indent(safe(evidence), "    ")}`
+      : titles.map((title) => `  - ${title}\n${indent(safe(evidence), "    ")}`).join("\n"),
+  );
+};
+
+const FOLD_FROM = 3;
+
 /** The human summary printed on the terminal, in Portuguese (the report language). */
 export const formatSummary = (report: Report): string => {
   const failed = report.findings.filter((f) => f.status === "failed" && f.severity !== "info");
@@ -71,11 +88,7 @@ export const formatSummary = (report: Report): string => {
     lines.push("Problemas, do mais grave ao mais leve:", ...failed.map(problem), "");
   }
   if (notChecked.length > 0) {
-    lines.push(
-      "Não conferido (não entra na nota):",
-      ...notChecked.map((f) => `  - ${f.title}\n${indent(safe(f.evidence), "    ")}`),
-      "",
-    );
+    lines.push("Não conferido (não entra na nota):", ...notCheckedLines(notChecked), "");
   }
   lines.push(
     "Páginas lidas:",

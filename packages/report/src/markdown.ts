@@ -1,37 +1,11 @@
-import {
-  SEVERITIES,
-  stripControlCharacters,
-  type Finding,
-  type Report,
-  type Severity,
-} from "@raio-x-site/core";
+import { SEVERITIES, type Finding, type Report, type Severity } from "@raio-x-site/core";
 
+import { frontSection, mobileSection } from "./browser-sections.js";
 import { areaCounts } from "./counts.js";
 import { AREA_LABEL, PROJECT_URL, SEVERITY_LABEL } from "./labels.js";
+import { escapeMarkdown } from "./markdown-escape.js";
 
-/** No single value from the site may take over the page. */
-export const MAX_FIELD_LENGTH = 1000;
-
-/** Characters that start Markdown syntax inline: links, images, emphasis, code, tables. */
-const MARKDOWN_PUNCTUATION = /[\\`*_[\]{}|~!#]/g;
-
-/**
- * Makes untrusted text inert in Markdown and in the HTML GitHub renders from it: control and bidi
- * characters replaced, line breaks folded, HTML escaped, Markdown punctuation escaped, length capped.
- * A hostile page can neither inject a link, an image (a tracking pixel), an HTML tag nor a fake line
- * of the report. Applied to every field, including our own texts, so nothing is forgotten.
- */
-export const escapeMarkdown = (text: string): string => {
-  // Cut before folding, so the whitespace regex never sees more than MAX_FIELD_LENGTH characters.
-  const clean = stripControlCharacters(text);
-  const cut = clean.length > MAX_FIELD_LENGTH ? `${clean.slice(0, MAX_FIELD_LENGTH - 1)}…` : clean;
-  return cut
-    .replace(/\s*\n\s*/g, " ")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replace(MARKDOWN_PUNCTUATION, (char) => `\\${char}`);
-};
+export { escapeMarkdown, MAX_FIELD_LENGTH } from "./markdown-escape.js";
 
 const md = escapeMarkdown;
 
@@ -86,7 +60,7 @@ const summary = (report: Report, failed: readonly Finding[]): string[] => {
         `| ${AREA_LABEL[a.area]} | ${a.score === null ? "—" : `${String(a.score)}/100`} | ${String(a.failed)} | ${String(a.passed)} | ${String(a.notChecked)} | ${String(a.info)} |`,
     ),
     "",
-    "A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).",
+    "A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou o principal não pôde ser conferido).",
     "",
   ];
 };
@@ -165,6 +139,8 @@ export const renderMarkdown = (report: Report, options: MarkdownOptions = {}): s
     "",
     ...summary(report, failed),
     ...problems(failed),
+    ...mobileSection(report),
+    ...frontSection(report),
     ...information(report),
     ...notCheckedSection(report),
     ...passedSection(report),

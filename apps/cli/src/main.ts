@@ -1,16 +1,27 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+
+import { userAgentFor } from "@raio-x-site/adapters";
+import {
+  createPlaywrightBrowser,
+  FileScreenshotStore,
+  NodeAddressGuard,
+} from "@raio-x-site/adapters/node";
 
 import {
   describeError,
   parseTargetUrl,
   stripControlCharacters,
+  type BrowserPage,
   type Ports,
   type Report,
+  type Result,
+  type TargetUrl,
 } from "@raio-x-site/core";
 import { renderMarkdown } from "@raio-x-site/report";
 
-import { analyze } from "./analyze.js";
-import { parseCliArgs, USAGE, type OutputFormat } from "./args.js";
+import { analyze, type BrowserMode } from "./analyze.js";
+import { parseCliArgs, USAGE, type CliOptions, type OutputFormat } from "./args.js";
 import { createNodePorts } from "./node-ports.js";
 import { formatSummary } from "./summary.js";
 
@@ -28,6 +39,10 @@ export interface CliDeps {
   readonly createPorts?: (io: CliIo, version: string) => Ports;
   /** Writes `--out`. Defaults to `fs.writeFileSync`. */
   readonly writeFile?: (path: string, content: string) => void;
+  /** Starts the browser for `--full`. Defaults to Playwright, if installed. */
+  readonly createBrowser?: (version: string) => Promise<Result<BrowserPage>>;
+  /** Where relative paths start. Defaults to `process.cwd()`. */
+  readonly cwd?: string;
 }
 
 export const readVersion = (): string => {
@@ -72,6 +87,62 @@ const defaultWriteFile = (path: string, content: string): void => {
 
 const defaultPorts = (io: CliIo, version: string): Ports =>
   createNodePorts({ version, stderr: io.stderr });
+
+const defaultBrowser = (version: string): Promise<Result<BrowserPage>> =>
+  createPlaywrightBrowser({
+    guard: new NodeAddressGuard(),
+    userAgentSuffix: userAgentFor(version),
+  });
+
+interface PrintsFolder {
+  /** Where the PNG files go. */
+  readonly directory: string;
+  /** Where the report is read from: print references are relative to it. */
+  readonly referenceBase: string;
+}
+
+/**
+ * Prints go next to the report: `<folder of --out>/prints`. Without `--out` the report is on the
+ * terminal, so they go to `./raio-x-<host>/prints` and are referenced from the current folder.
+ */
+export const printsFolder = (target: TargetUrl, out: string | null, cwd: string): PrintsFolder => {
+  if (out !== null) {
+    const referenceBase = dirname(resolve(cwd, out));
+    return { directory: join(referenceBase, "prints"), referenceBase };
+  }
+  const host = target.hostname.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
+  return { directory: join(cwd, `raio-x-${host}`, "prints"), referenceBase: cwd };
+};
+
+interface BrowserSetup {
+  readonly mode: BrowserMode;
+  readonly ports: Ports;
+  readonly browser: BrowserPage | null;
+}
+
+const setUpBrowser = async (
+  options: CliOptions,
+  target: TargetUrl,
+  ports: Ports,
+  version: string,
+  deps: CliDeps,
+): Promise<BrowserSetup> => {
+  if (!options.full) return { mode: { kind: "off" }, ports, browser: null };
+  const started = await (deps.createBrowser ?? defaultBrowser)(version);
+  if (!started.ok) {
+    return {
+      mode: { kind: "unavailable", reason: describeError(started.error) },
+      ports,
+      browser: null,
+    };
+  }
+  const folder = printsFolder(target, options.out, deps.cwd ?? process.cwd());
+  return {
+    mode: { kind: "on" },
+    ports: { ...ports, browser: started.value, screenshots: new FileScreenshotStore(folder) },
+    browser: started.value,
+  };
+};
 
 /**
  * The whole CLI as a function: arguments in, exit code out. `bin.ts` only wires it to the process.
@@ -121,11 +192,18 @@ const runUnsafe = async (argv: readonly string[], io: CliIo, deps: CliDeps): Pro
     return EXIT_ERROR;
   }
 
-  const ports = (deps.createPorts ?? defaultPorts)(io, version);
-  const analysis = await analyze(target.value, ports, {
-    maxPages: args.options.maxPages,
-    timeoutMs: args.options.timeoutMs,
-  });
+  const basePorts = (deps.createPorts ?? defaultPorts)(io, version);
+  const setup = await setUpBrowser(args.options, target.value, basePorts, version, deps);
+  let analysis: Awaited<ReturnType<typeof analyze>>;
+  try {
+    analysis = await analyze(target.value, setup.ports, {
+      maxPages: args.options.maxPages,
+      timeoutMs: args.options.timeoutMs,
+      browser: setup.mode,
+    });
+  } finally {
+    await setup.browser?.close();
+  }
   if (!analysis.ok) {
     io.stderr(`Não foi possível analisar o site. ${describeError(analysis.error)}\n`);
     return EXIT_ERROR;
@@ -144,6 +222,14 @@ const runUnsafe = async (argv: readonly string[], io: CliIo, deps: CliDeps): Pro
       return EXIT_ERROR;
     }
     io.stdout(`Relatório salvo em ${args.options.out}\n`);
+  }
+  if (
+    report.screenshots.length > 0 &&
+    (args.options.out !== null || args.options.format === "summary")
+  ) {
+    const folder = printsFolder(target.value, args.options.out, deps.cwd ?? process.cwd());
+    const shown = relative(deps.cwd ?? process.cwd(), folder.directory) || ".";
+    io.stdout(`${String(report.screenshots.length)} prints salvos em ${shown}\n`);
   }
   const critical = report.findings.some((f) => f.status === "failed" && f.severity === "critical");
   return critical ? EXIT_CRITICAL : EXIT_OK;

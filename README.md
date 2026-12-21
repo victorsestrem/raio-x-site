@@ -7,8 +7,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Status: in development.** The engine runs from the command line with the SEO, visible security,
-> broken links and "built with" checks, and writes a Markdown or JSON report; speed, mobile,
-> accessibility, privacy and the web page land in the next phases. Nothing is published to npm yet.
+> broken links and "built with" checks, and writes a Markdown or JSON report; with `--full` it also
+> opens the pages in a real browser for screenshots in six sizes, mobile layout and front-end errors.
+> Speed, accessibility, privacy and the web page land in the next phases. Nothing is published to npm yet.
 
 A free, open source **website check-up**. Type an address and get a report on what can be improved —
 speed, SEO, broken links, front-end errors, visible security, mobile layout, accessibility, sales
@@ -36,20 +37,33 @@ verification, so the engine is deliberately limited:
   `sitemap.xml` and the links the pages themselves show.
 - **Does not:** guess hidden files or folders (`/.env`, `/.git`, backups), try to log in, submit
   malicious input to forms, scan ports or force anything.
-- **Polite:** at most 1 request per second to the site, up to 15 pages per analysis, honours
-  `robots.txt` beyond the first page, and identifies itself in the User-Agent with a link to this
-  repository.
+- **Polite:** pages and links are read at no more than 1 request per second to the site, up to 15
+  pages per analysis, honouring `robots.txt` beyond the first page. Every request identifies itself in
+  the User-Agent with a link to this repository.
 - **Links, slowly:** only the links and files the pages read actually show, `HEAD` first (`GET` only
   when `HEAD` is refused), at most 100 internal links, 50 external links and 50 files per analysis.
   An external link is checked itself only — nothing behind it is crawled. Links that look like
   actions (log out, unsubscribe, add to cart, delete) are never requested, the whole link phase
   stops after 120 seconds, and a site that turns robots away (401, 403, 429, 999) is reported as not
   checked, never as broken.
+- **In a browser (`--full`), only looking:** the start page and at most two internal pages already
+  read, in six screen sizes. The browser never clicks, types, scrolls to trigger anything, accepts a
+  cookie banner or downloads a file; it waits a moment after the page loads, takes a screenshot and
+  measures the layout. The browser has no network of its own: what the page asks for is fetched by
+  the engine, each redirect included, through the same protection against internal addresses.
+  WebSockets are never connected, and WebRTC and QUIC are turned off.
+- **The browser loads a page like any visitor's does:** the 1 request per second limit is for reading
+  pages and links, not for `--full`. There, the images, scripts and styles of a page load in parallel,
+  as in any browser. That is up to 18 openings (3 pages × 6 sizes), one at a time, at least 1 second
+  apart.
 - **Reports, never exploits:** every finding says what is wrong and how to fix it — never how to
   attack it.
 - **Third parties:** the analyzed domain is looked up in the public DNS-over-HTTPS resolvers of
   Cloudflare (`cloudflare-dns.com`) and, as a fallback, Google (`dns.google`), and its registration
-  data in RDAP through `rdap.org`, which forwards to the domain's registry.
+  data in RDAP through `rdap.org`, which forwards to the domain's registry. When a page loads a known
+  library with the version in its file name or folder (`jquery-3.5.1.min.js`), that **name and version** — nothing about the site — are
+  looked up in the public [OSV](https://osv.dev) vulnerability database (`api.osv.dev`), at most 5
+  per analysis.
 
 These rules live in the HTTP adapter (`packages/adapters`) and the collector, and are covered by tests:
 a list of forbidden paths the engine never requests, private and cloud-metadata addresses refused on
@@ -60,16 +74,23 @@ every redirect, pacing checked with a fake clock, and robots.txt honoured for ev
 Every finding has an id (`<area>/<slug>`), a severity, the evidence seen, why it matters and how to
 fix it. What could not be checked is listed as such and never lowers a score.
 
-| Area       | Checks                                                                                                                                                                                                                                                                                                                              |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SEO        | title and description, headings, `lang`, canonical, `noindex`, robots.txt, sitemap, https and www, Open Graph and X cards, favicon, structured data, duplicate titles and descriptions                                                                                                                                              |
-| Security   | https and the http→https redirect, TLS certificate (expired, untrusted, expiring, old protocol), HSTS, CSP, frame protection, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, server version exposed, cookie flags (names only, never values), forms posting over http, mixed content, SPF, DMARC, domain expiry |
-| Links      | broken internal and external links, files that do not load, pages that answer an error, redirect chains                                                                                                                                                                                                                             |
-| Built with | CMS, server and CDN, libraries with the version their file address declares — information only, no score                                                                                                                                                                                                                            |
+| Area       | Checks                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEO        | title and description, headings, `lang`, canonical, `noindex`, robots.txt, sitemap, https and www, Open Graph and X cards, favicon, structured data, duplicate titles and descriptions                                                                                                                                                    |
+| Security   | https and the http→https redirect, TLS certificate (expired, untrusted, expiring, old protocol), HSTS, CSP, frame protection, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, server version exposed, cookie flags (names only, never values), forms posting over http, mixed content, SPF, DMARC, domain expiry       |
+| Links      | broken internal and external links, files that do not load, pages that answer an error, redirect chains                                                                                                                                                                                                                                   |
+| Mobile     | `--full` only: page wider than the screen, pop-up covering more than half of the phone screen, no visible menu, buttons and links too small for a finger, text too small to read, main button only below the fold — measured in six sizes (phone and tablet, portrait and landscape, laptop, desktop), with the screenshots in the report |
+| Front-end  | errors in the browser console (`--full`), the same `id` used twice, HTML comments left in the page (count only), secret keys exposed in the page or its scripts (shown masked), libraries with a public vulnerability in the version used (OSV)                                                                                           |
+| Built with | CMS, server and CDN, libraries with the version their file address declares — information only, no score                                                                                                                                                                                                                                  |
 
 The certificate is read over a TLS connection, which only the CLI can open; on the Worker it will be
 reported as not checked. DKIM cannot be seen from outside (its selector is private), so it is shown
 as information. See [ADR 0004](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md).
+
+Without `--full`, the checks that need a browser are listed as not checked ("run with `--full`"), never
+as an error. The phone sizes open in WebKit — the engine of every browser on the iPhone — and the
+others in Chromium; when WebKit is not installed, the phone sizes open in Chromium and the report says
+so. See [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md).
 
 ## Architecture
 
@@ -107,21 +128,22 @@ flowchart LR
   REP --> CORE
 ```
 
-| Package / app        | Role                                                                                                            | Status     |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
-| `packages/core`      | Domain: `Check`, `Finding`, `Severity`, scoring, `Result`, ports. No I/O, no Node APIs                          | ✅ Phase 0 |
-| `packages/collector` | Builds the snapshot in resumable batches: pages, robots.txt, sitemap, redirects, DNS, TLS, RDAP, links          | ✅ Phase 1 |
-| `packages/checks`    | One folder per area; each check is a pure function over a snapshot (SEO, security, links, built with ✅)        | Phase 1–2  |
-| `packages/adapters`  | Polite HTTP with two-layer SSRF protection, DNS over HTTPS, TLS reader for Node ✅; browser and PageSpeed later | Phase 1–2  |
-| `packages/report`    | Markdown ✅ (JSON with schema lives in `core`); HTML later                                                      | Phase 1    |
-| `apps/cli`           | `raio-x-site <url>` with a summary, `--md`, `--json` and `--out` ✅; screenshots later                          | Phase 1–2  |
-| `apps/worker`        | Cloudflare Worker running the engine in small batches                                                           | Phase 3    |
-| `apps/web`           | Static page on GitHub Pages                                                                                     | Phase 3    |
+| Package / app        | Role                                                                                                              | Status     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
+| `packages/core`      | Domain: `Check`, `Finding`, `Severity`, scoring, `Result`, ports. No I/O, no Node APIs                            | ✅ Phase 0 |
+| `packages/collector` | Builds the snapshot in resumable batches: pages, robots.txt, sitemap, redirects, DNS, TLS, RDAP, links            | ✅ Phase 1 |
+| `packages/checks`    | One folder per area; each check is a pure function over a snapshot (SEO, security, links, built with ✅)          | Phase 1–2  |
+| `packages/adapters`  | Polite HTTP with two-layer SSRF protection, DNS over HTTPS, TLS reader, optional browser, OSV ✅; PageSpeed later | Phase 1–2  |
+| `packages/report`    | Markdown ✅ (JSON with schema lives in `core`); HTML later                                                        | Phase 1    |
+| `apps/cli`           | `raio-x-site <url>` with a summary, `--md`, `--json`, `--out` and `--full` (screenshots) ✅                       | Phase 1–2  |
+| `apps/worker`        | Cloudflare Worker running the engine in small batches                                                             | Phase 3    |
+| `apps/web`           | Static page on GitHub Pages                                                                                       | Phase 3    |
 
 Why these choices: [ADR 0001 — Ports & Adapters monorepo](docs/adr/0001-ports-and-adapters-monorepo.md),
 [ADR 0002 — Free hosting on Cloudflare and GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
 [ADR 0003 — Batched collection, HTML parser and SSRF in two layers](docs/adr/0003-batched-collection-parser-and-ssrf.md)
-and [ADR 0004 — Optional TLS port, links checked in batches, RDAP](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md).
+[ADR 0004 — Optional TLS port, links checked in batches, RDAP](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md)
+and [ADR 0005 — Optional browser port on Playwright](docs/adr/0005-optional-browser-port-and-playwright.md).
 
 Engineering practices: TypeScript `strict` with `noUncheckedIndexedAccess` and
 `exactOptionalPropertyTypes`, typed errors (`Result`) instead of exceptions, ESLint
@@ -217,6 +239,10 @@ Problemas, do mais grave ao mais leve:
             Sem <meta name="twitter:card">.
             Como corrigir: Adicione <meta name="twitter:card" content="summary_large_image">. O X aproveita o og:title, og:description e og:image.
 
+Não conferido (não entra na nota):
+  - 7 itens: A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular
+    Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+
 Páginas lidas:
   https://padaria.test/
   https://padaria.test/sobre
@@ -231,20 +257,22 @@ The start of the `--md` report for a badly kept site (the full file is
 ```text
 # Raio-X do Site — https://ruim.test/
 
-Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,0 s. Só o que qualquer visitante vê.
+Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,0 s. Só o que qualquer visitante vê. Alguns itens não puderam ser conferidos (lista no fim).
 
 ## Resumo
 
-**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 21 itens ok · 0 não conferidos
+**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 24 itens ok · 8 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | SEO | 46/100 | 8 | 12 | 0 | 0 |
 | Links | 60/100 | 3 | 2 | 0 | 0 |
+| Erros do site | — | 0 | 3 | 2 | 1 |
 | Segurança | 0/100 | 15 | 7 | 0 | 1 |
+| Celular | — | 0 | 0 | 6 | 0 |
 | De que é feito | — | 0 | 0 | 0 | 3 |
 
-A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).
+A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou o principal não pôde ser conferido).
 
 ## Problemas, do mais grave ao mais leve
 
@@ -261,8 +289,48 @@ Links · `links/internal-broken`
 …
 ```
 
+### With a browser: `--full`
+
+The browser is optional, so a plain `pnpm install` does not download it. To turn it on, install the
+browser engines once (about 900 MB on macOS, in Playwright's cache folder, outside the project):
+
+```bash
+npx playwright@1.66.1 install chromium webkit
+node apps/cli/dist/bin.js example.com --full --md --out report/report.md
+```
+
+`--full` opens the start page and up to two internal pages in six sizes and saves the screenshots next
+to the report (`report/prints/01-inicio-celular-em-pe-390x844.png`…); the Markdown shows them as
+thumbnails with links to every size. Without `--out`, they go to `./raio-x-<host>/prints`. If
+Playwright or the browser is missing, the analysis still runs and the browser checks say why they
+were not checked. Real output from the end-to-end test
+([`apps/cli/src/full.test.ts`](apps/cli/src/full.test.ts)), against a local page 900 px wide with a
+console error and a repeated `id` (excerpt):
+
+```text
+Nota geral: 66/100
+  SEO            46/100   8 problemas · 11 ok
+  Links         100/100   0 problemas · 5 ok
+  Erros do site  86/100   2 problemas · 3 ok
+  Segurança      18/100   9 problemas · 6 ok
+  Celular        80/100   2 problemas · 3 ok
+…
+  [MÉDIO]   A página mostra erros no console do navegador
+            1 erro(s) diferente(s): "falha ao carregar o carrinho" (em /).
+  [MÉDIO]   A página é mais larga que a tela do celular ou do tablet
+            / no Celular em pé (390 × 844): 900 px de largura, / no Celular deitado (844 × 390): 900 px de largura, / no Tablet em pé (820 × 1180): 900 px de largura
+  [MÉDIO]   Sem menu visível no celular
+            Nenhum botão de menu nem navegação visível: / no Celular em pé (390 × 844).
+…
+  [BAIXO]   O mesmo id aparece mais de uma vez na página
+            /: #oferta
+…
+6 prints salvos em raio-x-jardim.test/prints
+```
+
 The JSON report carries `schemaVersion`, every finding with `id`, `severity`, `status`, `evidence`,
-`whyItMatters` and `howToFix`, and the score per area. Its JSON Schema, generated from the zod schema,
+`whyItMatters` and `howToFix`, the score per area and, with `--full`, the `screenshots` (page, size,
+engine and relative path). Its JSON Schema, generated from the zod schema,
 is [`packages/core/report.schema.json`](packages/core/report.schema.json).
 
 ## Contributing

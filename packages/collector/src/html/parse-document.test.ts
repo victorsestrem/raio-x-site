@@ -116,7 +116,21 @@ describe("parseDocument", () => {
       generator: null,
       forms: [],
       resources: [],
+      duplicateIds: [],
+      commentCount: 0,
     });
+  });
+
+  it("lists repeated ids (SVG included) and counts comments without keeping their text", () => {
+    const doc = parseDocument(
+      `<div id="menu"></div><nav id="menu"></nav><svg><g id="icon"></g><g id="icon"></g></svg>
+       <p id="unique"></p><!-- TODO: senha do admin é 1234 --><!-- --><!--[if IE]><p>old</p><![endif]-->
+       <!-- wp:paragraph -->`,
+      "https://example.com/",
+    );
+    expect(doc.duplicateIds).toEqual(["menu", "icon"]);
+    expect(doc.commentCount).toBe(2);
+    expect(JSON.stringify(doc)).not.toContain("1234");
   });
 
   it("counts several titles and keeps the first; treats an empty lang as missing", () => {

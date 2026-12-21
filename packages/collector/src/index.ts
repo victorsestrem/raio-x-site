@@ -34,3 +34,19 @@ export {
 } from "./links.js";
 export { parentDomain, parseRdapExpiration, RDAP_BASE_URL, registrableGuess } from "./rdap.js";
 export { hostTwin, normalizePageUrl } from "./urls.js";
+export {
+  browserPageUrls,
+  collectBrowserSnapshot,
+  collectBrowserVisit,
+  DEFAULT_BROWSER_TIMEOUT_MS,
+  MAX_BROWSER_PAGES,
+  pageSlug,
+  planBrowserVisits,
+  screenshotName,
+  VIEWPORTS,
+  viewportSpec,
+  type BrowserCollectOptions,
+  type BrowserCollectPorts,
+  type BrowserVisitPlan,
+  type ViewportSpec,
+} from "./browser.js";

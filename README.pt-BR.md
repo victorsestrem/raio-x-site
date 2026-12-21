@@ -7,8 +7,10 @@
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 > **Status: em desenvolvimento.** O motor já roda pelo terminal com as conferências de SEO, segurança
-> visível, links quebrados e "de que é feito", e escreve o relatório em Markdown ou JSON; velocidade,
-> celular, acessibilidade, LGPD e a página chegam nas próximas fases. Nada foi publicado no npm ainda.
+> visível, links quebrados e "de que é feito", e escreve o relatório em Markdown ou JSON; com `--full`,
+> abre também as páginas num navegador de verdade para prints em seis tamanhos, celular e erros do
+> front. Velocidade, acessibilidade, LGPD e a página chegam nas próximas fases. Nada foi publicado no
+> npm ainda.
 
 Um **raio-x de site** grátis e de código aberto. Você digita o endereço e recebe um relatório do que dá
 para melhorar — velocidade, SEO, links quebrados, erros do front, segurança visível, celular,
@@ -36,18 +38,31 @@ o motor é limitado de propósito:
   `sitemap.xml` e os links que a própria página mostra.
 - **Não faz:** adivinhar arquivo ou pasta escondida (`/.env`, `/.git`, backup), tentar login, mandar
   texto malicioso em formulário, varrer portas ou forçar qualquer coisa.
-- **Educado:** no máximo 1 pedido por segundo ao site, até 15 páginas por análise, respeita o
-  `robots.txt` além da página inicial e se identifica no User-Agent com link para este repositório.
+- **Educado:** páginas e links são lidos a no máximo 1 pedido por segundo ao site, até 15 páginas por
+  análise, respeitando o `robots.txt` além da página inicial. Todo pedido se identifica no User-Agent
+  com link para este repositório.
 - **Links, com calma:** só os links e arquivos que as páginas lidas mostram, `HEAD` primeiro (`GET` só
   quando o `HEAD` é recusado), no máximo 100 links internos, 50 externos e 50 arquivos por análise.
   Link para outro site é conferido só ele — nada atrás dele é rastreado. Link com cara de ação
   (sair, descadastrar, pôr no carrinho, apagar) nunca é pedido, a fase de links para depois de 120
   segundos, e site que recusa robôs (401, 403, 429, 999) aparece como não conferido, nunca como
   quebrado.
+- **No navegador (`--full`), só olhando:** a página inicial e no máximo duas internas já lidas, em seis
+  tamanhos de tela. O navegador nunca clica, digita, rola para disparar coisa, aceita aviso de cookie
+  nem baixa arquivo; espera um pouco depois de a página carregar, tira o print e mede o layout. O
+  navegador não tem rede própria: o que a página pede é buscado pelo motor, cada redirecionamento
+  incluído, pela mesma proteção contra endereço interno. WebSocket nunca é conectado, e WebRTC e QUIC
+  ficam desligados.
+- **O navegador carrega a página como a de um visitante comum:** o limite de 1 pedido por segundo vale
+  para a leitura das páginas e dos links, não para o `--full`. Nele, imagens, scripts e estilos da
+  página carregam em paralelo, como em qualquer navegador. São até 18 aberturas (3 páginas × 6
+  tamanhos), uma de cada vez, com pelo menos 1 segundo entre elas.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
 - **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
   (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`), e o registro dele no RDAP pelo
-  `rdap.org`, que repassa ao registro do domínio.
+  `rdap.org`, que repassa ao registro do domínio. Quando a página carrega uma biblioteca conhecida com
+  a versão no nome do arquivo ou da pasta (`jquery-3.5.1.min.js`), esse **nome e versão** — nada sobre o site — são consultados na
+  base pública de falhas [OSV](https://osv.dev) (`api.osv.dev`), no máximo 5 por análise.
 
 Essas regras moram no adaptador HTTP (`packages/adapters`) e na coleta, e têm teste: lista de caminhos
 proibidos que o motor nunca pede, endereço interno e de metadados de nuvem recusado a cada
@@ -64,11 +79,18 @@ corrigir. O que não deu para conferir aparece como tal e nunca baixa a nota.
 | SEO            | título e descrição, títulos h1–h6, `lang`, canônico, `noindex`, robots.txt, sitemap, https e www, Open Graph e cartão do X, favicon, dados estruturados, títulos e descrições repetidos                                                                                                                                                                                                  |
 | Segurança      | https e o redirecionamento de http para https, certificado TLS (vencido, não reconhecido, vencendo, protocolo antigo), HSTS, CSP, proteção contra iframe, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, versão do servidor à mostra, marcas dos cookies (só o nome, nunca o valor), formulário enviando por http, conteúdo misto, SPF, DMARC, vencimento do domínio |
 | Links          | links internos e externos quebrados, arquivos que não carregam, páginas que respondem erro, redirecionamentos em cadeia                                                                                                                                                                                                                                                                  |
+| Celular        | só com `--full`: página mais larga que a tela, janela que tampa mais da metade da tela do celular, sem menu visível, botões e links pequenos demais para o dedo, letra pequena demais, botão principal só depois de rolar — medido em seis tamanhos (celular e tablet, em pé e deitados, notebook e computador), com os prints no relatório                                              |
+| Erros do front | erros no console do navegador (`--full`), o mesmo `id` usado duas vezes, comentários deixados no HTML (só a contagem), chave secreta à mostra na página ou nos scripts (mostrada mascarada), biblioteca com falha de segurança pública na versão usada (OSV)                                                                                                                             |
 | De que é feito | plataforma (CMS), servidor e CDN, bibliotecas com a versão que o endereço do arquivo declara — só informação, sem nota                                                                                                                                                                                                                                                                   |
 
 O certificado é lido por uma conexão TLS, que só o terminal consegue abrir; no Worker ele vai aparecer
 como não conferido. O DKIM não dá para ver de fora (o seletor é privado), então sai como informação.
 Veja o [ADR 0004](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md).
+
+Sem `--full`, as conferências que precisam de navegador aparecem como não conferidas ("rode com
+`--full`"), nunca como erro. Os tamanhos de celular abrem no WebKit — o motor de todo navegador do
+iPhone — e os outros no Chromium; sem o WebKit instalado, o celular abre no Chromium e o relatório
+avisa. Veja o [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md).
 
 ## Arquitetura
 
@@ -106,21 +128,22 @@ flowchart LR
   REP --> CORE
 ```
 
-| Pacote / app         | Papel                                                                                                            | Situação  |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- | --------- |
-| `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node                              | ✅ Fase 0 |
-| `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS, TLS, RDAP, links      | ✅ Fase 1 |
-| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (SEO, segurança, links, de que é feito ✅)      | Fases 1–2 |
-| `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS, leitor de TLS no Node ✅; navegador depois | Fases 1–2 |
-| `packages/report`    | Markdown ✅ (o JSON com schema fica no `core`); HTML depois                                                      | Fase 1    |
-| `apps/cli`           | `raio-x-site <url>` com resumo, `--md`, `--json` e `--out` ✅; prints depois                                     | Fases 1–2 |
-| `apps/worker`        | Cloudflare Worker que roda o motor em lotes pequenos                                                             | Fase 3    |
-| `apps/web`           | Página estática no GitHub Pages                                                                                  | Fase 3    |
+| Pacote / app         | Papel                                                                                                           | Situação  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- | --------- |
+| `packages/core`      | Domínio: `Check`, `Finding`, `Severity`, notas, `Result`, portas. Sem I/O, sem Node                             | ✅ Fase 0 |
+| `packages/collector` | Monta o retrato em lotes retomáveis: páginas, robots.txt, sitemap, redirecionamentos, DNS, TLS, RDAP, links     | ✅ Fase 1 |
+| `packages/checks`    | Uma pasta por área; cada check é uma função pura sobre o retrato (SEO, segurança, links, de que é feito ✅)     | Fases 1–2 |
+| `packages/adapters`  | HTTP educado com proteção contra SSRF em duas camadas, DNS por HTTPS, leitor de TLS, navegador opcional, OSV ✅ | Fases 1–2 |
+| `packages/report`    | Markdown ✅ (o JSON com schema fica no `core`); HTML depois                                                     | Fase 1    |
+| `apps/cli`           | `raio-x-site <url>` com resumo, `--md`, `--json`, `--out` e `--full` (prints) ✅                                | Fases 1–2 |
+| `apps/worker`        | Cloudflare Worker que roda o motor em lotes pequenos                                                            | Fase 3    |
+| `apps/web`           | Página estática no GitHub Pages                                                                                 | Fase 3    |
 
 Por que assim: [ADR 0001 — monorepo em Ports & Adapters](docs/adr/0001-ports-and-adapters-monorepo.md),
 [ADR 0002 — hospedagem grátis em Cloudflare e GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
 [ADR 0003 — coleta em lotes, leitor de HTML e SSRF em duas camadas](docs/adr/0003-batched-collection-parser-and-ssrf.md)
-e [ADR 0004 — porta de TLS opcional, links em lotes e RDAP](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md).
+[ADR 0004 — porta de TLS opcional, links em lotes e RDAP](docs/adr/0004-optional-tls-port-batched-links-and-rdap.md)
+e [ADR 0005 — porta de navegador opcional, no Playwright](docs/adr/0005-optional-browser-port-and-playwright.md).
 
 ## Rodar no seu computador
 
@@ -154,6 +177,23 @@ site fora do ar). Endereço que aponta para dentro de uma rede (`localhost`, `10
 contra sites de mentira servidos localmente: o [resumo](apps/cli/src/__snapshots__/summary-padaria.txt)
 e o [relatório `--md`](apps/cli/src/__snapshots__/report-ruim.md) (também no
 [README em inglês](README.md#use-the-cli)).
+
+### Com navegador: `--full`
+
+O navegador é opcional, então o `pnpm install` não o baixa. Para ligar, instale os motores uma vez
+(cerca de 900 MB no macOS, na pasta de cache do Playwright, fora do projeto):
+
+```bash
+npx playwright@1.66.1 install chromium webkit
+node apps/cli/dist/bin.js exemplo.com.br --full --md --out relatorio/relatorio.md
+```
+
+O `--full` abre a página inicial e até duas internas em seis tamanhos e salva os prints ao lado do
+relatório (`relatorio/prints/01-inicio-celular-em-pe-390x844.png`…); o Markdown mostra miniaturas
+com link para todos os tamanhos. Sem `--out`, eles vão para `./raio-x-<site>/prints`. Sem o
+Playwright ou sem o navegador, a análise roda igual e as conferências de navegador dizem por que não
+foram feitas. Saída real do teste de ponta a ponta
+([`apps/cli/src/full.test.ts`](apps/cli/src/full.test.ts)) no [README em inglês](README.md#with-a-browser---full).
 
 ## Como contribuir
 

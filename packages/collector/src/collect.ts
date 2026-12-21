@@ -164,6 +164,7 @@ export const finishCollection = (
     tls: state.tls,
     rdap: state.rdap,
     links: null,
+    browser: null,
     disallowedByRobots: state.disallowedByRobots,
     failures: state.failures,
   });

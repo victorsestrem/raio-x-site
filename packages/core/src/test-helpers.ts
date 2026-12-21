@@ -43,6 +43,7 @@ export const snapshot: SiteSnapshot = {
   tls: null,
   rdap: null,
   links: null,
+  browser: null,
   disallowedByRobots: [],
   failures: [],
 };

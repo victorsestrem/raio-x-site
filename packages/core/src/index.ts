@@ -3,30 +3,46 @@ export { describeError, notCheckedFinding, runCheck, runChecks, type Check } fro
 export type { Finding, FindingStatus } from "./finding.js";
 export type {
   AddressGuard,
+  BrowserConsoleEntry,
+  BrowserEngine,
   BrowserPage,
+  BrowserRequestRecord,
+  BrowserScript,
+  BrowserVisit,
+  BrowserVisitRequest,
   Clock,
   DnsResolver,
   HttpClient,
   HttpRequest,
   HttpResponse,
+  LayoutMeasures,
   Logger,
   MxRecord,
   Ports,
+  PublicVulnerability,
+  ScreenshotStore,
+  SmallTextMeasure,
+  TapTargetMeasure,
   TlsCertificate,
   TlsInspector,
   Viewport,
+  VulnerabilityDb,
+  VulnerablePackage,
 } from "./ports.js";
 export {
   buildReport,
   REPORT_SCHEMA_VERSION,
   type BuildReportInput,
   type Report,
+  type ScreenshotRef,
 } from "./report.js";
 export { reportJsonSchema, reportSchema } from "./report-schema.js";
 export { err, ok, type DomainError, type Result } from "./result.js";
-export { scoreArea, SEVERITY_PENALTY, type AreaScore } from "./score.js";
+export { AREA_ANCHOR, scoreArea, SEVERITY_PENALTY, type AreaScore } from "./score.js";
 export { SEVERITIES, severityRank, type Severity } from "./severity.js";
 export type {
+  BrowserSnapshot,
+  BrowserVisitSnapshot,
   CollectionFailure,
   DnsSnapshot,
   FormSnapshot,
@@ -45,6 +61,8 @@ export type {
   TextResource,
   TlsCertificateInfo,
   TlsSnapshot,
+  ViewportId,
 } from "./snapshot.js";
 export { parseTargetUrl, type TargetUrl } from "./target-url.js";
+export { KEY_FORMATS, maskKey, maskKeys, type KeyFormat } from "./keys.js";
 export { stripControlCharacters } from "./text.js";

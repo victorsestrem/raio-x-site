@@ -7,7 +7,13 @@ import type { Result } from "./result.js";
 
 export interface HttpRequest {
   readonly url: string;
-  readonly method: "GET" | "HEAD";
+  /**
+   * `POST` exists only for public JSON APIs the engine queries (OSV). Nothing ever posts to the
+   * website being analyzed: the collector only sends GET and HEAD.
+   */
+  readonly method: "GET" | "HEAD" | "POST";
+  /** Request body, `POST` only. */
+  readonly body?: string;
   readonly headers?: Readonly<Record<string, string>>;
   /**
    * Deadline for the network time of the whole request, redirects included. Waiting for the
@@ -98,22 +104,153 @@ export interface Logger {
   error(message: string, context?: Readonly<Record<string, unknown>>): void;
 }
 
+/** A screen size, in CSS pixels. */
 export interface Viewport {
   readonly width: number;
   readonly height: number;
 }
 
-/** A real browser tab. Optional: the Worker may have no browser quota left. */
+/** The browser engines the CLI can drive. WebKit is the engine of every iPhone browser. */
+export type BrowserEngine = "chromium" | "webkit";
+
+export interface BrowserVisitRequest {
+  readonly url: string;
+  readonly viewport: Viewport;
+  /** Phone and tablet sizes: touch, mobile viewport meta tag honoured. */
+  readonly mobile: boolean;
+  /** The engine to use when it is installed; implementations fall back and say so. */
+  readonly preferredEngine: BrowserEngine;
+  /** Wall-clock deadline for the whole visit: load, settle, measure and screenshot. */
+  readonly timeoutMs: number;
+  /** Keep the bodies of the scripts the page loads (for the exposed-key check). */
+  readonly captureScripts: boolean;
+}
+
+/** One message the page wrote to its console, or an uncaught exception. */
+export interface BrowserConsoleEntry {
+  readonly kind: "error" | "warning" | "uncaught";
+  /** As the page wrote it: untrusted text, cleaned and cut before it is shown. */
+  readonly text: string;
+}
+
+/**
+ * One request the page made. `blocked` means our own SSRF rule refused it before it left the
+ * machine (a private, loopback, link-local or metadata address); `failed` means it was sent and
+ * did not get an answer.
+ */
+export interface BrowserRequestRecord {
+  readonly url: string;
+  /** Playwright's resource type: `document`, `script`, `image`, `fetch`, `websocket`… */
+  readonly resourceType: string;
+  readonly outcome: "allowed" | "blocked" | "failed";
+  readonly reason: string | null;
+}
+
+/** The body of one script the page loaded, capped. */
+export interface BrowserScript {
+  readonly url: string;
+  readonly body: string;
+  readonly truncated: boolean;
+}
+
+/** An element a finger is meant to tap (link, button, field) that is visible at load. */
+export interface TapTargetMeasure {
+  /** Short description: tag plus visible text or label, cut by the page script. */
+  readonly label: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface SmallTextMeasure {
+  readonly text: string;
+  readonly fontSizePx: number;
+}
+
+/**
+ * What the layout looked like right after load, before any interaction. Measured by a script the
+ * adapter runs in the page; every number is validated on our side, because the page could lie.
+ */
+export interface LayoutMeasures {
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
+  /** Width of the whole document; more than the viewport means sideways scrolling. */
+  readonly scrollWidth: number;
+  readonly scrollHeight: number;
+  /** Visible tap targets, excluding links inside running text. */
+  readonly tapTargetCount: number;
+  /** Tap targets smaller than 48 × 48 px, as many as `tapTargetCount` at most (list capped). */
+  readonly smallTapTargetCount: number;
+  readonly smallTapTargets: readonly TapTargetMeasure[];
+  /** Visible text elements set below 12 px (list capped). */
+  readonly smallTextCount: number;
+  readonly smallText: readonly SmallTextMeasure[];
+  /** The fixed or sticky element covering most of the screen at load, if any. */
+  readonly largestOverlay: { readonly label: string; readonly coverage: number } | null;
+  /** A visible menu button or navigation that fits the screen; `proof` says which. */
+  readonly mobileMenu: { readonly present: boolean; readonly proof: string | null };
+  /** The first element that looks like the main call to action, with its distance from the top. */
+  readonly primaryAction: { readonly label: string; readonly top: number } | null;
+}
+
+export interface BrowserVisit {
+  /** URL after redirects. */
+  readonly finalUrl: string;
+  readonly engine: BrowserEngine;
+  /** Why the preferred engine was not used (`WebKit não instalado…`), `null` when it was. */
+  readonly engineNote: string | null;
+  /** PNG of the page, as tall as the document up to the adapter's cap. */
+  readonly screenshot: Uint8Array;
+  readonly layout: LayoutMeasures;
+  readonly console: readonly BrowserConsoleEntry[];
+  readonly requests: readonly BrowserRequestRecord[];
+  readonly scripts: readonly BrowserScript[];
+}
+
+/**
+ * A real browser, driven without clicking, typing, scrolling or accepting anything: it opens a page
+ * in a screen size and reports what a visitor would see. Optional — the CLI has it only with
+ * `--full` and Playwright installed; the Worker gets its own implementation in Phase 3. Every
+ * request the page makes must go through the same SSRF rules as the HTTP client.
+ */
 export interface BrowserPage {
-  open(url: string, viewport: Viewport): Promise<Result<void>>;
-  screenshot(): Promise<Result<Uint8Array>>;
-  consoleErrors(): Promise<Result<readonly string[]>>;
+  visit(request: BrowserVisitRequest): Promise<Result<BrowserVisit>>;
+  /** Closes every browser process. Idempotent; safe to call after an error. */
   close(): Promise<void>;
 }
 
 /**
- * Everything a check may use. `browser` is absent when no browser is available; `tls` is absent
- * where raw TLS sockets are not allowed (the Worker).
+ * Where screenshots go: files next to the report on the CLI. Returns the reference the report
+ * prints (a relative path), never the image itself — reports never carry base64.
+ */
+export interface ScreenshotStore {
+  save(name: string, png: Uint8Array): Promise<Result<string>>;
+}
+
+export interface VulnerablePackage {
+  readonly ecosystem: "npm";
+  readonly name: string;
+  readonly version: string;
+}
+
+export interface PublicVulnerability {
+  /** OSV id, e.g. `GHSA-gxr4-xjj5-5px2`. */
+  readonly id: string;
+  /** CVE and other aliases. */
+  readonly aliases: readonly string[];
+  readonly summary: string | null;
+  /** Severity as the advisory database labels it (`HIGH`, `MODERATE`…), when it does. */
+  readonly severity: string | null;
+}
+
+/** A public database of known vulnerabilities by package version (OSV on the CLI). */
+export interface VulnerabilityDb {
+  lookup(pkg: VulnerablePackage): Promise<Result<readonly PublicVulnerability[]>>;
+}
+
+/**
+ * Everything a check may use. `browser` and `screenshots` are absent when no browser is available;
+ * `tls` is absent where raw TLS sockets are not allowed (the Worker); `vulnerabilities` is absent
+ * where no advisory database is wired.
  */
 export interface Ports {
   readonly http: HttpClient;
@@ -121,5 +258,7 @@ export interface Ports {
   readonly clock: Clock;
   readonly logger: Logger;
   readonly browser?: BrowserPage;
+  readonly screenshots?: ScreenshotStore;
   readonly tls?: TlsInspector;
+  readonly vulnerabilities?: VulnerabilityDb;
 }

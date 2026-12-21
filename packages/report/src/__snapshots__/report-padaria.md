@@ -13,7 +13,7 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 2 páginas lidas em 4,
 | Segurança | 60/100 | 1 | 0 | 1 | 0 |
 | De que é feito | — | 0 | 0 | 0 | 1 |
 
-A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).
+A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou o principal não pôde ser conferido).
 
 ## Problemas, do mais grave ao mais leve
 

@@ -12,6 +12,9 @@ import { collapseWhitespace } from "./text.js";
 const MAX_LINKS = 1000;
 const MAX_RESOURCES = 500;
 const MAX_FORMS = 50;
+const MAX_DUPLICATE_IDS = 50;
+/** `<!--[if IE]>` and `<![endif]-->`: old Internet Explorer switches, not notes left by someone. */
+const CONDITIONAL_COMMENT = /^\s*(\[if\b|<!\[endif\]|\[endif\])/i;
 const HEADING = /^h([1-6])$/;
 
 type Attributes = Readonly<Record<string, string>>;
@@ -47,6 +50,9 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
     }
   };
 
+  const idCounts = new Map<string, number>();
+  let commentCount = 0;
+
   let svgDepth = 0;
   let titleText: string | null = null;
   let heading: { level: HeadingSnapshot["level"]; text: string } | null = null;
@@ -66,6 +72,8 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
   const parser = new Parser(
     {
       onopentag(name, attributes) {
+        const id = attributes["id"]?.trim() ?? "";
+        if (id !== "") idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
         if (name === "svg") svgDepth += 1;
         if (svgDepth > 0) return;
         const level = HEADING.exec(name)?.[1];
@@ -125,6 +133,9 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
             break;
         }
       },
+      oncomment(data) {
+        if (data.trim() !== "" && !CONDITIONAL_COMMENT.test(data)) commentCount += 1;
+      },
       ontext(text) {
         if (titleText !== null) titleText += text;
         if (heading !== null) heading.text += text;
@@ -173,6 +184,11 @@ export const parseDocument = (html: string, pageUrl: string): PageDocument => {
       method: form.method,
     })),
     resources: resolveResources(rawResources, base),
+    duplicateIds: [...idCounts]
+      .filter(([, count]) => count > 1)
+      .map(([id]) => id)
+      .slice(0, MAX_DUPLICATE_IDS),
+    commentCount,
   };
 };
 
