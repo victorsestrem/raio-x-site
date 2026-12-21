@@ -30,6 +30,7 @@ import {
   type BrowserRequestGate,
 } from "../../net/browser-request-gate.js";
 import { measureLayoutScript, parseLayout } from "./measure-layout.js";
+import { connectsDirectly } from "./self-test.js";
 
 /** The Playwright release this adapter is written and tested against (`optionalDependencies`). */
 export const PLAYWRIGHT_VERSION = "1.66.1";
@@ -354,7 +355,7 @@ class PlaywrightBrowser implements BrowserPage {
     if (launched === undefined) {
       launched = this.#playwright[engine]
         .launch({ headless: true, args: engine === "chromium" ? CHROMIUM_ARGS : WEBKIT_ARGS })
-        .then((browser): Launched => ({ ok: true, browser }))
+        .then((browser) => this.#proven(engine, browser))
         .catch((thrown: unknown): Launched => ({
           ok: false,
           reason: launchFailure(engine, thrown),
@@ -362,6 +363,22 @@ class PlaywrightBrowser implements BrowserPage {
       this.#launched.set(engine, launched);
     }
     return launched;
+  }
+
+  /** An engine that can go around the dead proxy is closed and never used. */
+  async #proven(engine: BrowserEngine, browser: Browser): Promise<Launched> {
+    try {
+      if (!(await connectsDirectly(browser))) return { ok: true, browser };
+    } catch (thrown: unknown) {
+      await browser.close().catch(() => undefined);
+      throw thrown;
+    }
+    await browser.close().catch(() => undefined);
+    const name = engine === "webkit" ? "WebKit" : "Chromium";
+    return {
+      ok: false,
+      reason: `o navegador ${name} não foi usado: ele conecta direto à rede, sem passar pela proteção`,
+    };
   }
 
   #context(engine: BrowserEngine, browser: Browser, mobile: boolean): Promise<BrowserContext> {

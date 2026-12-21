@@ -86,6 +86,12 @@ redirects, `prefetch`, pop-up, navigation…) in Chromium and WebKit against a l
 records requests, upgrades and bare TCP connections and must receive none. The same attacks are first
 run in an unprotected browser, to show that they do reach the server there.
 
+**Each engine proves it at every start.** The protection rests on command-line flags, which an engine
+may rename or a system ignore. Before first use the browser is told to open a listener of ours on
+`127.0.0.1` with nothing routed (`self-test.ts`); if it gets there, it is closed and not used, as if
+it were not installed. This shows that the proxy is in force, not that every channel honours it: that
+is what the attacks above are for.
+
 ### 4. No WebSocket, WebRTC or WebTransport
 
 - **WebSockets are never connected.** One aimed at an internal address is closed; a public one looks

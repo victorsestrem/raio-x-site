@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import type { BrowserEngine, BrowserPage, BrowserVisit } from "@raio-x-site/core";
 import * as playwrightCore from "playwright-core";
+import type { Browser, BrowserType } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { permissiveGuard } from "../../test-helpers.js";
@@ -213,6 +214,45 @@ for (const { engine, inert, available } of ENGINES) {
       },
       20_000,
     );
+
+    it("is not used when it starts without the dead proxy", async () => {
+      const started: Browser[] = [];
+      const unprotected = {
+        launch: async () => {
+          const plain = await real[engine].launch({ headless: true });
+          started.push(plain);
+          return plain;
+        },
+      } as unknown as BrowserType;
+      const created = await createPlaywrightBrowser({
+        guard: permissiveGuard(),
+        userAgentSuffix: "RaioXSite/test",
+        settleMs: 0,
+        visitIntervalMs: 0,
+        allowOriginsForTesting: [origin],
+        load: () => Promise.resolve({ ...real, devices: real.devices, [engine]: unprotected }),
+      });
+      try {
+        if (engine === "chromium") {
+          expect(created).toMatchObject({ ok: false, error: { kind: "unavailable" } });
+          expect(JSON.stringify(created)).toContain("conecta direto");
+        } else if (created.ok) {
+          const visit = await created.value.visit({
+            url: `${origin}/good/`,
+            viewport: { width: 390, height: 844 },
+            mobile: true,
+            preferredEngine: engine,
+            timeoutMs: 10_000,
+            captureScripts: false,
+          });
+          expect(visit).toMatchObject({ ok: true, value: { engine: "chromium" } });
+          expect(visit.ok && visit.value.engineNote).toContain("conecta direto");
+        }
+      } finally {
+        if (created.ok) await created.value.close();
+      }
+      expect(started.map((b) => b.isConnected())).toEqual([false]);
+    }, 30_000);
 
     it("refuses the page itself behind two redirects", async () => {
       internal.hits.length = 0;
