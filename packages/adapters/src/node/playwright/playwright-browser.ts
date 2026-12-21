@@ -143,6 +143,21 @@ const withoutHash = (url: string): string => {
   return parsed.href;
 };
 
+/** Requests whose answer the page's code can read (or, for fonts, that always need permission). */
+const READABLE = new Set(["fetch", "xhr", "eventsource", "font"]);
+
+/**
+ * Whether an answer that came from another site through a redirect may be given to the page. The
+ * browser sees it under the address first asked for, so it would not apply the same-origin rule
+ * itself: the page could read any site this machine reaches.
+ */
+const mayRead = (request: Request, finalUrl: string, answer: FetchedAnswer): boolean => {
+  const { origin } = new URL(request.url());
+  if (new URL(finalUrl).origin === origin || !READABLE.has(request.resourceType())) return true;
+  const allowed = answer.headers["access-control-allow-origin"];
+  return allowed === "*" || allowed === (request.headers()["origin"] ?? origin);
+};
+
 const isMainNavigation = (request: Request): boolean =>
   request.isNavigationRequest() && request.frame().parentFrame() === null;
 
@@ -424,8 +439,8 @@ class PlaywrightBrowser implements BrowserPage {
       await route.abort("aborted").catch(() => undefined);
       return;
     }
-    if (next !== null) {
-      // Still redirecting after MAX_REDIRECTS.
+    if (next !== null || !mayRead(request, followed.url, answer)) {
+      // Still redirecting after MAX_REDIRECTS, or what a CORS error is in a browser.
       await route.abort("failed").catch(() => undefined);
       return;
     }

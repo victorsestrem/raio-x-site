@@ -95,6 +95,8 @@ for (const { engine, inert, available } of ENGINES) {
   describe.runIf(available)(`no way out to an internal address — ${engine}`, () => {
     let site: RecordingServer;
     let internal: RecordingServer;
+    /** Another public site, whose answers a page may only read when it says so (CORS). */
+    let other: RecordingServer;
     let browser: BrowserPage;
     let origin: string;
 
@@ -102,6 +104,13 @@ for (const { engine, inert, available } of ENGINES) {
       internal = await serve((_req, res) => {
         res.writeHead(200, { "access-control-allow-origin": "*" }).end("internal");
       });
+      other = await serve((req, res) => {
+        const open = req.url === "/open" ? { "access-control-allow-origin": "*" } : {};
+        res
+          .writeHead(200, { "content-type": "text/plain", ...open })
+          .end(`body of ${req.url ?? ""}`);
+      });
+      const otherOrigin = `http://127.0.0.1:${String(other.port)}`;
       const target = `localhost:${String(internal.port)}`;
       site = await serve((req, res) => {
         const path = req.url ?? "/";
@@ -112,6 +121,8 @@ for (const { engine, inert, available } of ENGINES) {
         if (path === "/ok2") return redirect("/pixel.gif");
         if (path === "/pixel.gif")
           return res.writeHead(200, { "content-type": "image/gif" }).end(PIXEL);
+        if (path === "/to-closed") return redirect(`${otherOrigin}/closed`);
+        if (path === "/to-open") return redirect(`${otherOrigin}/open`);
         if (path === "/loop") return redirect("/loop");
         if (path === "/page1") return redirect("/page2");
         if (path === "/page2") return redirect("/good/");
@@ -126,6 +137,11 @@ for (const { engine, inert, available } of ENGINES) {
         if (path === "/page-in-frame") return redirect("/framed");
         if (path === "/framed")
           return html(`<script>console.error("frame ok " + location.pathname)</script>`);
+        if (path === "/reader")
+          return html(`<script>
+            for (const [name, options] of [["/to-closed", {}], ["/to-closed", { mode: "no-cors" }], ["/to-open", {}]])
+              fetch(name, options).then((r) => r.text()).then((t) => console.error("read: " + t), () => {});
+          </script>`);
         if (path === "/loops") return html(`<img src="/loop">`);
         const attack = ATTACKS[decodeURIComponent(path.replace("/attack/", ""))];
         if (attack === undefined) return res.writeHead(404).end();
@@ -137,7 +153,7 @@ for (const { engine, inert, available } of ENGINES) {
         userAgentSuffix: "RaioXSite/test",
         settleMs: 500,
         visitIntervalMs: 0,
-        allowOriginsForTesting: [origin],
+        allowOriginsForTesting: [origin, otherOrigin],
       });
       if (!created.ok) throw new Error(JSON.stringify(created.error));
       browser = created.value;
@@ -147,6 +163,7 @@ for (const { engine, inert, available } of ENGINES) {
       await browser.close();
       await site.close();
       await internal.close();
+      await other.close();
     });
 
     const open = (path: string) =>
@@ -220,6 +237,13 @@ for (const { engine, inert, available } of ENGINES) {
       const texts = visit.console.map((c) => c.text);
       expect(texts).toContain("image ok");
       expect(texts).toContain("frame ok /framed");
+    }, 20_000);
+
+    it("lets a page read another site through a redirect only when that site allows it", async () => {
+      const visit = await opened("/reader");
+      const read = visit.console.map((c) => c.text).filter((text) => text.startsWith("read: "));
+      expect(read).toEqual(["read: body of /open"]);
+      expect(other.hits).toContain("GET /closed");
     }, 20_000);
 
     it("gives up on an endless redirect without hanging", async () => {

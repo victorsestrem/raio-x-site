@@ -74,7 +74,10 @@ gate reuses a verdict per host for 30 seconds, so a page with 200 images does no
 to follow one, so checking only the first `Location` lets "302 → public → internal" through. The
 adapter follows redirects itself (at most 10), asking the gate before every hop and dropping cookies
 and credentials between them. A file gets the final answer; the page is reopened at the address it
-redirected to and a frame is moved on to it, so both end up with the right URL.
+redirected to and a frame is moved on to it, so both end up with the right URL. Because the browser
+sees a file under the address first asked for, the adapter applies the same-origin rule to redirects
+itself: an answer from another site reaches `fetch` or `XMLHttpRequest` only if that site allows it
+(`Access-Control-Allow-Origin`).
 
 **The dead proxy is what closes the ways out the router never sees**: a WebSocket inside a worker, a
 shared worker, `preconnect`, or one a future engine version adds. `browser-escape.test.ts` runs 18
@@ -120,6 +123,9 @@ theme's. A known key is shown masked (first 4 and last 2 characters) in the evid
   it. Pinning the resolved address is left to Phase 3.
 - **Redirected files keep the address they were asked for**, so a relative `url()` inside a stylesheet
   that was redirected to another folder may not load, and the print may miss that image or font.
+- **Redirected images and styles are not marked as coming from another site**, so a page could read
+  the pixels of one through a canvas. The browser holds no session of the user, only cookies set
+  during the run.
 - **No size cap on what a page loads.** Playwright reads a whole answer into memory before handing it
   over; only the visit deadline limits it.
 - Screenshots and measures depend on the fonts installed on the machine, so they are not snapshot-
