@@ -75,6 +75,7 @@ export class PoliteHttpClient implements HttpClient {
     const redirects: string[] = [];
     let url = request.url;
     let method = request.method;
+    let body = request.method === "POST" ? request.body : undefined;
 
     for (;;) {
       const gate = await this.#gate(url);
@@ -85,7 +86,7 @@ export class PoliteHttpClient implements HttpClient {
       const remainingMs = request.timeoutMs - networkMs;
       if (remainingMs <= 0) return err({ kind: "timeout", afterMs: request.timeoutMs });
       const signal = this.#timer.deadline(remainingMs);
-      const fetched = await this.#send(gate.value.href, method, request, signal);
+      const fetched = await this.#send(gate.value.href, method, body, request, signal);
       networkMs += this.#timer.nowMs() - hopStartedAt;
       if (!fetched.ok) return fetched;
       const response = fetched.value;
@@ -105,22 +106,26 @@ export class PoliteHttpClient implements HttpClient {
         if (refused !== null) return err({ kind: "blocked", reason: refused });
         redirects.push(gate.value.href);
         url = next.value;
-        if (response.status === 303) method = "GET";
+        // As browsers do: 303, and 301/302 after a POST, continue as a GET without the body.
+        if (response.status === 303 || (method === "POST" && response.status <= 302)) {
+          method = "GET";
+          body = undefined;
+        }
         continue;
       }
 
-      const body =
+      const read =
         method === "HEAD"
           ? ok({ text: "", truncated: false })
           : await this.#readBody(response, request.timeoutMs);
-      if (!body.ok) return body;
+      if (!read.ok) return read;
 
       return ok({
         url: gate.value.href,
         status: response.status,
         headers: headersToRecord(response.headers),
-        body: body.value.text,
-        bodyTruncated: body.value.truncated,
+        body: read.value.text,
+        bodyTruncated: read.value.truncated,
         redirects,
         elapsedMs: Math.round(this.#timer.nowMs() - startedAt),
       });
@@ -157,6 +162,7 @@ export class PoliteHttpClient implements HttpClient {
   async #send(
     url: string,
     method: HttpRequest["method"],
+    body: string | undefined,
     request: HttpRequest,
     signal: AbortSignal,
   ): Promise<FetchOutcome> {
@@ -164,6 +170,7 @@ export class PoliteHttpClient implements HttpClient {
       const response = await this.#fetch(url, {
         method,
         redirect: "manual",
+        ...(body === undefined ? {} : { body }),
         signal,
         headers: {
           accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",

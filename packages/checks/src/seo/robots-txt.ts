@@ -1,6 +1,7 @@
 import { isAllowedByRobots, parseRobots } from "@raio-x-site/collector";
 
 import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
+import { botBlockedNote, isBotBlockedStatus } from "../links/shared.js";
 
 export const robotsTxtMissing: Rule = {
   id: "seo/robots-txt-missing",
@@ -32,6 +33,9 @@ export const robotsTxtCheck = snapshotCheck(
     const robots = snapshot.robotsTxt;
     if (robots === null)
       return [notChecked(robotsTxtMissing, "Não foi possível baixar o robots.txt.")];
+    // Before the 5xx rule: 999 is how some sites turn robots away, not a server error.
+    if (isBotBlockedStatus(robots.status))
+      return [notChecked(robotsTxtMissing, `${robots.url}: ${botBlockedNote(1)}.`)];
     if (robots.status >= 500) {
       return [
         passed(robotsTxtMissing, `${robots.url} existe, mas responde com erro.`),

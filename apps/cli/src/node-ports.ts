@@ -1,4 +1,9 @@
-import { DohDnsResolver, PoliteHttpClient, userAgentFor } from "@raio-x-site/adapters";
+import {
+  DohDnsResolver,
+  OsvVulnerabilityDb,
+  PoliteHttpClient,
+  userAgentFor,
+} from "@raio-x-site/adapters";
 import { NodeAddressGuard, NodeTlsInspector } from "@raio-x-site/adapters/node";
 import type { Clock, DnsResolver, Logger, Ports, TlsInspector } from "@raio-x-site/core";
 
@@ -30,7 +35,9 @@ const stderrLogger = (write: (text: string) => void): Logger => {
 
 /**
  * The real adapters, wired for Node.js: polite HTTP with both SSRF layers, DoH DNS, the TLS
- * certificate reader (Node only) and the system clock.
+ * certificate reader (Node only), the system clock and the public OSV database (asked in
+ * every run, with or without `--full`, about the libraries whose file address carries a version: it
+ * receives a library name and version, nothing else).
  */
 export const createNodePorts = (options: NodePortsOptions): Ports => {
   const guard = new NodeAddressGuard();
@@ -47,5 +54,6 @@ export const createNodePorts = (options: NodePortsOptions): Ports => {
     tls: options.tls ?? new NodeTlsInspector(guard),
     clock: options.clock ?? { now: () => new Date() },
     logger: stderrLogger(options.stderr),
+    vulnerabilities: new OsvVulnerabilityDb(http),
   };
 };

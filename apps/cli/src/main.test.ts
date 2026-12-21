@@ -378,6 +378,15 @@ describe("raio-x-site — SSRF protection with the real adapters", () => {
   });
 });
 
+describe("raio-x-site — API keys in page addresses", () => {
+  it.each([["--json"], ["--md"], []])("never prints the key whole (%s)", async (...flags) => {
+    const key = ["AI", "za", "FAKE".repeat(8), "000"].join("");
+    const { stdout } = await cli([`https://padaria.test/sobre?key=${key}`, ...flags]);
+    expect(stdout).toContain("AIza…00");
+    expect(stdout).not.toContain(key);
+  });
+});
+
 describe("raio-x-site — arguments", () => {
   it("prints help and version", async () => {
     expect((await cli(["--help"])).stdout).toContain("Uso: raio-x-site <endereço>");

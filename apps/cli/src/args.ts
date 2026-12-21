@@ -12,6 +12,8 @@ export interface CliOptions {
   readonly out: string | null;
   readonly maxPages: number;
   readonly timeoutMs: number;
+  /** Also open the pages in a real browser: prints in six sizes, mobile and front-end checks. */
+  readonly full: boolean;
 }
 
 export type ParsedArgs =
@@ -23,9 +25,11 @@ export type ParsedArgs =
 export const USAGE = `Uso: raio-x-site <endereço> [opções]
 
 Analisa um site usando só o que qualquer visitante vê: SEO, segurança visível,
-links quebrados e de que o site é feito.
+links quebrados e de que o site é feito. Com --full, abre também as páginas num
+navegador de verdade: prints em seis tamanhos, celular e erros do front.
 
 Opções:
+  --full             abre as páginas num navegador (precisa do Playwright: veja o README)
   --md               relatório completo em Markdown (para GitHub, e-mail, documento)
   --json             relatório completo em JSON (para programas)
   --out <arquivo>    grava o relatório no arquivo em vez de mostrar na tela
@@ -39,12 +43,14 @@ Saída: 0 sem problema crítico · 1 achou problema crítico · 2 erro (endereç
 Exemplo:
   raio-x-site exemplo.com.br
   raio-x-site exemplo.com.br --md --out relatorio.md
+  raio-x-site exemplo.com.br --full --md --out relatorio/relatorio.md
 `;
 
 const optionsSchema = z.object({
   url: z.string(),
   json: z.boolean(),
   md: z.boolean(),
+  full: z.boolean(),
   out: z.string().trim().min(1, "--out precisa do nome de um arquivo").optional(),
   maxPages: z.coerce
     .number({ error: "--max-pages precisa ser um número" })
@@ -79,6 +85,7 @@ export const parseCliArgs = (argv: readonly string[]): ParsedArgs => {
     url: positionals[0],
     json: values.json,
     md: values.md,
+    full: values.full,
     out: values.out,
     maxPages: values["max-pages"] ?? MAX_PAGES_LIMIT,
     timeoutSeconds: values.timeout ?? 10,
@@ -86,7 +93,7 @@ export const parseCliArgs = (argv: readonly string[]): ParsedArgs => {
   if (!checked.success) {
     return { kind: "error", message: checked.error.issues[0]?.message ?? "Opção inválida." };
   }
-  const { url, json, md, out, maxPages, timeoutSeconds } = checked.data;
+  const { url, json, md, full, out, maxPages, timeoutSeconds } = checked.data;
   if (json && md) return { kind: "error", message: "Use --json ou --md, não os dois." };
   return {
     kind: "run",
@@ -96,6 +103,7 @@ export const parseCliArgs = (argv: readonly string[]): ParsedArgs => {
       out: out ?? null,
       maxPages,
       timeoutMs: Math.round(timeoutSeconds * 1000),
+      full,
     },
   };
 };
@@ -108,6 +116,7 @@ const parseRaw = (argv: readonly string[]) =>
     options: {
       json: { type: "boolean", default: false },
       md: { type: "boolean", default: false },
+      full: { type: "boolean", default: false },
       out: { type: "string" },
       "max-pages": { type: "string" },
       timeout: { type: "string" },

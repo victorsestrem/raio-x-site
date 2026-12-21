@@ -23,27 +23,42 @@ export const libraries: Rule = {
 const VERSION = String.raw`(\d+\.\d+(?:\.\d+)?)`;
 
 /**
- * The version an asset URL declares, in the three usual places: the file name
- * (`jquery-3.6.0.min.js`), a folder (`/jquery/3.6.0/`, `/bootstrap@5.3.2/`) or a query string
- * (`?ver=3.7.1`, WordPress). `null` when the URL does not say: we never guess.
+ * The version the file itself carries, in its name (`jquery-3.6.0.min.js`) or its folder
+ * (`/jquery/3.6.0/`, `/bootstrap@5.3.2/`). `null` when the address does not say: we never guess.
  */
-export const versionInUrl = (url: string, name: string): string | null => {
-  const parsed = new URL(url);
-  const file = parsed.pathname.split("/").at(-1) ?? "";
+export const versionInPath = (url: string, name: string): string | null => {
+  const { pathname } = new URL(url);
+  const file = pathname.split("/").at(-1) ?? "";
   const inFile = new RegExp(`${name}[.-]v?${VERSION}`, "i").exec(file)?.[1];
-  const inFolder = new RegExp(`/${name}[@/]v?${VERSION}(?:/|$)`, "i").exec(parsed.pathname)?.[1];
-  const inQuery = new RegExp(`^${VERSION}$`).exec(
-    parsed.searchParams.get("ver") ?? parsed.searchParams.get("v") ?? "",
-  )?.[1];
-  return inFile ?? inFolder ?? inQuery ?? null;
+  const inFolder = new RegExp(`/${name}[@/]v?${VERSION}(?:/|$)`, "i").exec(pathname)?.[1];
+  return inFile ?? inFolder ?? null;
+};
+
+/**
+ * The version in the query string (`?ver=3.7.1`). A hint only: WordPress puts the version of the
+ * theme, or a number that only busts the cache, in the same parameter.
+ */
+export const versionInQuery = (url: string): string | null => {
+  const { searchParams } = new URL(url);
+  const value = searchParams.get("ver") ?? searchParams.get("v") ?? "";
+  return new RegExp(`^${VERSION}$`).exec(value)?.[1] ?? null;
 };
 
 /** A library recognised by the file name of a script or stylesheet. */
 const library = (name: string, slug: string, file: RegExp): Fingerprint => ({
   name,
   detect: (evidence: Evidence) => {
-    const url = evidence.urls.find((u) => file.test(new URL(u).pathname.split("/").at(-1) ?? ""));
-    return url === undefined ? null : { proof: `arquivo ${url}`, version: versionInUrl(url, slug) };
+    const files = evidence.urls.filter((u) =>
+      file.test(new URL(u).pathname.split("/").at(-1) ?? ""),
+    );
+    const url = files.find((u) => versionInPath(u, slug) !== null) ?? files[0];
+    if (url === undefined) return null;
+    const inPath = versionInPath(url, slug);
+    return {
+      proof: `arquivo ${url}`,
+      version: inPath ?? versionInQuery(url),
+      ...(inPath === null ? { versionFromQuery: true } : {}),
+    };
   },
 });
 

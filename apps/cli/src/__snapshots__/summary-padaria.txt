@@ -52,6 +52,10 @@ Problemas, do mais grave ao mais leve:
             Sem <meta name="twitter:card">.
             Como corrigir: Adicione <meta name="twitter:card" content="summary_large_image">. O X aproveita o og:title, og:description e og:image.
 
+Não conferido (não entra na nota):
+  - 7 itens: A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular
+    Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+
 Páginas lidas:
   https://padaria.test/
   https://padaria.test/sobre

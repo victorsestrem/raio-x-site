@@ -5,7 +5,7 @@ import { page, site } from "../test-helpers.js";
 import { cmsCheck } from "./cms.js";
 import { hostingCheck } from "./hosting.js";
 import { TECH_STACK_CHECKS } from "./index.js";
-import { librariesCheck, versionInUrl } from "./libraries.js";
+import { librariesCheck, versionInPath, versionInQuery } from "./libraries.js";
 
 const run = async (check: Check, snapshot: SiteSnapshot): Promise<Finding> => {
   const result = await check.run(snapshot, undefined as never);
@@ -189,11 +189,16 @@ describe("tech-stack/libraries", () => {
   it.each([
     ["https://code.jquery.com/jquery-3.6.0.min.js", "jquery", "3.6.0"],
     ["https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js", "jquery", "3.5.1"],
-    ["https://example.com/js/jquery.min.js?v=1.12.4", "jquery", "1.12.4"],
-    ["https://example.com/js/jquery.min.js?ver=abc", "jquery", null],
+    ["https://example.com/js/jquery.min.js?v=1.12.4", "jquery", null],
     ["https://example.com/js/jquery.min.js", "jquery", null],
-  ])("versionInUrl(%s)", (url, name, version) => {
-    expect(versionInUrl(url, name)).toBe(version);
+  ])("versionInPath(%s)", (url, name, version) => {
+    expect(versionInPath(url, name)).toBe(version);
+  });
+
+  it("reads a version in the query string only when it looks like one", () => {
+    expect(versionInQuery("https://example.com/js/jquery.min.js?v=1.12.4")).toBe("1.12.4");
+    expect(versionInQuery("https://example.com/js/jquery.min.js?ver=abc")).toBeNull();
+    expect(versionInQuery("https://example.com/js/jquery.min.js")).toBeNull();
   });
 
   it("finds nothing in a page without known libraries", async () => {

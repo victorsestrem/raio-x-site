@@ -1,6 +1,7 @@
 import type { Finding } from "@raio-x-site/core";
 
 import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
+import { botBlockedNote, isBotBlockedStatus } from "../links/shared.js";
 
 export const httpsRedirect: Rule = {
   id: "seo/https-redirect",
@@ -57,6 +58,8 @@ export const httpsAndWwwCheck = snapshotCheck(
     const twin = snapshot.hostTwinProbe;
     if (twin === null) {
       findings.push(notChecked(wwwUnreachable, "A versão com/sem www não foi testada."));
+    } else if (isBotBlockedStatus(twin.status)) {
+      findings.push(notChecked(wwwUnreachable, `${twin.requestedUrl}: ${botBlockedNote(1)}.`));
     } else if (twin.finalUrl === null || (twin.status !== null && twin.status >= 400)) {
       findings.push(
         failed(

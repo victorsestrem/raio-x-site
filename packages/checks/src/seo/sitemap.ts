@@ -1,4 +1,5 @@
 import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
+import { botBlockedNote, isBotBlockedStatus } from "../links/shared.js";
 
 export const sitemapMissing: Rule = {
   id: "seo/sitemap-missing",
@@ -28,6 +29,8 @@ export const sitemapCheck = snapshotCheck(
   (snapshot) => {
     const sitemap = snapshot.sitemap;
     if (sitemap === null) return [notChecked(sitemapMissing, "Não foi possível baixar o sitemap.")];
+    if (isBotBlockedStatus(sitemap.status))
+      return [notChecked(sitemapMissing, `${sitemap.url}: ${botBlockedNote(1)}.`)];
     if (sitemap.status !== 200)
       return [failed(sitemapMissing, `${sitemap.url} respondeu ${String(sitemap.status)}`)];
 

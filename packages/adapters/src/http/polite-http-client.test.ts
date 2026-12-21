@@ -149,6 +149,45 @@ describe("PoliteHttpClient — redirects", () => {
     expect(calls.map((c) => c.method)).toEqual(["HEAD", "GET"]);
   });
 
+  it("sends a POST body, keeps it on a 307 and drops it on a 302, as browsers do", async () => {
+    const bodies: (string | null)[] = [];
+    const record = (status: number, location?: string) => (init: RequestInit) => {
+      bodies.push(typeof init.body === "string" ? init.body : null);
+      return Promise.resolve(
+        new Response(status >= 300 ? null : "{}", {
+          status,
+          headers: location === undefined ? {} : { location },
+        }),
+      );
+    };
+    const { client, calls } = setup({
+      "https://api.example.org/v1/query": record(307, "https://api.example.org/v2/query"),
+      "https://api.example.org/v2/query": record(302, "https://api.example.org/done"),
+      "https://api.example.org/done": record(200),
+    });
+    const result = await client.request({
+      url: "https://api.example.org/v1/query",
+      method: "POST",
+      body: '{"q":1}',
+      timeoutMs: 10_000,
+    });
+    expect(result.ok).toBe(true);
+    expect(calls.map((c) => c.method)).toEqual(["POST", "POST", "GET"]);
+    expect(bodies).toEqual(['{"q":1}', '{"q":1}', null]);
+  });
+
+  it("never sends a body with GET, even if one is given", async () => {
+    let sent: unknown = "unset";
+    const { client } = setup({
+      "https://example.com/": (init) => {
+        sent = init.body;
+        return Promise.resolve(new Response("ok"));
+      },
+    });
+    await client.request({ ...get("https://example.com/"), body: "ignored" });
+    expect(sent).toBeUndefined();
+  });
+
   it("treats a 3xx without Location as the final response", async () => {
     const { client } = setup({ "https://example.com/": { status: 304 } });
     const result = await client.request(get("https://example.com/"));

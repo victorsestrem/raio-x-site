@@ -19,7 +19,7 @@ jobs:
   verify:
     name: lint · typecheck · test · build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -40,6 +40,11 @@ jobs:
       - name: Audit production dependencies (warn-only until 2027-01-09)
         continue-on-error: true
         run: pnpm audit --prod --audit-level=high
+
+      # The browser is optional for users, but CI runs the real-browser tests: Chromium only (the
+      # phone sizes fall back to it), with the system libraries it needs.
+      - name: Install Chromium for the browser tests
+        run: pnpm --filter @raio-x-site/adapters exec playwright-core install --with-deps chromium
 
       - name: Format
         run: pnpm format:check
