@@ -68,7 +68,7 @@ on the first screen, three things are read: a visible way to refuse, similar pro
 come ticked. Prominence is compared only by what anyone can check on the screen: whether both look like
 buttons, height (at least 75%) and letter size (at least 85%). Colors are not judged. A notice in an
 iframe or a closed shadow root, or a known consent tool that loaded without a notice we recognize, is
-"not checked", never "missing".
+"not checked", never "missing". The same goes for a missing refusal: it is reported only when every other button of the notice was recognized. "Fechar" or "Dispensar" may be a refusal, so they are quoted and left "not checked"; a button that opens the preferences is not one.
 
 **Tone.** Findings cite the guide _Cookies e proteção de dados pessoais_ (ANPD, v1.0, Oct 2022) with the page,
 and say "goes against the guidance" or "good practice". They never say "illegal", which a test enforces, and the
@@ -101,7 +101,7 @@ Accessibility is graded only when its audit ran, and privacy only when the track
   on a server.**
 - **A hostile page can make the notice script slow.** Reading the text around each "accept" button costs a
   layout pass per ancestor: 5,000 nested pairs took 5.7 seconds. The script now looks at 50 candidates at most and answers
-  "not checked" when there were more. The same page takes about 1 second, and the visit deadline remains the last resort.
+  "not checked" when there were more. Opening a similar page went from 3.5 to 1.3 seconds in Chromium, and the visit deadline remains the last resort.
 - **Accessibility does not enter iframes**, and pages behind a login or a click are not seen.
 - **What a page does later is not seen.** Trackers that wait for a scroll, a click or more than the
   settle time after `load` are missed.
@@ -116,7 +116,7 @@ Accessibility is graded only when its audit ran, and privacy only when the track
   - the hosts of the consent tools, AdOpt (`goadopt.io`) and Privacy Tools (`privacytools.com.br`) among
     them, and the selector of every tool in `cookie-notice.ts`.
 - **A button that is not a button is not seen.** A refusal made of a plain `<span>` or `<div>` with a click handler
-  is not recognized as one.
+  is not recognized as one, so a notice that has one is reported as having no refusal.
 - **A tracker proxied through the site's own domain** is recognized only for Google Analytics, by its
   path and property id, or by its cookies.
 - **A closed shadow root** is invisible: it is recognized by the name of its host element, when it has
