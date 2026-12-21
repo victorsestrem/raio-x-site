@@ -90,6 +90,8 @@ when it is a plain code) all become "not checked" with the reason, in Portuguese
   ([performance scoring](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring)).
   LCP is good up to 2,500 ms and poor above 4,000 ms; CLS good up to 0.1 and poor above 0.25; INP good
   up to 200 ms and poor above 500 ms ([About PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about)).
+  Those ranges are written for field data, real visitors. The lab check uses them only as a
+  reference for one simulated load: Google states no ranges of its own for lab LCP and CLS.
 - **Nothing is critical**: that stays for a site that is down, unsafe or out of Google.
 - **Lab and field are kept apart.** Every lab finding says it is one simulated load that varies between
   runs; the field finding says it is real visitors of the last 28 days, and when it is the whole site's.

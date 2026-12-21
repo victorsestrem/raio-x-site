@@ -33,7 +33,11 @@ const RATING_WORD: Readonly<Record<Rating, string>> = {
   poor: "ruim",
 };
 
-/** Google's ranges for LCP and CLS (PageSpeed Insights "About", table of experience quality). */
+/**
+ * Google's ranges for LCP and CLS (PageSpeed Insights "About", table of experience quality). They are
+ * written for field data, real visitors; here they are only a reference for one lab load, which
+ * Google does not rate with its own ranges.
+ */
 const rate = (value: number, good: number, poor: number): Rating =>
   value <= good ? "good" : value <= poor ? "fair" : "poor";
 
