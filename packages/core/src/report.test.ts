@@ -82,6 +82,15 @@ describe("buildReport", () => {
     expect(buildReport({ ...base, findings: [...findings, anchor] }).overallScore).toBe(80);
   });
 
+  it("grades sales on its own, out of the average", () => {
+    const sales = makeFinding({ area: "sales", id: "sales/address", severity: "low" }); // 96
+    const seo = makeFinding({ area: "seo", severity: "critical" }); // 60
+    const both = buildReport({ ...base, findings: [seo, sales] });
+    expect(both.overallScore).toBe(60);
+    expect(both.areas.find(({ area }) => area === "sales")?.score).toBe(96);
+    expect(buildReport({ ...base, findings: [sales] }).overallScore).toBeNull();
+  });
+
   it("rounds the overall score", () => {
     const report = buildReport({
       ...base,

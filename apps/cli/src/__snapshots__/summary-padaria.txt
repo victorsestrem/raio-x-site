@@ -5,6 +5,7 @@ Nota geral: 73/100
   SEO            70/100   6 problemas · 17 ok
   Links         100/100   0 problemas · 5 ok
   Segurança      48/100   7 problemas · 16 ok
+  Venda          72/100   4 problemas · 0 ok
 
 De que é feito:
   Plataforma do site não identificada
@@ -12,6 +13,12 @@ De que é feito:
   Nenhuma biblioteca conhecida identificada
 
 Problemas, do mais grave ao mais leve:
+  [MÉDIO]   Nenhum botão que chame para uma ação
+            Não encontrado no HTML de 3 páginas.
+            Como corrigir: Escolha a ação mais importante do site e faça dela um botão em destaque no começo da página, com um verbo no texto.
+  [MÉDIO]   Nenhuma forma de contato à vista
+            Sem WhatsApp, telefone, e-mail ou formulário no HTML de 3 páginas.
+            Como corrigir: Ponha no topo e no rodapé de todas as páginas pelo menos um contato que funcione com um toque: WhatsApp, telefone ou e-mail.
   [MÉDIO]   Falta a política de segurança de conteúdo (CSP)
             Sem Content-Security-Policy na página inicial.
             Como corrigir: Comece com Content-Security-Policy-Report-Only para ver o que o site carrega, ajuste a lista e depois troque para Content-Security-Policy. Um começo comum: default-src 'self'; frame-ancestors 'self'.
@@ -27,6 +34,15 @@ Problemas, do mais grave ao mais leve:
   [MÉDIO]   Páginas diferentes com o mesmo título
             “Padaria Pão Quente — pães artesanais em Curitiba” em /, /cardapio
             Como corrigir: Escreva um título diferente para cada página, dizendo o que só aquela página tem.
+  [BAIXO]   Sem link para uma política de privacidade em português
+            Nenhum link de política nas páginas lidas.
+            Como corrigir: Escreva, em português simples, quais dados o site guarda, para quê, por quanto tempo e como pedir para apagar. Ponha o link no rodapé de todas as páginas.
+  [BAIXO]   Sem endereço nem mapa
+            Não encontrado no HTML de 3 páginas.
+            Como corrigir: Escreva o endereço completo no rodapé, com link para o mapa. Se não atende no local, diga a região atendida.
+  [BAIXO]   Sem depoimentos ou avaliações
+            Não encontrado no HTML de 3 páginas.
+            Como corrigir: Mostre de dois a cinco depoimentos reais, com o nome de quem deu e a autorização da pessoa.
   [BAIXO]   Falta X-Content-Type-Options: nosniff
             Sem X-Content-Type-Options na página inicial.
             Como corrigir: Envie X-Content-Type-Options: nosniff em todas as respostas.
@@ -52,8 +68,12 @@ Problemas, do mais grave ao mais leve:
             Sem <meta name="twitter:card">.
             Como corrigir: Adicione <meta name="twitter:card" content="summary_large_image">. O X aproveita o og:title, og:description e og:image.
 
+Bom saber:
+  Privacidade (LGPD): Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
+  Venda: É oportunidade, não defeito, e não conta na nota geral.
+
 Não conferido (não entra na nota):
-  - 7 itens: A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular
+  - 11 itens: Conferência automática de acessibilidade; A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular; Rastreador de anúncio liga antes do aceite de cookies; Medição de visitas liga antes do aceite de cookies; Aviso de cookies
     Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 
 Páginas lidas:

@@ -95,6 +95,23 @@ describe("frontend-errors/console-errors", () => {
     expect(finding?.evidence.length).toBeLessThanOrEqual(500);
   });
 
+  it.each([
+    ["funcao is not defined", "Can't find variable: funcao"],
+    [
+      "$.slick is not a function",
+      "$.slick is not a function. (In '$.slick({})', '$.slick' is undefined)",
+    ],
+  ])("counts once the error Chromium writes as %j and WebKit as %j", async (chromium, webkit) => {
+    const both = site({
+      browser: collected([
+        visit({ viewport: "phone-portrait", console: [{ kind: "uncaught", text: webkit }] }),
+        visit({ viewport: "desktop", console: [{ kind: "uncaught", text: chromium }] }),
+      ]),
+    });
+    const [finding] = await run(consoleErrorsCheck, both);
+    expect(finding?.evidence).toBe(`1 erro(s) diferente(s): "${chromium}" (em /).`);
+  });
+
   describe("a connection opened ahead of time, which the dead proxy refuses", () => {
     const consoleOf = (...console: BrowserConsoleEntry[]) =>
       site({ browser: collected([visit({ viewport: "phone-portrait", console })]) });

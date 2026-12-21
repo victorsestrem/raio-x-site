@@ -95,6 +95,18 @@ export const htmlPages = (snapshot: SiteSnapshot): HtmlPage[] =>
       : [],
   );
 
+/**
+ * A page whose HTML is only a place for JavaScript to build the content in: no link, no form, just
+ * scripts. What is missing from it may well be on the screen, so its absence proves nothing.
+ */
+export const isScriptShell = (document: PageDocument): boolean =>
+  document.links.length === 0 &&
+  document.forms.length === 0 &&
+  document.resources.some(({ kind }) => kind === "script");
+
+export const BUILT_BY_SCRIPT =
+  "O conteúdo é montado por JavaScript: o HTML que chega não tem links nem textos para conferir.";
+
 /** The start page, when it is a readable HTML page. */
 export const startPage = (snapshot: SiteSnapshot): HtmlPage | null => {
   const first = snapshot.pages[0];

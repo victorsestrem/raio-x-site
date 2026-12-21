@@ -1,6 +1,12 @@
 import { SEVERITIES, type Finding, type Report, type Severity } from "@raio-x-site/core";
 
-import { frontSection, mobileSection } from "./browser-sections.js";
+import {
+  accessibilitySection,
+  frontSection,
+  mobileSection,
+  privacySection,
+  salesSection,
+} from "./area-sections.js";
 import { areaCounts } from "./counts.js";
 import { AREA_LABEL, PROJECT_URL, SEVERITY_LABEL } from "./labels.js";
 import { escapeMarkdown } from "./markdown-escape.js";
@@ -140,7 +146,10 @@ export const renderMarkdown = (report: Report, options: MarkdownOptions = {}): s
     ...summary(report, failed),
     ...problems(failed),
     ...mobileSection(report),
+    ...accessibilitySection(report),
     ...frontSection(report),
+    ...privacySection(report),
+    ...salesSection(report),
     ...information(report),
     ...notCheckedSection(report),
     ...passedSection(report),

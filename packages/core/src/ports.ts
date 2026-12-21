@@ -124,6 +124,8 @@ export interface BrowserVisitRequest {
   readonly timeoutMs: number;
   /** Keep the bodies of the scripts the page loads (for the exposed-key check). */
   readonly captureScripts: boolean;
+  /** Run the accessibility rules on the page, last of all (slower: seconds on a big page). */
+  readonly auditAccessibility: boolean;
 }
 
 /** One message the page wrote to its console, or an uncaught exception. */
@@ -192,6 +194,77 @@ export interface LayoutMeasures {
   readonly primaryAction: { readonly label: string; readonly top: number } | null;
 }
 
+/** How much a problem gets in the way of people with a disability, as axe-core rates it. */
+export type AccessibilityImpact = "critical" | "serious" | "moderate" | "minor";
+
+/** One WCAG rule with something to say about the page. */
+export interface AccessibilityRuleResult {
+  /** axe-core rule id, e.g. `color-contrast`. */
+  readonly ruleId: string;
+  readonly impact: AccessibilityImpact | null;
+  /** How many elements. */
+  readonly count: number;
+  /** CSS selectors of the first few, cut. */
+  readonly targets: readonly string[];
+}
+
+/**
+ * What the automatic accessibility rules (WCAG 2.0, 2.1 and 2.2, levels A and AA) found. `failed`
+ * means they could not run on this page; it never fails the visit.
+ */
+export type AccessibilityAudit =
+  | {
+      readonly kind: "audited";
+      /** Name and version of the rules engine, e.g. `axe-core 4.14.1`. */
+      readonly engine: string;
+      readonly violations: readonly AccessibilityRuleResult[];
+      /** Rules the engine could not decide: a person has to look. */
+      readonly needsReview: readonly AccessibilityRuleResult[];
+    }
+  | { readonly kind: "failed"; readonly reason: string };
+
+/** A cookie the browser holds after the page opened. Its value is never read into the snapshot. */
+export interface BrowserCookie {
+  readonly name: string;
+  readonly domain: string;
+}
+
+/** A button of the cookie notice, with what decides how much it stands out. */
+export interface NoticeButton {
+  readonly label: string;
+  readonly width: number;
+  readonly height: number;
+  readonly fontSizePx: number;
+  /** It has a background or a border of its own; otherwise it looks like plain text. */
+  readonly looksLikeButton: boolean;
+}
+
+/**
+ * The cookie notice on the screen right after load, before any interaction.
+ *
+ * - `none`: nothing that looks like one was seen.
+ * - `unreadable`: something is there, in an iframe or a closed shadow root we cannot look into.
+ * - `seen`: read. `accept` and `reject` are the buttons of its first screen only.
+ */
+export type CookieNotice =
+  | { readonly kind: "none" }
+  | { readonly kind: "unreadable"; readonly where: "iframe" | "closed-shadow-root" }
+  | {
+      readonly kind: "seen";
+      /** The consent tool, when its markup is a known one. */
+      readonly tool: string | null;
+      readonly accept: NoticeButton | null;
+      readonly reject: NoticeButton | null;
+      /** It has a button that only closes it, which says nothing about what was chosen. */
+      readonly close: boolean;
+      /** Labels of its other visible buttons, the ones we cannot tell what they do (capped). */
+      readonly others: readonly string[];
+      /** Labels of the optional choices that come already ticked. */
+      readonly preTicked: readonly string[];
+      /** The text says that only necessary cookies are used, so there is nothing to refuse. */
+      readonly necessaryOnly: boolean;
+    };
+
 export interface BrowserVisit {
   /** URL after redirects. */
   readonly finalUrl: string;
@@ -203,7 +276,17 @@ export interface BrowserVisit {
   readonly layout: LayoutMeasures;
   readonly console: readonly BrowserConsoleEntry[];
   readonly requests: readonly BrowserRequestRecord[];
+  /** The page made more requests than the adapter records. */
+  readonly requestsTruncated: boolean;
+  /** Everything stored in this run, in a session that started empty and never accepted anything. */
+  readonly cookies: readonly BrowserCookie[];
+  /** The page stored more cookies than the adapter lists. */
+  readonly cookiesTruncated: boolean;
+  /** `null` when the page gave an answer that makes no sense. */
+  readonly cookieNotice: CookieNotice | null;
   readonly scripts: readonly BrowserScript[];
+  /** `null` when the visit was not asked to audit. */
+  readonly accessibility: AccessibilityAudit | null;
 }
 
 /**

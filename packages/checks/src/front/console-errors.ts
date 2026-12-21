@@ -1,6 +1,6 @@
 import type { BrowserConsoleEntry } from "@raio-x-site/core";
 
-import { browserVisits, skipped } from "../browser.js";
+import { ALL_SIZES, browserVisits, skipped } from "../browser.js";
 import {
   cleanEvidence,
   failed,
@@ -35,31 +35,37 @@ const OURS =
  * WebKit's complaint when the dead proxy refuses a `<link rel="preconnect">` (every site with Google
  * Fonts has one). Only its fixed beginning is matched: what follows "Error:" changes with the system
  * and its language, and a long address may be cut (`…`). Chromium says nothing, and neither engine
- * complains about `dns-prefetch` or `prefetch`. Only a message the browser itself wrote counts as
- * this, never an exception thrown by a script.
+ * complains about `dns-prefetch` or `prefetch`. An exception thrown by a script never counts as this.
+ * The console does not say who wrote a line, so a site that logs these exact words with
+ * `console.error` is hidden too: accepted, because the alternative is blaming every site for ours.
  */
 const REFUSED_PRECONNECT = /^Failed to preconnect to https?:\/\/\S+(?:\. Error: |…$)/;
 
 const causedByUs = ({ kind, text }: BrowserConsoleEntry): boolean =>
   OURS.test(text) || (kind === "error" && REFUSED_PRECONNECT.test(text));
 
+/**
+ * The same mistake in the words of Chromium, so one error seen in both engines counts once. Only the
+ * two most common messages that differ: any other pair is listed twice, which is harmless.
+ */
+const inOneWording = (text: string): string =>
+  text
+    .replace(/^Can't find variable: (\S+)$/, "$1 is not defined")
+    .replace(/ is not a function\. \(In '.*$/, " is not a function");
+
 export const consoleErrorsCheck = snapshotCheck(
   { id: "frontend-errors/console-errors", area: "frontend-errors", title: "Erros no console" },
   (snapshot) => {
-    const found = browserVisits(snapshot, [
-      "phone-portrait",
-      "phone-landscape",
-      "tablet-portrait",
-      "tablet-landscape",
-      "laptop",
-      "desktop",
-    ]);
+    const found = browserVisits(snapshot, ALL_SIZES);
     if ("skip" in found) return skipped(consoleErrors, found.skip);
     const errors = new Map<string, Set<string>>();
     for (const visit of found.visits) {
       for (const entry of visit.console) {
         if (entry.kind === "warning" || causedByUs(entry)) continue;
-        const text = cleanEvidence(entry.text).replace(/\s+/g, " ").slice(0, MAX_QUOTE);
+        const text = inOneWording(cleanEvidence(entry.text).replace(/\s+/g, " ")).slice(
+          0,
+          MAX_QUOTE,
+        );
         const pages = errors.get(text) ?? new Set<string>();
         pages.add(pathOf(visit.pageUrl));
         errors.set(text, pages);

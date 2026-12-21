@@ -15,6 +15,8 @@ import type { Severity } from "./severity.js";
  * 6. An area with an anchor check (`AREA_ANCHOR`) has no score until that check was verified: the
  *    side checks alone would grade the area without having looked at what it is about. Its findings
  *    are still counted and listed.
+ * 7. The overall score is the mean of the areas that have a score, except the ones in
+ *    `OUT_OF_OVERALL`. When no other area has a score, there is no overall score either.
  *
  * Penalties are tuned so that one critical issue alone drops an area to 60 and two make it fail.
  */
@@ -29,10 +31,20 @@ export const SEVERITY_PENALTY: Readonly<Record<Severity, number>> = {
 /**
  * The finding an area cannot be graded without. "Front-end errors" is about what breaks in the
  * browser: repeated ids and exposed keys, readable from the HTML, do not make up for not looking.
+ * Accessibility needs its audit to have run, and privacy needs the page to have been opened: a link
+ * to a policy says nothing about what is stored before anyone accepts it.
  */
 export const AREA_ANCHOR: Readonly<Partial<Record<Area, Finding["id"]>>> = {
   "frontend-errors": "frontend-errors/console-errors",
+  accessibility: "accessibility/automated-audit",
+  privacy: "privacy/ad-trackers-before-consent",
 };
+
+/**
+ * Areas graded on their own, outside the overall score. A missing sales item is an opportunity, not a
+ * defect, and never weighs more than medium: in the mean, it would raise the score of a bad site.
+ */
+export const OUT_OF_OVERALL: ReadonlySet<Area> = new Set<Area>(["sales"]);
 
 export interface AreaScore {
   readonly area: Area;
@@ -72,4 +84,14 @@ export const scoreArea = (area: Area, findings: readonly Finding[]): AreaScore =
 
   const score = graded && anchored ? Math.max(0, 100 - penalty) : null;
   return { area, score, failed, passed, notChecked };
+};
+
+/** Rule 7: the mean of the areas that count, rounded, or `null` when none of them has a score. */
+export const overallScoreOf = (areas: readonly AreaScore[]): number | null => {
+  const counted = areas.flatMap(({ area, score }) =>
+    score === null || OUT_OF_OVERALL.has(area) ? [] : [score],
+  );
+  return counted.length === 0
+    ? null
+    : Math.round(counted.reduce((sum, score) => sum + score, 0) / counted.length);
 };

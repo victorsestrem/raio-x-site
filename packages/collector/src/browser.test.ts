@@ -22,6 +22,7 @@ import {
   VIEWPORTS,
   viewportSpec,
 } from "./browser.js";
+import { parseDocument } from "./html/parse-document.js";
 
 const page = (url: string, overrides: Partial<PageSnapshot> = {}): PageSnapshot => ({
   requestedUrl: url,
@@ -32,25 +33,7 @@ const page = (url: string, overrides: Partial<PageSnapshot> = {}): PageSnapshot 
   bodyTruncated: false,
   redirects: [],
   elapsedMs: 0,
-  document: {
-    lang: null,
-    title: null,
-    titleCount: 0,
-    metaDescription: null,
-    metaRobots: null,
-    canonical: null,
-    headings: [],
-    links: [],
-    icons: [],
-    openGraph: {},
-    twitter: {},
-    jsonLd: [],
-    generator: null,
-    forms: [],
-    resources: [],
-    duplicateIds: [],
-    commentCount: 0,
-  },
+  document: parseDocument("<html></html>", url),
   ...overrides,
 });
 
@@ -105,9 +88,14 @@ const fakeBrowser = (
         layout: { ...LAYOUT, viewportWidth: request.viewport.width },
         console: [{ kind: "error", text: "boom" }],
         requests: [],
+        requestsTruncated: false,
+        cookies: [{ name: "sessao", domain: "example.com" }],
+        cookiesTruncated: false,
+        cookieNotice: { kind: "none" },
         scripts: request.captureScripts
           ? [{ url: `${request.url}app.js`, body: "x", truncated: false }]
           : [],
+        accessibility: request.auditAccessibility ? { kind: "failed", reason: "falso" } : null,
       };
       return Promise.resolve(ok(visit));
     },

@@ -29,8 +29,11 @@ import {
   createBrowserRequestGate,
   type BrowserRequestGate,
 } from "../../net/browser-request-gate.js";
+import { auditAccessibility, loadAxeSource } from "./accessibility-audit.js";
+import { readCookieNotice } from "./cookie-notice.js";
+import { DeadlineExpired, withDeadline } from "./deadline.js";
 import { measureLayoutScript, parseLayout } from "./measure-layout.js";
-import { connectsDirectly } from "./self-test.js";
+import { testIsolation, type SelfTestResult } from "./self-test.js";
 
 /** The Playwright release this adapter is written and tested against (`optionalDependencies`). */
 export const PLAYWRIGHT_VERSION = "1.66.1";
@@ -44,8 +47,12 @@ export const DEFAULT_VISIT_INTERVAL_MS = 1000;
 export const MAX_CONSOLE_ENTRIES = 50;
 export const MAX_CONSOLE_TEXT = 500;
 export const MAX_REQUEST_RECORDS = 300;
+export const MAX_COOKIES = 100;
 export const MAX_SCRIPTS = 15;
 export const MAX_SCRIPT_BYTES = 512 * 1024;
+/** The most the accessibility rules may take, and what they always leave for ending the visit. */
+const MAX_AUDIT_MS = 10_000;
+const AUDIT_MARGIN_MS = 1000;
 
 /** The parts of the `playwright-core` module this adapter uses. */
 export interface PlaywrightModule {
@@ -74,6 +81,8 @@ export interface PlaywrightBrowserOptions {
   readonly visitIntervalMs?: number;
   /** Test seam: loads Playwright. Defaults to a dynamic import of `playwright-core`. */
   readonly load?: () => Promise<PlaywrightModule>;
+  /** Test seam: reads the source of axe-core. Defaults to a dynamic import of `axe-core`. */
+  readonly loadAxe?: () => Promise<string>;
   /** Test-only, see `BrowserRequestGateOptions.allowOriginsForTesting`. */
   readonly allowOriginsForTesting?: readonly string[];
   /**
@@ -101,8 +110,6 @@ const launchFailure = (engine: BrowserEngine, thrown: unknown): string => {
     ? `o navegador ${name} não está instalado: rode ${INSTALL_BROWSERS_COMMAND}`
     : `o navegador ${name} não abriu: ${cut(message, 200)}`;
 };
-
-class VisitTimeout extends Error {}
 
 /** The page redirected to an address the gate refuses. */
 class VisitRefused extends Error {}
@@ -207,20 +214,6 @@ const moveOnTo = (url: string): string =>
 type Followed =
   | { readonly kind: "answer"; readonly url: string; readonly answer: FetchedAnswer }
   | { readonly kind: "refused"; readonly reason: string };
-
-const withDeadline = async <T>(work: Promise<T>, ms: number): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const expired = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new VisitTimeout());
-    }, ms);
-  });
-  try {
-    return await Promise.race([work, expired]);
-  } finally {
-    clearTimeout(timer);
-  }
-};
 
 /**
  * Starts the optional browser. `unavailable` — never a throw — when Playwright is not installed or
@@ -336,7 +329,7 @@ class PlaywrightBrowser implements BrowserPage {
   }
 
   #visitError(thrown: unknown, timeoutMs: number): DomainError {
-    if (thrown instanceof VisitTimeout) return { kind: "timeout", afterMs: timeoutMs };
+    if (thrown instanceof DeadlineExpired) return { kind: "timeout", afterMs: timeoutMs };
     const message = messageOf(thrown);
     if (thrown instanceof VisitRefused) return { kind: "blocked", reason: message };
     if (/timeout .*exceeded/i.test(message)) return { kind: "timeout", afterMs: timeoutMs };
@@ -365,20 +358,23 @@ class PlaywrightBrowser implements BrowserPage {
     return launched;
   }
 
-  /** An engine that can go around the dead proxy is closed and never used. */
+  /** Only an engine that proved it cannot go around the dead proxy is used; any other is closed. */
   async #proven(engine: BrowserEngine, browser: Browser): Promise<Launched> {
+    let result: SelfTestResult;
     try {
-      if (!(await connectsDirectly(browser))) return { ok: true, browser };
+      result = await testIsolation(browser);
     } catch (thrown: unknown) {
       await browser.close().catch(() => undefined);
       throw thrown;
     }
+    if (result === "isolated") return { ok: true, browser };
     await browser.close().catch(() => undefined);
     const name = engine === "webkit" ? "WebKit" : "Chromium";
-    return {
-      ok: false,
-      reason: `o navegador ${name} não foi usado: ele conecta direto à rede, sem passar pela proteção`,
-    };
+    const why =
+      result === "connects"
+        ? "ele conecta direto à rede, sem passar pela proteção"
+        : "o teste da proteção não terminou a tempo";
+    return { ok: false, reason: `o navegador ${name} não foi usado: ${why}` };
   }
 
   #context(engine: BrowserEngine, browser: Browser, mobile: boolean): Promise<BrowserContext> {
@@ -596,6 +592,7 @@ class PlaywrightBrowser implements BrowserPage {
   ): Promise<BrowserVisit> {
     const consoleEntries: BrowserConsoleEntry[] = [];
     const requests: BrowserRequestRecord[] = [];
+    let requestsTruncated = false;
     const scripts: BrowserScript[] = [];
     const pendingBodies: Promise<void>[] = [];
 
@@ -605,6 +602,7 @@ class PlaywrightBrowser implements BrowserPage {
     };
     const record = (entry: BrowserRequestRecord): void => {
       if (requests.length < MAX_REQUEST_RECORDS) requests.push(entry);
+      else requestsTruncated = true;
     };
 
     page.on("console", (message) => {
@@ -663,11 +661,13 @@ class PlaywrightBrowser implements BrowserPage {
       });
     }
 
+    const deadline = Date.now() + request.timeoutMs;
     await page.setViewportSize({ width: request.viewport.width, height: request.viewport.height });
     await this.#goto(page, request.url, request.timeoutMs);
     await page.waitForTimeout(this.#options.settleMs ?? DEFAULT_SETTLE_MS);
     const layout = parseLayout(await page.evaluate(measureLayoutScript(request.viewport)));
     if (layout === null) throw new Error("the page returned measures that make no sense");
+    const cookieNotice = await readCookieNotice(page);
     const height = Math.max(
       1,
       Math.min(
@@ -683,16 +683,28 @@ class PlaywrightBrowser implements BrowserPage {
       timeout: request.timeoutMs,
     });
     await Promise.all(pendingBodies);
-
-    return {
+    const cookies = await page.context().cookies();
+    // Everything about the page is read before the audit: what its rules do is not the site's.
+    const visit = {
       finalUrl: page.url(),
       engine,
       engineNote,
       screenshot: new Uint8Array(screenshot),
       layout,
-      console: consoleEntries,
-      requests,
+      console: [...consoleEntries],
+      requests: [...requests],
+      requestsTruncated,
+      // The value may identify a person or open a session: only the name and the domain leave here.
+      cookies: cookies
+        .slice(0, MAX_COOKIES)
+        .map(({ name, domain }) => ({ name: cut(name, 100), domain: cut(domain, 100) })),
+      cookiesTruncated: cookies.length > MAX_COOKIES,
+      cookieNotice,
       scripts,
     };
+    if (!request.auditAccessibility) return { ...visit, accessibility: null };
+    const left = Math.min(MAX_AUDIT_MS, deadline - Date.now() - AUDIT_MARGIN_MS);
+    const loadAxe = this.#options.loadAxe ?? loadAxeSource;
+    return { ...visit, accessibility: await auditAccessibility(page, loadAxe, left) };
   }
 }

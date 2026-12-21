@@ -118,6 +118,22 @@ describe("parseDocument", () => {
       resources: [],
       duplicateIds: [],
       commentCount: 0,
+      privacyLinks: [],
+      sales: {
+        whatsapp: false,
+        clickablePhones: [],
+        phoneLink: false,
+        writtenPhones: [],
+        emailLink: false,
+        contactForm: false,
+        callToAction: null,
+        address: false,
+        map: false,
+        openingHours: false,
+        testimonials: false,
+        businessData: false,
+        businessWords: [],
+      },
     });
   });
 
@@ -176,6 +192,24 @@ describe("parseDocument", () => {
       { action: "https://example.com/contato", method: "get" },
       { action: "javascript:void(0)", method: "get" },
     ]);
+  });
+
+  it("keeps the links about privacy, by text or by address, with what they say", () => {
+    const parsed = parseDocument(
+      `<a href="/politica"> Política de <b>Privacidade</b> </a>
+       <a href="/privacy#top"><img src="/x.png"></a>
+       <a href="/lgpd" aria-label="Seus dados"><svg><path/></svg></a>
+       <a href="/sobre">Sobre</a><a href="javascript:void(0)">Preferências de cookies</a>
+       ${"<a href='/cookies'>Cookies</a>".repeat(20)}`,
+      "https://example.com/",
+    );
+    expect(parsed.privacyLinks.slice(0, 4)).toEqual([
+      { url: "https://example.com/politica", text: "Política de Privacidade" },
+      { url: "https://example.com/privacy", text: "" },
+      { url: "https://example.com/lgpd", text: "Seus dados" },
+      { url: "https://example.com/cookies", text: "Cookies" },
+    ]);
+    expect(parsed.privacyLinks).toHaveLength(10);
   });
 
   it("caps resources and forms", () => {
