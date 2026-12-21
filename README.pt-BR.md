@@ -231,10 +231,9 @@ do Google, que precisa de uma chave sua:
    essa API.
 3. **Confira cota e cobrança na tela do console antes de usar.** Este projeto não afirma limite nem
    preço, porque a documentação do PageSpeed que lemos não diz.
-4. Passe a chave pelo ambiente, nunca num arquivo dentro do repositório:
-
-Digitar a chave na linha de comando (mesmo depois de `export`) deixa ela no histórico do shell; o
-`read -rs` pede a chave sem mostrar e sem gravar lá:
+4. Passe a chave pelo ambiente, nunca num arquivo dentro do repositório. Digitar a chave na linha de
+   comando (mesmo depois de `export`) deixa ela no histórico do shell; o `read -rs` pede a chave sem
+   mostrar e sem gravar lá:
 
 ```bash
 read -rs PAGESPEED_API_KEY && export PAGESPEED_API_KEY

@@ -300,6 +300,8 @@ SEO · `seo/www-unreachable`
 
 ## Privacidade (LGPD)
 
+Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
+
 - **Problema** — Sem link para uma política de privacidade em português: Nenhum link de política nas páginas lidas.
 - **Não conferido** — Rastreador de anúncio liga antes do aceite de cookies: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Não conferido** — Medição de visitas liga antes do aceite de cookies: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).

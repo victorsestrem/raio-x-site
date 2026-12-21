@@ -219,6 +219,18 @@ describe("the accessibility, privacy and sales sections", () => {
     expect(text).not.toContain("perto de 57%");
   });
 
+  it("keep the legal note of privacy even when the area has no score", () => {
+    const policy = finding({
+      id: "privacy/policy-link",
+      area: "privacy",
+      severity: "low",
+      title: "Sem link para uma política de privacidade em português",
+    });
+    const rep = report([policy]);
+    expect(rep.areas.find((a) => a.area === "privacy")?.score).toBeNull();
+    expect(privacySection(rep).join("\n")).toContain("não é parecer jurídico");
+  });
+
   it("say the privacy part is not legal advice, and leave the facts to their own section", () => {
     const cookies = finding({
       id: "privacy/cookies-before-consent",
