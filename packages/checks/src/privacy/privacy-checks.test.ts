@@ -57,6 +57,7 @@ describe("trackers before consent", () => {
     ["Google Ads", "https://www.googleadservices.com/pagead/conversion/123/?label=x"],
     ["Google Ads", "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/123/"],
     ["Google Ads", "https://www.google.com/ccm/collect?en=page_view"],
+    ["Google Ads", "https://www.google.com.br/pagead/1p-user-list/123/?random=1"],
     ["Meta Pixel", "https://www.facebook.com/tr/?id=1&ev=PageView"],
     ["TikTok Pixel", "https://analytics.tiktok.com/api/v2/pixel"],
     ["LinkedIn Insight", "https://px.ads.linkedin.com/collect/?pid=1"],
@@ -191,6 +192,8 @@ describe("trackers before consent", () => {
 
   it.each([
     "https://www.google-analytics.com.evil.test/g/collect",
+    "https://www.google.com.br.evil.test/pagead/1p-user-list/123/",
+    "https://www.google.com.br/search?q=pagead",
     "https://notfacebook.com/tr",
     "https://www.facebook.com/tribuna",
     "https://googleads.g.doubleclick.net/pagead/id",

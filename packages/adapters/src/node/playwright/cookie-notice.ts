@@ -4,8 +4,8 @@ import { z } from "zod";
 
 /**
  * Notices recognized by their markup: the consent tools and WordPress plugins common in Brazil.
- * Any other is found by its text. Selectors as published by each tool; one that changes only costs
- * the name, because the text still finds the notice.
+ * Any other is found by its text. The selectors were not confirmed in the tools' documentation (see
+ * ADR 0006); a wrong one only costs the name, because the text still finds the notice.
  */
 const TOOLS: readonly (readonly [name: string, selector: string])[] = [
   ["OneTrust", "#onetrust-banner-sdk"],

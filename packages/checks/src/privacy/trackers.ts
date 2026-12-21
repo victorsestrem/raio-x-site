@@ -27,6 +27,12 @@ const isGoogleTag = (url: URL, id: RegExp): boolean =>
   at(url, "googletagmanager.com", /^\/gtag\/js$/) && id.test(url.searchParams.get("id") ?? "");
 
 /**
+ * Google Ads also answers at `www.google.<country domain>`, says its CSP guide:
+ * https://developers.google.com/tag-platform/security/guides/csp
+ */
+const GOOGLE_BRAZIL = "www.google.com.br";
+
+/**
  * The trackers most used in Brazil, by the addresses and cookies each one is known for. Narrow on
  * purpose: a YouTube video also talks to doubleclick.net, and it is not Google Ads.
  */
@@ -37,7 +43,8 @@ export const TRACKERS: readonly Tracker[] = [
     sends: (url) =>
       at(url, "googleadservices.com", /^\/pagead\/conversion\//) ||
       at(url, "doubleclick.net", /^\/pagead\/viewthroughconversion\//) ||
-      at(url, "google.com", /^\/(?:pagead\/1p-|ccm\/collect)/),
+      ((on(url, "google.com") || url.hostname === GOOGLE_BRAZIL) &&
+        /^\/(?:pagead\/1p-|ccm\/collect)/.test(url.pathname)),
     loads: (url) =>
       isGoogleTag(url, /^AW-/) || at(url, "googleadservices.com", /^\/pagead\/conversion/),
     cookies: /^_gcl_/,

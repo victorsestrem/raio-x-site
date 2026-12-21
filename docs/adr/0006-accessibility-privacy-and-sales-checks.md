@@ -105,9 +105,18 @@ Accessibility is graded only when its audit ran, and privacy only when the track
 - **Accessibility does not enter iframes**, and pages behind a login or a click are not seen.
 - **What a page does later is not seen.** Trackers that wait for a scroll, a click or more than the
   settle time after `load` are missed.
-- **Some addresses were not confirmed in official documentation.** Those of TikTok and LinkedIn, the
-  meaning of `gcs` and the selectors of the consent tools come from third parties or from experience.
-  A mistake there makes the check miss something, or list it as information.
+- **Some addresses and selectors were not confirmed in official documentation.** They come from third
+  parties or from experience. A mistake there makes the check miss something, or list it as information:
+  - Google Ads paths `/ccm/collect`, `/pagead/1p-…`, `/pagead/conversion/` and
+    `/pagead/viewthroughconversion/`. The hosts are in Google's
+    [CSP guide](https://developers.google.com/tag-platform/security/guides/csp), which does not list paths
+    and names country domains only as `www.google.<TLD>`; of those, only `www.google.com.br` is recognized;
+  - the digits of `gcs` (Google documents that the parameter exists, not how to read it);
+  - TikTok (`analytics.tiktok.com/api/`, cookie `_ttp`) and LinkedIn (`px.ads.linkedin.com`);
+  - the hosts of the consent tools, AdOpt (`goadopt.io`) and Privacy Tools (`privacytools.com.br`) among
+    them, and the selector of every tool in `cookie-notice.ts`.
+- **A button that is not a button is not seen.** A refusal made of a plain `<span>` or `<div>` with a click handler
+  is not recognized as one.
 - **A tracker proxied through the site's own domain** is recognized only for Google Analytics, by its
   path and property id, or by its cookies.
 - **A closed shadow root** is invisible: it is recognized by the name of its host element, when it has
