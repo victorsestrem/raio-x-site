@@ -1,7 +1,9 @@
 import type { FieldCategory, FieldData, FieldMetric, Finding } from "@raio-x-site/core";
 
-import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
-import { duration, pageSpeedRuns } from "./shared.js";
+import { failed, passed, snapshotCheck, type Rule } from "../define.js";
+import { duration, pageSpeedRuns, unmeasured } from "./shared.js";
+
+const TITLE = "Velocidade para visitantes reais";
 
 const base = {
   id: "performance/field-data",
@@ -55,15 +57,16 @@ const overallOf = (field: FieldData): FieldCategory | null => {
  * with too few visitors has no such data: that says nothing about it, so it is not graded.
  */
 export const fieldDataCheck = snapshotCheck(
-  { id: base.id, area: base.area, title: "Velocidade para visitantes reais" },
+  { id: base.id, area: base.area, title: TITLE },
   (snapshot): Finding[] => {
     const runs = pageSpeedRuns(snapshot);
-    if ("skip" in runs) return [notChecked(slowField, runs.skip)];
+    if ("skip" in runs) return [unmeasured(slowField, TITLE, runs.skip)];
     const withField = runs.results.find((r) => r.field !== null && overallOf(r.field) !== null);
     if (withField?.field === null || withField === undefined) {
       return [
-        notChecked(
+        unmeasured(
           slowField,
+          TITLE,
           "O Google não tem visitas suficientes deste site no Chrome para mostrar dados reais. É comum em site com pouco movimento e não conta na nota.",
         ),
       ];

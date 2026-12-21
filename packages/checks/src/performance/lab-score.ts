@@ -1,7 +1,9 @@
 import type { Finding } from "@raio-x-site/core";
 
-import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
-import { pageSpeedRuns, STRATEGY_LABEL } from "./shared.js";
+import { failed, passed, snapshotCheck, type Rule } from "../define.js";
+import { pageSpeedRuns, STRATEGY_LABEL, unmeasured } from "./shared.js";
+
+const TITLE = "Nota de velocidade (PageSpeed)";
 
 const base = {
   id: "performance/lab-score",
@@ -27,10 +29,10 @@ export const mediumScore: Rule = {
 
 /** The anchor of the area: without it, Velocidade has no score. */
 export const labScoreCheck = snapshotCheck(
-  { id: base.id, area: base.area, title: "Nota de velocidade (PageSpeed)" },
+  { id: base.id, area: base.area, title: TITLE },
   (snapshot): Finding[] => {
     const runs = pageSpeedRuns(snapshot);
-    if ("skip" in runs) return [notChecked(slowScore, runs.skip)];
+    if ("skip" in runs) return [unmeasured(slowScore, TITLE, runs.skip)];
     const scores = runs.results.flatMap(({ strategy, lab }) =>
       lab.score === null ? [] : [{ strategy, score: lab.score }],
     );

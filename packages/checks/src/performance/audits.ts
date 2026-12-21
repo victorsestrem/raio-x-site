@@ -1,7 +1,7 @@
 import type { Check, Finding, PageSpeedTopic, Severity } from "@raio-x-site/core";
 
-import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
-import { inRun, megabytes, pageSpeedRuns } from "./shared.js";
+import { failed, passed, snapshotCheck, type Rule } from "../define.js";
+import { inRun, megabytes, pageSpeedRuns, unmeasured } from "./shared.js";
 
 interface TopicText {
   readonly severity: Severity;
@@ -90,13 +90,13 @@ const topicCheck = (topic: PageSpeedTopic, text: TopicText): Check => {
   const rule: Rule = { id: `performance/${topic}`, area: "performance", ...text };
   return snapshotCheck({ id: rule.id, area: rule.area, title: text.checkTitle }, (snapshot) => {
     const runs = pageSpeedRuns(snapshot);
-    if ("skip" in runs) return [notChecked(rule, runs.skip)];
+    if ("skip" in runs) return [unmeasured(rule, text.checkTitle, runs.skip)];
     const found = runs.results.flatMap((result) =>
       result.audits.filter((a) => a.topic === topic).map((audit) => ({ result, audit })),
     );
     const [first] = found;
     if (first === undefined) {
-      return [notChecked(rule, "O PageSpeed não avaliou isto nesta rodada.")];
+      return [unmeasured(rule, text.checkTitle, "O PageSpeed não avaliou isto nesta rodada.")];
     }
     const { result, audit } = first;
     const weight =

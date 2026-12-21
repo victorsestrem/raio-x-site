@@ -1,7 +1,9 @@
 import type { Finding } from "@raio-x-site/core";
 
-import { failed, notChecked, passed, snapshotCheck, type Rule } from "../define.js";
-import { duration, inRun, pageSpeedRuns } from "./shared.js";
+import { failed, passed, snapshotCheck, type Rule } from "../define.js";
+import { duration, inRun, pageSpeedRuns, unmeasured } from "./shared.js";
+
+const TITLE = "LCP e CLS no teste de laboratório";
 
 const base = {
   id: "performance/lab-core-web-vitals",
@@ -37,13 +39,15 @@ const rate = (value: number, good: number, poor: number): Rating =>
 
 /** LCP and CLS of one lab run, phone first, rated with Google's ranges. */
 export const labVitalsCheck = snapshotCheck(
-  { id: base.id, area: base.area, title: "LCP e CLS no teste de laboratório" },
+  { id: base.id, area: base.area, title: TITLE },
   (snapshot): Finding[] => {
     const runs = pageSpeedRuns(snapshot);
-    if ("skip" in runs) return [notChecked(poorVitals, runs.skip)];
+    if ("skip" in runs) return [unmeasured(poorVitals, TITLE, runs.skip)];
     const run = runs.results.find(({ lab }) => lab.lcpMs !== null || lab.cls !== null);
     if (run === undefined) {
-      return [notChecked(poorVitals, "O PageSpeed não mandou o LCP nem o CLS nesta rodada.")];
+      return [
+        unmeasured(poorVitals, TITLE, "O PageSpeed não mandou o LCP nem o CLS nesta rodada."),
+      ];
     }
     const { lcpMs, cls } = run.lab;
     const rated = [

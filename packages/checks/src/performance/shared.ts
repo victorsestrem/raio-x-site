@@ -1,4 +1,6 @@
-import type { PageSpeedResult, PageSpeedStrategy, SiteSnapshot } from "@raio-x-site/core";
+import type { Finding, PageSpeedResult, PageSpeedStrategy, SiteSnapshot } from "@raio-x-site/core";
+
+import { notChecked, type Rule } from "../define.js";
 
 /** What the report says, in one line, when there is no key: how to get one. */
 export const NEEDS_KEY =
@@ -42,3 +44,12 @@ export const duration = (ms: number): string =>
   ms >= 1000 ? `${decimal(ms / 1000, 1)} s` : `${String(Math.round(ms))} ms`;
 
 export const megabytes = (bytes: number): string => `${decimal(bytes / 1_000_000, 1)} MB`;
+
+/**
+ * "Not checked" under the neutral name of the check: the problem title ("Visitantes reais acham o
+ * site lento") would state what nobody measured.
+ */
+export const unmeasured = (rule: Rule, checkTitle: string, reason: string): Finding => ({
+  ...notChecked(rule, reason),
+  title: checkTitle,
+});
