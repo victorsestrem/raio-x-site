@@ -44,6 +44,17 @@ describe("buildReport", () => {
     expect(report.overallScore).toBe(80);
   });
 
+  it("leaves an area whose anchor was not checked out of the average", () => {
+    const area = "frontend-errors";
+    const findings = [
+      makeFinding({ area: "seo", severity: "critical" }), // 60
+      makeFinding({ area, id: "frontend-errors/duplicate-ids", status: "passed" }),
+    ];
+    const anchor = makeFinding({ area, id: "frontend-errors/console-errors", status: "passed" });
+    expect(buildReport({ ...base, findings }).overallScore).toBe(60);
+    expect(buildReport({ ...base, findings: [...findings, anchor] }).overallScore).toBe(80);
+  });
+
   it("rounds the overall score", () => {
     const report = buildReport({
       ...base,

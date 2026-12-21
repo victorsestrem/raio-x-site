@@ -60,7 +60,7 @@ const summary = (report: Report, failed: readonly Finding[]): string[] => {
         `| ${AREA_LABEL[a.area]} | ${a.score === null ? "—" : `${String(a.score)}/100`} | ${String(a.failed)} | ${String(a.passed)} | ${String(a.notChecked)} | ${String(a.info)} |`,
     ),
     "",
-    "A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).",
+    "A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou o principal não pôde ser conferido).",
     "",
   ];
 };

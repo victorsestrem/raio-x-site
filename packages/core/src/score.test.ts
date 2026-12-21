@@ -69,6 +69,32 @@ describe("scoreArea", () => {
     expect(scoreArea("seo", []).score).toBeNull();
   });
 
+  describe("an area with an anchor check", () => {
+    const area = "frontend-errors";
+    const side = [
+      makeFinding({ area, id: "frontend-errors/duplicate-ids", status: "passed" }),
+      makeFinding({ area, id: "frontend-errors/exposed-secret-key", severity: "critical" }),
+    ];
+    const anchor = (status: "failed" | "passed" | "not-checked") =>
+      makeFinding({ area, id: "frontend-errors/console-errors", severity: "medium", status });
+
+    it("has no score while the anchor was not checked, but counts the other findings", () => {
+      expect(scoreArea(area, [...side, anchor("not-checked")])).toEqual({
+        area,
+        score: null,
+        failed: 1,
+        passed: 1,
+        notChecked: 1,
+      });
+      expect(scoreArea(area, side).score).toBeNull();
+    });
+
+    it("is graded as usual once the anchor was checked", () => {
+      expect(scoreArea(area, [...side, anchor("passed")]).score).toBe(60);
+      expect(scoreArea(area, [...side, anchor("failed")]).score).toBe(50);
+    });
+  });
+
   it("only looks at findings of its own area", () => {
     const result = scoreArea("links", [makeFinding({ area: "seo", severity: "critical" })]);
     expect(result).toEqual({ area: "links", score: null, failed: 0, passed: 0, notChecked: 0 });

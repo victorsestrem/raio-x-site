@@ -73,7 +73,7 @@
                 "type": "null"
               }
             ],
-            "description": "0–100, or null when nothing in the area could be verified."
+            "description": "0–100, or null when nothing in the area, or not its main check, could be verified."
           },
           "failed": {
             "type": "integer",

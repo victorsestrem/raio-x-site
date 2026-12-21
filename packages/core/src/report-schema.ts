@@ -23,7 +23,9 @@ const findingSchema = z.object({
 
 const areaScoreSchema = z.object({
   area: z.enum(AREAS),
-  score: score.describe("0–100, or null when nothing in the area could be verified."),
+  score: score.describe(
+    "0–100, or null when nothing in the area, or not its main check, could be verified.",
+  ),
   failed: count,
   passed: count,
   notChecked: count,

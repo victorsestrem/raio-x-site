@@ -4,18 +4,18 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 
 ## Resumo
 
-**Nota geral: 52/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 24 itens ok · 8 não conferidos
+**Nota geral: 35/100** · 26 problemas (6 alto, 9 médio, 11 baixo) · 24 itens ok · 8 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | SEO | 46/100 | 8 | 12 | 0 | 0 |
 | Links | 60/100 | 3 | 2 | 0 | 0 |
-| Erros do site | 100/100 | 0 | 3 | 2 | 1 |
+| Erros do site | — | 0 | 3 | 2 | 1 |
 | Segurança | 0/100 | 15 | 7 | 0 | 1 |
 | Celular | — | 0 | 0 | 6 | 0 |
 | De que é feito | — | 0 | 0 | 0 | 3 |
 
-A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou nada pôde ser conferido).
+A nota de cada área começa em 100 e perde pontos por problema: crítico −40, alto −20, médio −10, baixo −4. Área marcada com — não leva nota (só informação, ou o principal não pôde ser conferido).
 
 ## Problemas, do mais grave ao mais leve
 

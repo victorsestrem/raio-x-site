@@ -131,5 +131,8 @@ theme's. A known key is shown masked (first 4 and last 2 characters) in the evid
   `npx playwright@1.66.1 install chromium webkit`. CI installs Chromium so the browser tests run.
 - A run with `--full` makes up to 18 visits (6 sizes × 3 pages). Each one waits for the page, 1.5 s
   more and 1 s between visits, so an estimate is 1 to 2 minutes more on a typical site.
+- "Front-end errors" has some checks that do not need the browser, but it is only graded when its
+  anchor check, the console errors, was verified (`AREA_ANCHOR` in `packages/core/src/score.ts`).
+  Otherwise three easy checks would give a badly kept site a 100 and raise its overall score.
 - The browser areas follow the same rule as the TLS certificate: unverified is listed and never
   lowers a score.
