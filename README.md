@@ -49,14 +49,15 @@ verification, so the engine is deliberately limited:
 - **In a browser (`--full`), only looking:** the start page and at most two internal pages already
   read, in six screen sizes. The browser never clicks, types, scrolls to trigger anything, accepts a
   cookie banner or downloads a file; it waits a moment after the page loads, takes a screenshot and
-  measures the layout. Every request the page makes — images, scripts, redirects, WebSockets — goes
-  through the same protection against internal addresses, and WebRTC and QUIC are turned off.
+  measures the layout. The browser has no network of its own: what the page asks for is fetched by
+  the engine, each redirect included, through the same protection against internal addresses.
+  WebSockets are never connected, and WebRTC and QUIC are turned off.
 - **Reports, never exploits:** every finding says what is wrong and how to fix it — never how to
   attack it.
 - **Third parties:** the analyzed domain is looked up in the public DNS-over-HTTPS resolvers of
   Cloudflare (`cloudflare-dns.com`) and, as a fallback, Google (`dns.google`), and its registration
   data in RDAP through `rdap.org`, which forwards to the domain's registry. When a page loads a known
-  library with a version (jQuery 3.5.1, say), that **name and version** — nothing about the site — are
+  library with the version in its file name or folder (`jquery-3.5.1.min.js`), that **name and version** — nothing about the site — are
   looked up in the public [OSV](https://osv.dev) vulnerability database (`api.osv.dev`), at most 5
   per analysis.
 

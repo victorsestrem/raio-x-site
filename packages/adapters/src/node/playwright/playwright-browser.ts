@@ -20,6 +20,7 @@ import type {
   BrowserContextOptions,
   BrowserType,
   Page,
+  Request,
   Route,
   WebSocketRoute,
 } from "playwright-core";
@@ -102,6 +103,9 @@ const launchFailure = (engine: BrowserEngine, thrown: unknown): string => {
 
 class VisitTimeout extends Error {}
 
+/** The page redirected to an address the gate refuses. */
+class VisitRefused extends Error {}
+
 /** One answer fetched on the browser's behalf, before it is handed back to the page. */
 interface FetchedAnswer {
   readonly status: number;
@@ -109,36 +113,84 @@ interface FetchedAnswer {
   readonly body: Buffer;
 }
 
+/** A redirect's target, as it is asked for. */
+interface Hop {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Record<string, string>;
+  readonly body: Buffer | null;
+}
+
 /** Deadline for one subresource fetched on the page's behalf. */
 const ROUTE_FETCH_TIMEOUT_MS = 20_000;
 
-const resolveRedirect = (location: string, base: string): string | null => {
+/** Where a 3xx answer points to, or `null` when the answer is final. */
+const redirectOf = (answer: FetchedAnswer, base: string): string | null => {
+  const location = answer.headers["location"];
+  if (![301, 302, 303, 307, 308].includes(answer.status) || location === undefined) return null;
   try {
     return new URL(location, base).href;
   } catch {
-    return null;
+    // Not an address: the gate refuses it with that reason.
+    return location;
   }
 };
 
+/** Requests never carry the `#fragment`, so the address they are matched by has none either. */
+const withoutHash = (url: string): string => {
+  const parsed = new URL(url);
+  parsed.hash = "";
+  return parsed.href;
+};
+
+const isMainNavigation = (request: Request): boolean =>
+  request.isNavigationRequest() && request.frame().parentFrame() === null;
+
+/** Redirects followed for one request before giving up. */
+const MAX_REDIRECTS = 10;
+
+/** Headers that belong to one host or one body: never carried over to a redirect's target. */
+const PER_HOP_HEADERS = /^(?::.*|cookie|authorization|host|content-length|connection)$/i;
+const BODY_HEADERS = /^content-/i;
+
 /**
- * APIs that open connections the request router never sees: WebRTC (UDP to any address, including
- * the local network) and WebTransport (HTTP/3 over QUIC). Removed before any script of the page
- * runs. A landing page that needs them is rare; an internal address reached through them is not
- * acceptable.
+ * Nothing listens here (the discard port). The browser itself is given no network at all: every
+ * answer it gets was fetched by `#route`, in this process, after the SSRF gate. Whatever the router
+ * does not see — a WebSocket inside a worker, a shared worker, `preconnect`, a redirect the engine
+ * follows by itself — goes to this proxy and dies.
  */
+const DEAD_PROXY = "http://127.0.0.1:9";
+
+/**
+ * Chromium: `<-loopback>` removes its built-in exception that sends localhost and link-local
+ * addresses around the proxy. WebRTC and WebTransport speak UDP, which a proxy setting alone does
+ * not cover: WebRTC may only use a proxy, and QUIC is off.
+ */
+const CHROMIUM_ARGS = [
+  `--proxy-server=${DEAD_PROXY}`,
+  "--proxy-bypass-list=<-loopback>",
+  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+  "--disable-quic",
+];
+
+/**
+ * Passed as an engine argument, not as Playwright's `proxy` option: that option would also apply to
+ * the requests Playwright makes for `#route`, the only ones that must work.
+ */
+const WEBKIT_ARGS = [`${process.platform === "win32" ? "--curl-proxy" : "--proxy"}=${DEAD_PROXY}`];
+
+/** The same UDP channels, removed from the page in both engines (WebKit has no flag for them). */
 const DISABLE_UNROUTED_APIS = `for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "WebTransport"]) {
   try { Object.defineProperty(window, name, { value: undefined, configurable: false, writable: false }); } catch (e) {}
 }`;
 
-/**
- * Chromium, at the engine level (an init script does not reach Web Workers): WebRTC may only use a
- * proxy, never send UDP itself, and QUIC is off, so WebTransport (HTTP/3 only) cannot connect and
- * every page request uses TCP, which the router sees.
- */
-const CHROMIUM_ARGS = [
-  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-  "--disable-quic",
-];
+/** A document that only moves on to `url`, so the frame ends up with the right address. */
+const moveOnTo = (url: string): string =>
+  `<!doctype html><script>location.replace(${JSON.stringify(url).replaceAll("<", "\\u003c")})</script>`;
+
+type Followed =
+  | { readonly kind: "answer"; readonly url: string; readonly answer: FetchedAnswer }
+  | { readonly kind: "refused"; readonly reason: string };
 
 const withDeadline = async <T>(work: Promise<T>, ms: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -184,10 +236,10 @@ export const createPlaywrightBrowser = async (
  * engine, one context per engine and device class (so the HTTP cache is shared between the visits
  * of the same size class), one fresh tab per visit, closed in `finally`.
  *
- * Every request of every page — and every WebSocket — passes the SSRF gate before it leaves the
- * machine; refused ones are aborted and recorded as `blocked`. Service workers are blocked (their
- * requests would bypass the gate), downloads are refused, pop-up windows are closed and dialogs
- * dismissed. The page is never clicked, scrolled or typed into.
+ * The browser has no network of its own (`DEAD_PROXY`): every request it can make is either fetched by
+ * this class, after the SSRF gate and hop by hop, or goes nowhere. Refused ones are aborted and
+ * recorded as `blocked`. WebSockets are never connected, service workers are blocked, downloads are
+ * refused, pop-up windows are closed and dialogs dismissed. The page is never clicked, scrolled or typed into.
  */
 class PlaywrightBrowser implements BrowserPage {
   readonly #playwright: PlaywrightModule;
@@ -197,6 +249,8 @@ class PlaywrightBrowser implements BrowserPage {
   readonly #contexts = new Map<string, Promise<BrowserContext>>();
   /** Why the gate refused a URL, so the page's `requestfailed` event can say why. */
   readonly #refused = new Map<string, string>();
+  /** Addresses being opened as the page itself, and where each one redirected to. */
+  readonly #opening = new Map<string, string | null>();
   #closed = false;
   #lastVisitAt = 0;
 
@@ -268,6 +322,7 @@ class PlaywrightBrowser implements BrowserPage {
   #visitError(thrown: unknown, timeoutMs: number): DomainError {
     if (thrown instanceof VisitTimeout) return { kind: "timeout", afterMs: timeoutMs };
     const message = messageOf(thrown);
+    if (thrown instanceof VisitRefused) return { kind: "blocked", reason: message };
     if (/timeout .*exceeded/i.test(message)) return { kind: "timeout", afterMs: timeoutMs };
     return { kind: "network", message: cut(message, 300) };
   }
@@ -283,7 +338,7 @@ class PlaywrightBrowser implements BrowserPage {
     let launched = this.#launched.get(engine);
     if (launched === undefined) {
       launched = this.#playwright[engine]
-        .launch({ headless: true, ...(engine === "chromium" ? { args: CHROMIUM_ARGS } : {}) })
+        .launch({ headless: true, args: engine === "chromium" ? CHROMIUM_ARGS : WEBKIT_ARGS })
         .then((browser): Launched => ({ ok: true, browser }))
         .catch((thrown: unknown): Launched => ({
           ok: false,
@@ -325,8 +380,8 @@ class PlaywrightBrowser implements BrowserPage {
     };
     const context = await browser.newContext(options);
     await context.addInitScript(DISABLE_UNROUTED_APIS);
-    await context.route("**/*", (route) => this.#route(route));
-    await context.routeWebSocket(/.*/, (ws) => this.#routeWebSocket(ws));
+    await context.route("**/*", (route) => this.#route(route, context));
+    await context.routeWebSocket(/.*/, (ws) => this.#routeWebSocket(ws, null));
     return context;
   }
 
@@ -340,60 +395,117 @@ class PlaywrightBrowser implements BrowserPage {
   }
 
   /**
-   * Every request is fetched here, never with `route.continue()`: the browser follows redirects on
-   * its own, without asking the route again, so a public page that answers "302 → 169.254.169.254"
-   * would slip past the gate. The request is sent without following redirects; a redirect's target
-   * is checked before the 3xx is handed to the browser, which then asks for the target — and that
-   * request comes back through this same gate.
+   * Every request is fetched here, never with `route.continue()`, and a redirect is never handed to
+   * the browser: engines follow redirects without asking the route again, so the second hop of
+   * "302 → public → 169.254.169.254" would slip past the gate. Each hop is checked and fetched here
+   * instead. Files get the final answer; a document must also end up with the final address, so the
+   * page itself is reopened there (`#goto`) and a frame is moved on to it.
    */
-  async #route(route: Route): Promise<void> {
+  async #route(route: Route, context: BrowserContext): Promise<void> {
     const request = route.request();
     const url = request.url();
-    const refused = await this.#gate(url);
-    if (refused !== null) {
-      this.#refused.set(url, refused);
-      await route.abort("blockedbyclient").catch(() => undefined);
-      return;
-    }
-    let answer: FetchedAnswer;
+    const isPage = this.#opening.has(url) && isMainNavigation(request);
+    let followed: Followed;
     try {
-      answer = await this.#fetch(route);
+      followed = await this.#follow(route, context, isPage ? 0 : MAX_REDIRECTS);
     } catch {
       await route.abort("failed").catch(() => undefined);
       return;
     }
-    const location = answer.headers["location"];
-    if (answer.status >= 300 && answer.status < 400 && location !== undefined) {
-      const next = resolveRedirect(location, url);
-      const nextRefused = next === null ? "redirect to an invalid address" : await this.#gate(next);
-      if (nextRefused !== null) {
-        this.#refused.set(url, `redirects to ${next ?? "an invalid address"}: ${nextRefused}`);
-        await route.abort("blockedbyclient").catch(() => undefined);
-        return;
-      }
+    if (followed.kind === "refused") {
+      this.#refused.set(url, followed.reason);
+      await route.abort("blockedbyclient").catch(() => undefined);
+      return;
+    }
+    const { answer } = followed;
+    const next = redirectOf(answer, followed.url);
+    if (isPage && next !== null) {
+      this.#opening.set(url, next);
+      await route.abort("aborted").catch(() => undefined);
+      return;
+    }
+    if (next !== null) {
+      // Still redirecting after MAX_REDIRECTS.
+      await route.abort("failed").catch(() => undefined);
+      return;
     }
     await route
-      .fulfill({ status: answer.status, headers: answer.headers, body: answer.body })
+      .fulfill(
+        request.isNavigationRequest() && followed.url !== url
+          ? { status: 200, contentType: "text/html; charset=utf-8", body: moveOnTo(followed.url) }
+          : { status: answer.status, headers: answer.headers, body: answer.body },
+      )
       .catch(() => undefined);
   }
 
-  async #fetch(route: Route): Promise<FetchedAnswer> {
+  /** Fetches a request and up to `maxRedirects` redirects, asking the gate before every hop. */
+  async #follow(route: Route, context: BrowserContext, maxRedirects: number): Promise<Followed> {
     const request = route.request();
+    let url = request.url();
+    let refused = await this.#gate(url);
+    if (refused !== null) return { kind: "refused", reason: refused };
+    let method = request.method();
+    let headers = await request.allHeaders();
+    let body = request.postDataBuffer();
+    let answer = await this.#fetch(route, context, null);
+    for (let hop = 0; ; hop++) {
+      const next = redirectOf(answer, url);
+      if (next === null) return { kind: "answer", url, answer };
+      refused = await this.#gate(next);
+      if (refused !== null) return { kind: "refused", reason: `redirects to ${next}: ${refused}` };
+      if (hop >= maxRedirects) return { kind: "answer", url, answer };
+      const dropBody =
+        answer.status === 303 || (method === "POST" && [301, 302].includes(answer.status));
+      if (dropBody) {
+        if (method !== "HEAD") method = "GET";
+        body = null;
+      }
+      headers = Object.fromEntries(
+        Object.entries(headers).filter(
+          ([name]) => !PER_HOP_HEADERS.test(name) && !(dropBody && BODY_HEADERS.test(name)),
+        ),
+      );
+      url = next;
+      answer = await this.#fetch(route, context, { url, method, headers, body });
+    }
+  }
+
+  /** One request, redirects not followed: the browser's own (`hop` null) or a redirect's target. */
+  async #fetch(route: Route, context: BrowserContext, hop: Hop | null): Promise<FetchedAnswer> {
     const testFetch = this.#options.fetchForTesting;
     if (testFetch === undefined) {
-      const response = await route.fetch({ maxRedirects: 0, timeout: ROUTE_FETCH_TIMEOUT_MS });
-      return {
-        status: response.status(),
-        headers: response.headers(),
-        body: await response.body(),
-      };
+      const limits = { maxRedirects: 0, timeout: ROUTE_FETCH_TIMEOUT_MS };
+      const response =
+        hop === null
+          ? await route.fetch(limits)
+          : await context.request.fetch(hop.url, {
+              ...limits,
+              method: hop.method,
+              headers: hop.headers,
+              ...(hop.body === null ? {} : { data: hop.body }),
+            });
+      try {
+        return {
+          status: response.status(),
+          headers: response.headers(),
+          body: await response.body(),
+        };
+      } finally {
+        await response.dispose().catch(() => undefined);
+      }
     }
-    const postData = request.postDataBuffer();
-    const response = await testFetch(request.url(), {
+    const request = route.request();
+    const sent: Hop = hop ?? {
+      url: request.url(),
       method: request.method(),
       headers: await request.allHeaders(),
+      body: request.postDataBuffer(),
+    };
+    const response = await testFetch(sent.url, {
+      method: sent.method,
+      headers: sent.headers,
       redirect: "manual",
-      ...(postData === null ? {} : { body: new Uint8Array(postData) }),
+      ...(sent.body === null ? {} : { body: new Uint8Array(sent.body) }),
     });
     const headers: Record<string, string> = {};
     response.headers.forEach((value, name) => {
@@ -402,14 +514,46 @@ class PlaywrightBrowser implements BrowserPage {
     return { status: response.status, headers, body: Buffer.from(await response.arrayBuffer()) };
   }
 
-  async #routeWebSocket(ws: WebSocketRoute): Promise<void> {
-    const refused = await this.#gate(ws.url());
-    if (refused === null) {
-      ws.connectToServer();
-      return;
+  /**
+   * No WebSocket is ever connected. One aimed at an internal address is closed; a public one looks
+   * open to the page and stays silent, so a chat widget does not fill the console with errors that
+   * we caused. Sockets opened inside a worker are not routed: they die at the dead proxy.
+   */
+  async #routeWebSocket(
+    ws: WebSocketRoute,
+    record: ((entry: BrowserRequestRecord) => void) | null,
+  ): Promise<void> {
+    const url = ws.url();
+    const refused = await this.#gate(url);
+    record?.({
+      url,
+      resourceType: "websocket",
+      outcome: "blocked",
+      reason: refused ?? "WebSockets are never connected during an analysis",
+    });
+    if (refused !== null) await ws.close({ code: 1008, reason: "blocked" });
+  }
+
+  /** Opens the page, reopening it at each address it redirects to (see `#route`). */
+  async #goto(page: Page, start: string, timeoutMs: number): Promise<void> {
+    let url = withoutHash(start);
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      this.#opening.set(url, null);
+      this.#refused.delete(url);
+      try {
+        await page.goto(url, { waitUntil: "load", timeout: timeoutMs });
+        return;
+      } catch (thrown: unknown) {
+        const next = this.#opening.get(url) ?? null;
+        const refused = this.#refused.get(url);
+        if (refused !== undefined) throw new VisitRefused(refused);
+        if (next === null) throw thrown;
+        url = withoutHash(next);
+      } finally {
+        this.#opening.clear();
+      }
     }
-    this.#refused.set(ws.url(), refused);
-    await ws.close({ code: 1008, reason: "blocked" });
+    throw new Error("too many redirects");
   }
 
   async #run(
@@ -453,6 +597,8 @@ class PlaywrightBrowser implements BrowserPage {
       });
     });
     page.on("requestfailed", (failed) => {
+      // The page's own redirect, aborted by us to be reopened at its target: not a failure.
+      if (typeof this.#opening.get(failed.url()) === "string") return;
       const why = this.#refused.get(failed.url());
       record({
         url: failed.url(),
@@ -461,15 +607,7 @@ class PlaywrightBrowser implements BrowserPage {
         reason: why ?? failed.failure()?.errorText ?? null,
       });
     });
-    page.on("websocket", (socket) => {
-      const why = this.#refused.get(socket.url());
-      record({
-        url: socket.url(),
-        resourceType: "websocket",
-        outcome: why === undefined ? "allowed" : "blocked",
-        reason: why ?? null,
-      });
-    });
+    await page.routeWebSocket(/.*/, (ws) => this.#routeWebSocket(ws, record));
     if (request.captureScripts) {
       page.on("response", (response) => {
         if (
@@ -494,7 +632,7 @@ class PlaywrightBrowser implements BrowserPage {
     }
 
     await page.setViewportSize({ width: request.viewport.width, height: request.viewport.height });
-    await page.goto(request.url, { waitUntil: "load", timeout: request.timeoutMs });
+    await this.#goto(page, request.url, request.timeoutMs);
     await page.waitForTimeout(this.#options.settleMs ?? DEFAULT_SETTLE_MS);
     const layout = parseLayout(await page.evaluate(measureLayoutScript(request.viewport)));
     if (layout === null) throw new Error("the page returned measures that make no sense");

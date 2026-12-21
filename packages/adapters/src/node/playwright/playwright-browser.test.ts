@@ -40,6 +40,10 @@ const serve = async (
     hits.push(req.url ?? "/");
     handler(req, res);
   });
+  server.on("upgrade", (req, socket) => {
+    hits.push(`UPGRADE ${req.url ?? "/"}`);
+    socket.destroy();
+  });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   return {
@@ -236,6 +240,10 @@ describe.runIf(chromiumInstalled)("createPlaywrightBrowser with Chromium", () =>
     const redirected = value.requests.find((r) => r.url.endsWith("/to-internal"));
     expect(redirected?.outcome).toBe("blocked");
     expect(redirected?.reason).toContain("redirects to http://localhost");
+    expect(value.requests.find((r) => r.resourceType === "websocket")).toMatchObject({
+      url: expect.stringMatching(/^ws:\/\/127\.0\.0\.1:/) as string,
+      outcome: "blocked",
+    });
     expect(internal.hits).toEqual([]);
     expect(value.console.some((c) => c.text === "rtc:undefined,wt:undefined")).toBe(true);
 

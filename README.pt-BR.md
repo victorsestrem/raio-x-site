@@ -48,14 +48,15 @@ o motor é limitado de propósito:
   quebrado.
 - **No navegador (`--full`), só olhando:** a página inicial e no máximo duas internas já lidas, em seis
   tamanhos de tela. O navegador nunca clica, digita, rola para disparar coisa, aceita aviso de cookie
-  nem baixa arquivo; espera um pouco depois de a página carregar, tira o print e mede o layout. Todo
-  pedido que a página faz — imagem, script, redirecionamento, WebSocket — passa pela mesma proteção
-  contra endereço interno, e WebRTC e QUIC ficam desligados.
+  nem baixa arquivo; espera um pouco depois de a página carregar, tira o print e mede o layout. O
+  navegador não tem rede própria: o que a página pede é buscado pelo motor, cada redirecionamento
+  incluído, pela mesma proteção contra endereço interno. WebSocket nunca é conectado, e WebRTC e QUIC
+  ficam desligados.
 - **Aponta, não explora:** cada achado diz o que está errado e como corrigir — nunca como atacar.
 - **Terceiros:** o domínio analisado é consultado no DNS por HTTPS público da Cloudflare
   (`cloudflare-dns.com`) e, como reserva, do Google (`dns.google`), e o registro dele no RDAP pelo
   `rdap.org`, que repassa ao registro do domínio. Quando a página carrega uma biblioteca conhecida com
-  versão (jQuery 3.5.1, por exemplo), esse **nome e versão** — nada sobre o site — são consultados na
+  a versão no nome do arquivo ou da pasta (`jquery-3.5.1.min.js`), esse **nome e versão** — nada sobre o site — são consultados na
   base pública de falhas [OSV](https://osv.dev) (`api.osv.dev`), no máximo 5 por análise.
 
 Essas regras moram no adaptador HTTP (`packages/adapters`) e na coleta, e têm teste: lista de caminhos

@@ -54,29 +54,37 @@ dialogs dismissed and service workers blocked.
 The phone sizes prefer **WebKit**, the engine of every iPhone browser; the others use Chromium. When
 WebKit is not installed the phone sizes fall back to Chromium and the report says so in a note.
 
-### 3. Every request of the page passes the SSRF gate, redirects included
+### 3. The browser has no network; the adapter fetches for it, hop by hop
 
-The adapter routes every request (`context.route("**/*")`) and every WebSocket through
-`BrowserRequestGate`, which applies the same two layers as the HTTP client: `checkUrlIsPublic`
-(scheme, literal private and metadata addresses) and the `AddressGuard` (DNS resolution, every
-address public). A refused request is aborted and recorded as `blocked` with the reason.
+Both engines start behind a **proxy that does not exist** (`127.0.0.1:9`; in Chromium with
+`<-loopback>`, which removes its built-in exception for local addresses). Nothing the browser sends by
+itself arrives anywhere. What the page needs is fetched by the adapter in `context.route("**/*")`,
+after `BrowserRequestGate` applies the same two layers as the HTTP client: `checkUrlIsPublic`
+(scheme, port, literal private and metadata addresses) and the `AddressGuard` (every address the name
+resolves to is public). A refused request is aborted and recorded as `blocked` with the reason. The
+gate reuses a verdict per host for 30 seconds, so a page with 200 images does not cost 200 lookups.
 
-A request that passes is **fetched by the adapter itself with redirects off**
-(`route.fetch({ maxRedirects: 0 })`): a `Location` header goes through the gate again before the
-browser sees it, so a public page cannot redirect an image or the navigation to `localhost` or
-`169.254.169.254`. Tests prove it with a second loopback server that must receive no request.
+**A redirect is never handed to the browser.** Playwright does not route the requests an engine makes
+to follow one, so checking only the first `Location` lets "302 → public → internal" through. The
+adapter follows redirects itself (at most 10), asking the gate before every hop and dropping cookies
+and credentials between them. A file gets the final answer; the page is reopened at the address it
+redirected to and a frame is moved on to it, so both end up with the right URL.
 
-The gate caches a verdict per host for 30 seconds, so a page with 200 images does not cost 200 DNS
-lookups, but a long run does not reuse an old answer forever.
+**The dead proxy is what closes the ways out the router never sees**: a WebSocket inside a worker, a
+shared worker, `preconnect`, or one a future engine version adds. `browser-escape.test.ts` runs 18
+attacks (image, iframe, `fetch`, `sendBeacon`, `EventSource`, WebSocket, worker, shared worker,
+redirects, `prefetch`, pop-up, navigation…) in Chromium and WebKit against a loopback server that
+records requests, upgrades and bare TCP connections and must receive none. The same attacks are first
+run in an unprotected browser, to show that they do reach the server there.
 
-### 4. Channels the router cannot see are closed
+### 4. No WebSocket, WebRTC or WebTransport
 
-- **WebRTC** can send UDP to any address. An init script removes `RTCPeerConnection`,
-  `webkitRTCPeerConnection` and `RTCDataChannel` before any script of the page runs, and Chromium
-  starts with `--force-webrtc-ip-handling-policy=disable_non_proxied_udp`, which also covers workers.
-- **WebTransport** (HTTP/3 over QUIC, UDP) is removed by the same init script, and Chromium starts
-  with `--disable-quic`, so every page request uses TCP, which the router sees — also inside a
-  worker, where an init script does not reach.
+- **WebSockets are never connected.** One aimed at an internal address is closed; a public one looks
+  open to the page and stays silent, so a chat widget does not write errors we caused.
+- **WebRTC and WebTransport** speak UDP, which a proxy setting does not cover. An init script removes
+  `RTCPeerConnection`, `RTCDataChannel` and `WebTransport` from the page, and Chromium starts with
+  `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` and `--disable-quic`, which also hold
+  inside workers. Errors a page writes because of this are left out of the console check.
 
 ### 5. Screenshots are files next to the report, referenced by relative path
 
@@ -91,22 +99,23 @@ image never goes into the JSON.
 ### 6. Front-end checks without the browser where possible
 
 Repeated `id`s, HTML comments, exposed keys and library versions are read from the HTML the collector
-already has; console errors need the browser. Libraries with a version are looked up in the public
-[OSV](https://osv.dev) database through a `VulnerabilityDb` port: only the package name and version
-are sent, at most 5 lookups per analysis, through the polite HTTP client. A key found in the page is
-shown masked (first 4 and last 2 characters).
+already has; console errors need the browser. Libraries whose file name or folder carries a version
+are looked up in the public [OSV](https://osv.dev) database through a `VulnerabilityDb` port, with or
+without `--full`: only the package name and version are sent, at most 5 lookups per analysis, through
+the polite HTTP client. A version in a query string (`?ver=`) is never sent: in WordPress it may be the
+theme's. A known key is shown masked (first 4 and last 2 characters) in the evidence of every check.
 
 ## Known limits
 
-- **No egress proxy.** The router sees HTTP(S) and WebSockets; UDP is closed by the measures above,
-  not by a network boundary. A future Chromium channel that bypasses both the router and these flags
-  would not be caught. The Worker phase (Cloudflare Browser Rendering) runs outside the user's network
-  and removes this class of risk.
-- **WebKit has no equivalent flags.** The init script removes WebRTC and WebTransport from the page,
-  but not from a worker. WebKit runs only the two phone sizes.
-- **DNS rebinding.** The gate resolves a host, the browser connects later; a hostile DNS server can
-  answer differently in between. The 30-second cache narrows the window, it does not close it. Pinning
-  the resolved address needs a proxy and is left to Phase 3.
+- **WebKit has no UDP flags.** The init script removes WebRTC and WebTransport from the page, not from
+  a worker. WebKit runs only the two phone sizes.
+- **DNS rebinding.** The gate resolves a host and the adapter connects a moment later; a hostile DNS
+  server can answer differently in between. The 30-second cache narrows the window, it does not close
+  it. Pinning the resolved address is left to Phase 3.
+- **Redirected files keep the address they were asked for**, so a relative `url()` inside a stylesheet
+  that was redirected to another folder may not load, and the print may miss that image or font.
+- **No size cap on what a page loads.** Playwright reads a whole answer into memory before handing it
+  over; only the visit deadline limits it.
 - Screenshots and measures depend on the fonts installed on the machine, so they are not snapshot-
   tested; the end-to-end test asserts findings and files, not pixels.
 
