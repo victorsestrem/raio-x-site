@@ -269,6 +269,15 @@ describe("cookie notice", () => {
     if ("others" in seen) expect(finding?.evidence).toContain("“Fechar”");
   });
 
+  it("does not say a refusal is missing while another button may be it", async () => {
+    const cookieNotice = notice({ reject: null, others: ["Dispensar"] });
+    const findings = await run(opened({ cookieNotice }));
+    expect(find(findings, "notice-reject")).toMatchObject({ status: "not-checked" });
+    expect(find(findings, "notice-reject")?.evidence).toContain(
+      "tem “Aceitar” e botões que não reconhecemos: “Dispensar”",
+    );
+  });
+
   it("reports options that come ticked, by name", async () => {
     const findings = await run(
       opened({ cookieNotice: notice({ preTicked: ["Marketing", "Estatística"] }) }),

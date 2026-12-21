@@ -27,6 +27,9 @@ const PAGES = {
     <button style="${PAINTED}"><svg></svg></button><a href="/p">Política de cookies</a>
     <a href="#">Continuar a navegação apenas com os cookies que são estritamente necessários ao site</a>
     <button style="display:none">Escondido</button></div>`,
+  dispensar: `<div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}${button("Dispensar", PAINTED)}</div>`,
+  preferencias: `<div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}${button("Configurar cookies", PAINTED)}
+    <a href="#">Preferências</a><a href="/p">Saiba mais</a></div>`,
   acordo: `<div style="${FIXED}">${TEXT}${button("Estou de acordo", PAINTED)}${button("Não, obrigado", PAINTED)}</div>`,
   marcada: `<div role="dialog">${TEXT}
     <label><input type="checkbox" checked disabled> Necessários</label>
@@ -129,6 +132,11 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
         "Continuar a navegação apenas com os cookies que são estritam",
       ],
     });
+  });
+
+  it("tells a button that may refuse from one that only opens the preferences", async () => {
+    expect(await notice("dispensar")).toMatchObject({ reject: null, others: ["Dispensar"] });
+    expect(await notice("preferencias")).toMatchObject({ reject: null, others: [] });
   });
 
   it("understands other clear ways to agree and to refuse", async () => {

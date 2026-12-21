@@ -145,7 +145,9 @@ export const cookieNoticeScript = String.raw`(() => {
   const own = buttons.filter((el) => inside(el, box));
   // Links that explain, not answers to the notice.
   const EXPLAINS = /pol[ií]tica|aviso\s+de|termos|privacidade|privacy|policy|terms|saiba\s+mais|leia|mais\s+informa|detalhes|learn\s+more|more\s+info|(?:^|\s)aqui$|fornecedores|parceiros|vendors|partners|powered\s+by/i;
-  const isKnown = (el) => (!isReject(el) && EXPLAINS.test(labelOf(el))) || (own.includes(el) && (isAccept(el) || isReject(el)));
+  // Opens another screen: a refusal hidden there is not on this one.
+  const SETTINGS = /prefer|configur|personaliz|gerenci|gerir|op[cç][õo]es|defini[cç][õo]es|escolher|settings|manage|customi[sz]e|options/i;
+  const isKnown = (el) => (!isReject(el) && (EXPLAINS.test(labelOf(el)) || SETTINGS.test(labelOf(el)))) || (own.includes(el) && (isAccept(el) || isReject(el)));
   const others = clickable.filter((el) => inside(el, box) && !isKnown(el));
   return {
     kind: "seen",
