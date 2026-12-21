@@ -30,6 +30,8 @@ const PAGES = {
   dispensar: `<div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}${button("Dispensar", PAINTED)}</div>`,
   preferencias: `<div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}${button("Configurar cookies", PAINTED)}
     <a href="#">Preferências</a><a href="/p">Saiba mais</a></div>`,
+  hostil: `<h1>Página</h1><div style="${FIXED}">${TEXT}${button("Aceitar", PAINTED)}</div>
+    <script>Element.prototype.matches = () => { throw new Error("quebrado de propósito"); };</script>`,
   acordo: `<div style="${FIXED}">${TEXT}${button("Estou de acordo", PAINTED)}${button("Não, obrigado", PAINTED)}</div>`,
   marcada: `<div role="dialog">${TEXT}
     <label><input type="checkbox" checked disabled> Necessários</label>
@@ -153,6 +155,13 @@ describe.each(engines)("the cookie notice in a real browser — %s", (engine) =>
 
   it("reads a notice that says only necessary cookies are used", async () => {
     expect(await notice("necessarios")).toMatchObject({ kind: "seen", necessaryOnly: true });
+  });
+
+  it("loses only this answer, not the visit, on a page that breaks what the script calls", async () => {
+    const visit = await openOn(browser, engine, "https://hostil.test/");
+    expect(visit.cookieNotice).toBeNull();
+    expect(visit.screenshot.byteLength).toBeGreaterThan(0);
+    expect(visit.layout.viewportWidth).toBe(390);
   });
 
   it("looks into an open shadow root", async () => {

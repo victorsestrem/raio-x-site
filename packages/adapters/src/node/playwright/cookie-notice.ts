@@ -1,4 +1,5 @@
 import type { CookieNotice } from "@raio-x-site/core";
+import type { Page } from "playwright-core";
 import { z } from "zod";
 
 /**
@@ -29,7 +30,7 @@ const TOOLS: readonly (readonly [name: string, selector: string])[] = [
  * are searched too. A button is measured by size, letter size and whether it has a background or a
  * border different from what is behind it: colors are not judged.
  */
-export const cookieNoticeScript = String.raw`(() => {
+const cookieNoticeScript = String.raw`(() => {
   const TOOLS = ${JSON.stringify(TOOLS)};
   const MAX_ELEMENTS = 20000;
   const MAX_TEXT = 3000;
@@ -180,6 +181,21 @@ const noticeSchema = z.discriminatedUnion("kind", [
     necessaryOnly: z.boolean(),
   }),
 ]);
+
+/**
+ * The notice of an open page, or `null` when it could not be read: a page may break the functions the
+ * script calls, and that must cost this answer, not the whole visit.
+ */
+export const readCookieNotice = async (
+  page: Pick<Page, "evaluate">,
+): Promise<CookieNotice | null> => {
+  try {
+    return parseCookieNotice(await page.evaluate(cookieNoticeScript));
+  } catch {
+    // A page that crashed or closed also ends here, and fails the visit at its next step.
+    return null;
+  }
+};
 
 /** Validates what the page script returned; `null` when it is not what the script produces. */
 export const parseCookieNotice = (raw: unknown): CookieNotice | null => {

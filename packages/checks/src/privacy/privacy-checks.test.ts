@@ -336,6 +336,18 @@ describe("cookie notice", () => {
   });
 });
 
+describe("a notice that could not be looked for", () => {
+  it("is never reported as no notice, even when another size saw none", async () => {
+    const snapshot = site({
+      browser: collected([
+        visit({ viewport: "laptop" }),
+        visit({ viewport: "phone-portrait", cookieNotice: null }),
+      ]),
+    });
+    expect(find(await run(snapshot), "cookie-notice")?.status).toBe("not-checked");
+  });
+});
+
 describe("privacy policy", () => {
   const withHtml = async (...html: string[]) =>
     find(await run(site({ pages: html.map((h) => page({ html: h })) })), "policy-link");

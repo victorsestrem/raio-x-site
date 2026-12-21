@@ -209,8 +209,10 @@ export const cookieNoticeCheck = snapshotCheck(
           "A página carrega uma ferramenta de aviso de cookies, mas o aviso não foi reconhecido.",
         ),
       ];
-    if (visits.every((visit) => visit.cookieNotice === null))
-      return [notChecked(cookieNotice, "Não deu para procurar o aviso nesta página.")];
+    if (visits.some((visit) => visit.cookieNotice === null))
+      return [
+        notChecked(cookieNotice, "Não foi possível procurar o aviso de cookies nesta página."),
+      ];
     return [passed(noNotice, "Nada parecido com um aviso apareceu ao abrir a página.")];
   },
 );

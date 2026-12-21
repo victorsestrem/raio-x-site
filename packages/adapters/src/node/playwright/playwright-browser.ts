@@ -30,7 +30,7 @@ import {
   type BrowserRequestGate,
 } from "../../net/browser-request-gate.js";
 import { auditAccessibility, loadAxeSource } from "./accessibility-audit.js";
-import { cookieNoticeScript, parseCookieNotice } from "./cookie-notice.js";
+import { readCookieNotice } from "./cookie-notice.js";
 import { DeadlineExpired, withDeadline } from "./deadline.js";
 import { measureLayoutScript, parseLayout } from "./measure-layout.js";
 import { testIsolation, type SelfTestResult } from "./self-test.js";
@@ -667,7 +667,7 @@ class PlaywrightBrowser implements BrowserPage {
     await page.waitForTimeout(this.#options.settleMs ?? DEFAULT_SETTLE_MS);
     const layout = parseLayout(await page.evaluate(measureLayoutScript(request.viewport)));
     if (layout === null) throw new Error("the page returned measures that make no sense");
-    const cookieNotice = parseCookieNotice(await page.evaluate(cookieNoticeScript));
+    const cookieNotice = await readCookieNotice(page);
     const height = Math.max(
       1,
       Math.min(
