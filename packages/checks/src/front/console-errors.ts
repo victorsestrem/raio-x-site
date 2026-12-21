@@ -1,3 +1,5 @@
+import type { BrowserConsoleEntry } from "@raio-x-site/core";
+
 import { browserVisits, skipped } from "../browser.js";
 import {
   cleanEvidence,
@@ -29,6 +31,17 @@ const MAX_QUOTE = 200;
  */
 const OURS =
   /ERR_BLOCKED_BY_CLIENT|ERR_PROXY_CONNECTION_FAILED|RTCPeerConnection|RTCDataChannel|WebTransport|Service Worker registration blocked/;
+/**
+ * WebKit's complaint when the dead proxy refuses a `<link rel="preconnect">` (every site with Google
+ * Fonts has one). Only its fixed beginning is matched: what follows "Error:" changes with the system
+ * and its language, and a long address may be cut (`…`). Chromium says nothing, and neither engine
+ * complains about `dns-prefetch` or `prefetch`. Only a message the browser itself wrote counts as
+ * this, never an exception thrown by a script.
+ */
+const REFUSED_PRECONNECT = /^Failed to preconnect to https?:\/\/\S+(?:\. Error: |…$)/;
+
+const causedByUs = ({ kind, text }: BrowserConsoleEntry): boolean =>
+  OURS.test(text) || (kind === "error" && REFUSED_PRECONNECT.test(text));
 
 export const consoleErrorsCheck = snapshotCheck(
   { id: "frontend-errors/console-errors", area: "frontend-errors", title: "Erros no console" },
@@ -45,7 +58,7 @@ export const consoleErrorsCheck = snapshotCheck(
     const errors = new Map<string, Set<string>>();
     for (const visit of found.visits) {
       for (const entry of visit.console) {
-        if (entry.kind === "warning" || OURS.test(entry.text)) continue;
+        if (entry.kind === "warning" || causedByUs(entry)) continue;
         const text = cleanEvidence(entry.text).replace(/\s+/g, " ").slice(0, MAX_QUOTE);
         const pages = errors.get(text) ?? new Set<string>();
         pages.add(pathOf(visit.pageUrl));

@@ -2,6 +2,7 @@ import {
   err,
   maskKey,
   ok,
+  type BrowserConsoleEntry,
   type Check,
   type Finding,
   type Ports,
@@ -92,6 +93,45 @@ describe("frontend-errors/console-errors", () => {
     expect(finding?.evidence).not.toContain("deprecated");
     expect(finding?.evidence).not.toContain("BLOCKED_BY_CLIENT");
     expect(finding?.evidence.length).toBeLessThanOrEqual(500);
+  });
+
+  describe("a connection opened ahead of time, which the dead proxy refuses", () => {
+    const consoleOf = (...console: BrowserConsoleEntry[]) =>
+      site({ browser: collected([visit({ viewport: "phone-portrait", console })]) });
+    const REFUSED =
+      "Failed to preconnect to https://fonts.googleapis.com/. Error: The operation couldn’t be completed. (kCFErrorDomainCFNetwork error 310.)";
+
+    it.each([
+      ["as WebKit writes it on macOS", REFUSED],
+      [
+        "in another system or language",
+        "Failed to preconnect to https://a.example/. Error: Falhou",
+      ],
+      ["cut in the middle of the address", `Failed to preconnect to https://${"a".repeat(470)}…`],
+    ])("is not an error of the site: %s", async (_case, text) => {
+      const [finding] = await run(consoleErrorsCheck, consoleOf({ kind: "error", text }));
+      expect(finding?.status).toBe("passed");
+    });
+
+    it.each([
+      ["a script that failed, next to it", "Uncaught TypeError: $ is not a function"],
+      ["a file that did not load", "Failed to load resource: the server responded with 404"],
+      ["a site message that only quotes it", `[app] ${REFUSED}`],
+      ["a site message that starts alike", "Failed to preconnect to https://a.example/ giving up"],
+    ])("still counts %s", async (_case, text) => {
+      const mixed = consoleOf({ kind: "error", text: REFUSED }, { kind: "error", text });
+      const [finding] = await run(consoleErrorsCheck, mixed);
+      expect(finding?.status).toBe("failed");
+      expect(finding?.evidence).toContain("1 erro(s) diferente(s)");
+    });
+
+    it("still counts one thrown by a script", async () => {
+      const [finding] = await run(
+        consoleErrorsCheck,
+        consoleOf({ kind: "uncaught", text: REFUSED }),
+      );
+      expect(finding?.status).toBe("failed");
+    });
   });
 
   it("masks every known key a script prints to the console, even inside an encoded URL", async () => {

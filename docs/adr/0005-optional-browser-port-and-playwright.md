@@ -93,7 +93,9 @@ run in an unprotected browser, to show that they do reach the server there.
 - **WebRTC and WebTransport** speak UDP, which a proxy setting does not cover. An init script removes
   `RTCPeerConnection`, `RTCDataChannel` and `WebTransport` from the page, and Chromium starts with
   `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` and `--disable-quic`, which also hold
-  inside workers. Errors a page writes because of this are left out of the console check.
+  inside workers. Errors a page writes because of this are left out of the console check,
+  and so is WebKit's "Failed to preconnect to …", which the dead proxy causes on any site with a
+  `<link rel="preconnect">`.
 
 ### 5. Screenshots are files next to the report, referenced by relative path
 

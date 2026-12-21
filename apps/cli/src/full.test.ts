@@ -25,6 +25,16 @@ const START_PAGE = `<!doctype html>
 <script>console.error("falha ao carregar o carrinho");</script>
 </body></html>`;
 
+/** What most sites with Google Fonts have, plus the other hints a page may give. */
+const hinted = (script = "") => `<!doctype html>
+<html lang="pt-BR"><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Padaria com fontes de fora</title>
+<link rel="preconnect" href="https://fonts.googleapis.test">
+<link rel="preconnect" href="https://fonts.gstatic.test" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.test">
+<link rel="prefetch" href="/depois.js">
+</head><body><h1>Pão</h1>${script}</body></html>`;
+
 let server: FixtureServer;
 let cwd: string;
 
@@ -32,6 +42,13 @@ beforeAll(async () => {
   server = await startFixtureServer({
     "https://jardim.test/": { headers: HTML, body: START_PAGE },
     "https://jardim.test/robots.txt": { headers: { "content-type": "text/plain" }, body: "" },
+    "https://fontes.test/": { headers: HTML, body: hinted() },
+    "https://fontes.test/depois.js": { body: "" },
+    "https://fontes-erro.test/": {
+      headers: HTML,
+      body: hinted("<script>funcaoQueNaoExiste()</script>"),
+    },
+    "https://fontes-erro.test/depois.js": { body: "" },
   });
   cwd = await mkdtemp(join(tmpdir(), "raio-x-full-"));
 });
@@ -209,4 +226,30 @@ describe.runIf(chromiumInstalled)("raio-x-site --full — with a real browser", 
     expect(markdown).toContain("A página é mais larga que a tela do celular ou do tablet");
     expect(markdown).toContain("O mesmo id aparece mais de uma vez na página");
   }, 120_000);
+
+  it.each([
+    ["fontes.test", "passed"],
+    ["fontes-erro.test", "failed"],
+  ])(
+    "does not blame the site for the connections we refuse, in both engines: %s",
+    async (host, status) => {
+      const { code, stdout } = await cli([host, "--max-pages", "1", "--full", "--json"], {
+        createBrowser: fixtureBrowser,
+      });
+      expect(code).toBe(EXIT_OK);
+      const report = JSON.parse(stdout) as {
+        findings: { id: string; status: string; evidence: string }[];
+        screenshots: { engine: string; engineNote: string | null }[];
+      };
+      const finding = report.findings.find((f) => f.id === "frontend-errors/console-errors");
+      expect(finding?.status).toBe(status);
+      expect(finding?.evidence.includes("funcaoQueNaoExiste")).toBe(status === "failed");
+      expect(finding?.evidence).not.toContain("preconnect");
+      expect(report.screenshots).toHaveLength(6);
+      // Without WebKit (CI), every size is printed by Chromium and says so.
+      const phones = report.screenshots.filter((s) => s.engine === "webkit" || s.engineNote);
+      expect(phones).toHaveLength(2);
+    },
+    60_000,
+  );
 });
