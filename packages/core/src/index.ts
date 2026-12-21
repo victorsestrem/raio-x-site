@@ -44,7 +44,13 @@ export {
 } from "./report.js";
 export { reportJsonSchema, reportSchema } from "./report-schema.js";
 export { err, ok, type DomainError, type Result } from "./result.js";
-export { AREA_ANCHOR, scoreArea, SEVERITY_PENALTY, type AreaScore } from "./score.js";
+export {
+  AREA_ANCHOR,
+  OUT_OF_OVERALL,
+  scoreArea,
+  SEVERITY_PENALTY,
+  type AreaScore,
+} from "./score.js";
 export { SEVERITIES, severityRank, type Severity } from "./severity.js";
 export type {
   BrowserSnapshot,

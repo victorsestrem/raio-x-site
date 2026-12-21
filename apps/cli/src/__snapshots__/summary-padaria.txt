@@ -70,6 +70,7 @@ Problemas, do mais grave ao mais leve:
 
 Bom saber:
   Privacidade (LGPD): Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
+  Venda: É oportunidade, não defeito, e não conta na nota geral.
 
 Não conferido (não entra na nota):
   - 11 itens: Conferência automática de acessibilidade; A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular; Rastreador de anúncio liga antes do aceite de cookies; Medição de visitas liga antes do aceite de cookies; Aviso de cookies

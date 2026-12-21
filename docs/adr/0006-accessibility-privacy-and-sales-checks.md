@@ -92,6 +92,13 @@ test feeds it text made to slow it down.
 Accessibility is graded only when its audit ran, and privacy only when the trackers were looked for
 (`AREA_ANCHOR`). Without `--full`, a link to a policy would otherwise be worth 100 in privacy.
 
+### 5. Sales stays out of the overall score
+
+The overall score is the mean of the graded areas, except those in `OUT_OF_OVERALL`, which today is only
+sales. Nothing in sales is above medium, so in the mean it raised the score of a site that does badly
+elsewhere: the badly kept test site went from 35 to 45 by gaining the area. Sales keeps its own score, and
+the report says it does not count. With no other area graded, there is no overall score.
+
 ## Known limits
 
 - **A hostile page can make Node.js use memory.** What the measuring scripts return is cut to size inside the
@@ -124,8 +131,9 @@ Accessibility is graded only when its audit ran, and privacy only when the track
   a telling one. If not, the notice is reported as not seen.
 - **Sales signals are read from the HTML.** A WhatsApp button that a script adds is seen only when the HTML
   already carries it in some form.
-- **The overall score is a plain mean of the graded areas**, so a new area with mild penalties can raise the score of a
-  site that does badly in the others.
+- **The overall score is a plain mean**, without weights: the security area counts as much as the SEO one, and an area that
+  does well still softens one that does badly. With `--full` more areas enter the mean, so its score is not
+  comparable with that of a run without it.
 
 ## Consequences
 

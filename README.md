@@ -14,7 +14,8 @@
 A free, open source **website check-up**. Type an address and get a report on what can be improved —
 speed, SEO, broken links, front-end errors, visible security, mobile layout, accessibility, sales
 signals and privacy (LGPD) — each finding with evidence, why it matters and how to fix it, and a
-0–100 score per area.
+0–100 score per area. Sales has a score of its own and does not count in the overall one: a missing
+item there is an opportunity, not a defect.
 
 The interface is in Brazilian Portuguese; the code, commits and docs are in English.
 
@@ -270,6 +271,7 @@ Problemas, do mais grave ao mais leve:
 
 Bom saber:
   Privacidade (LGPD): Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
+  Venda: É oportunidade, não defeito, e não conta na nota geral.
 
 Não conferido (não entra na nota):
   - 11 itens: Conferência automática de acessibilidade; A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular; Rastreador de anúncio liga antes do aceite de cookies; Medição de visitas liga antes do aceite de cookies; Aviso de cookies
@@ -293,7 +295,7 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 
 ## Resumo
 
-**Nota geral: 45/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 12 não conferidos
+**Nota geral: 35/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 12 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -343,7 +345,7 @@ were not checked. Real output from the end-to-end test
 Pixel, a cookie notice without "reject" and an image without a description (excerpt):
 
 ```text
-Nota geral: 62/100
+Nota geral: 61/100
   SEO                 22/100   11 problemas · 6 ok
   Links               90/100   1 problema · 4 ok
   Erros do site       90/100   1 problema · 4 ok
@@ -370,6 +372,7 @@ Bom saber:
 …
   - Cookies gravados ao abrir a página, sem clicar em nada
     1: _fbp (loja.test).
+  Venda: É oportunidade, não defeito, e não conta na nota geral.
 …
 6 prints salvos em raio-x-loja.test/prints
 ```

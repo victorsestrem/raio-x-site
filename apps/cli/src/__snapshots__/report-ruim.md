@@ -4,7 +4,7 @@ Análise de 18/12/2026 às 09:00 (horário de Brasília): 3 páginas lidas em 0,
 
 ## Resumo
 
-**Nota geral: 45/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 12 não conferidos
+**Nota geral: 35/100** · 31 problemas (6 alto, 11 médio, 14 baixo) · 24 itens ok · 12 não conferidos
 
 | Área | Nota | Problemas | Ok | Não conferido | Informações |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -305,6 +305,8 @@ Este relatório não é parecer jurídico. Ele mostra o que a página faz antes 
 - **Não conferido** — Aviso de cookies: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 
 ## Venda
+
+É oportunidade, não defeito, e não conta na nota geral.
 
 - **Problema** — Nenhum botão que chame para uma ação: Não encontrado no HTML de 2 páginas.
 - **Problema** — Nenhuma forma de contato à vista: Sem WhatsApp, telefone, e-mail ou formulário no HTML de 2 páginas.

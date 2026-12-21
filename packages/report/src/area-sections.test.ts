@@ -230,7 +230,9 @@ describe("the accessibility, privacy and sales sections", () => {
     );
     expect(at.every((index) => index > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(salesSection(report([address])).join("\n")).toContain("Sem endereço");
+    const text = salesSection(report([address])).join("\n");
+    expect(text).toContain("Sem endereço");
+    expect(text).toContain("não conta na nota geral");
   });
 });
 

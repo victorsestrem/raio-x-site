@@ -15,7 +15,8 @@
 Um **raio-x de site** grátis e de código aberto. Você digita o endereço e recebe um relatório do que dá
 para melhorar — velocidade, SEO, links quebrados, erros do front, segurança visível, celular,
 acessibilidade, sinais de venda e LGPD — cada achado com a evidência, por que importa e como corrigir,
-e uma nota de 0 a 100 por área.
+e uma nota de 0 a 100 por área. A venda tem nota própria e não conta na nota geral: o que falta ali é
+oportunidade, não defeito.
 
 A tela é em português; o código, os commits e a documentação técnica são em inglês.
 
