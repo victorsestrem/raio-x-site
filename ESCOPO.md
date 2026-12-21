@@ -61,7 +61,7 @@ evidência, por que importa (em linguagem de dono de site) e como corrigir. Cada
 | SEO | título e descrição, h1 e ordem dos títulos, canonical, robots, sitemap, dados estruturados, Open Graph (prévia no LinkedIn/WhatsApp), favicon, redirecionamentos, www/https, conteúdo duplicado entre as páginas lidas | HTML + HTTP |
 | Links | quebrados (internos e externos), 404, recurso que não carrega, conteúdo misto http em https | HTTP (HEAD, devagar) |
 | Erros do front | erros no console, id repetido, HTML inválido, biblioteca com falha pública conhecida pela versão (jQuery, Bootstrap, WordPress/plugins), chave de API exposta no JS público, comentário interno no HTML | Playwright + base pública de vulnerabilidades (OSV) |
-| Segurança visível | certificado e validade, cabeçalhos (HSTS, CSP, X-Frame-Options…), cookies sem Secure/HttpOnly/SameSite, formulário sem https, versão do servidor exposta, SPF/DKIM/DMARC, domínio vencendo, Google Safe Browsing | TLS + HTTP + DNS + RDAP |
+| Segurança visível | certificado e validade, cabeçalhos (HSTS, CSP, X-Frame-Options…), cookies sem Secure/HttpOnly/SameSite, formulário sem https, versão do servidor exposta, SPF/DKIM/DMARC, domínio vencendo | TLS + HTTP + DNS + RDAP |
 | Celular e UI | prints em 6 tamanhos (celular em pé e deitado, tablet em pé e deitado, notebook, desktop), rolagem lateral, botão menor que 48 px, letra pequena, popup que tampa, menu móvel, CTA abaixo da dobra | Playwright (Chromium + WebKit) |
 | Acessibilidade | contraste, alt, rótulos, teclado, lang | axe-core dentro do Playwright |
 | Venda | WhatsApp, `tel:` e `mailto:` clicáveis, endereço/mapa, horário, formulário visível, depoimentos, CTA | HTML + heurísticas |
