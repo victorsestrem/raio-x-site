@@ -23,8 +23,12 @@ export const consoleErrors: Rule = {
 
 const SHOWN = 5;
 const MAX_QUOTE = 200;
-/** Errors our own SSRF gate caused by refusing a request: not the site's fault. */
-const OUR_BLOCK = "ERR_BLOCKED_BY_CLIENT";
+/**
+ * Errors we cause ourselves, not the site: requests the SSRF gate refused, connections the browser
+ * tried on its own, and the APIs the browser adapter removes or blocks.
+ */
+const OURS =
+  /ERR_BLOCKED_BY_CLIENT|ERR_PROXY_CONNECTION_FAILED|RTCPeerConnection|RTCDataChannel|WebTransport|Service Worker registration blocked/;
 
 export const consoleErrorsCheck = snapshotCheck(
   { id: "frontend-errors/console-errors", area: "frontend-errors", title: "Erros no console" },
@@ -41,7 +45,7 @@ export const consoleErrorsCheck = snapshotCheck(
     const errors = new Map<string, Set<string>>();
     for (const visit of found.visits) {
       for (const entry of visit.console) {
-        if (entry.kind === "warning" || entry.text.includes(OUR_BLOCK)) continue;
+        if (entry.kind === "warning" || OURS.test(entry.text)) continue;
         const text = cleanEvidence(entry.text).replace(/\s+/g, " ").slice(0, MAX_QUOTE);
         const pages = errors.get(text) ?? new Set<string>();
         pages.add(pathOf(visit.pageUrl));

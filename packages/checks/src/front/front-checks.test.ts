@@ -15,7 +15,8 @@ import { RUN_WITH_FULL } from "../browser.js";
 import { allSizes, collected, page, site, visit } from "../test-helpers.js";
 import { consoleErrorsCheck } from "./console-errors.js";
 import { duplicateIdsCheck } from "./duplicate-ids.js";
-import { exposedKeysCheck, maskKey } from "./exposed-keys.js";
+import { maskKey } from "../keys.js";
+import { exposedKeysCheck } from "./exposed-keys.js";
 import { htmlCommentsCheck } from "./html-comments.js";
 import { FRONT_CHECKS } from "./index.js";
 import { MAX_LOOKUPS, vulnerableLibrariesCheck, worstSeverity } from "./vulnerable-libraries.js";
@@ -72,6 +73,8 @@ describe("frontend-errors/console-errors", () => {
             { kind: "uncaught", text: `carrinho quebrou \u001b[31m${"x".repeat(400)}` },
             { kind: "warning", text: "deprecated API" },
             { kind: "error", text: "Failed to load resource: net::ERR_BLOCKED_BY_CLIENT" },
+            { kind: "error", text: "Failed to load resource: net::ERR_PROXY_CONNECTION_FAILED" },
+            { kind: "uncaught", text: "RTCPeerConnection is not a constructor" },
           ],
         }),
         visit({
@@ -89,6 +92,26 @@ describe("frontend-errors/console-errors", () => {
     expect(finding?.evidence).not.toContain("deprecated");
     expect(finding?.evidence).not.toContain("BLOCKED_BY_CLIENT");
     expect(finding?.evidence.length).toBeLessThanOrEqual(500);
+  });
+
+  it("masks every known key a script prints to the console, even inside an encoded URL", async () => {
+    for (const key of Object.values(FAKE)) {
+      const leaky = site({
+        browser: collected([
+          visit({
+            viewport: "laptop",
+            console: [
+              { kind: "error", text: `Invalid API Key provided: ${key}` },
+              { kind: "error", text: `GET https://maps.example.com/js?q=%22${key}%22 403` },
+            ],
+          }),
+        ]),
+      });
+      const [finding] = await run(consoleErrorsCheck, leaky);
+      expect(finding?.status).toBe("failed");
+      expect(JSON.stringify(finding)).not.toContain(key);
+      expect(finding?.evidence).toContain(`Invalid API Key provided: ${maskKey(key)}`);
+    }
   });
 
   it("says to run with --full without a browser", async () => {
@@ -200,6 +223,26 @@ describe("frontend-errors/exposed-keys", () => {
     const secret = await byId(exposedKeysCheck, withScript, "frontend-errors/exposed-secret-key");
     expect(secret.status).toBe("passed");
     expect(secret.evidence).toContain("1 arquivo(s) JavaScript");
+  });
+
+  it("never quotes the query string of the script, where another key may be", async () => {
+    const other = ["AI", "za", "OTHR".repeat(8), "111"].join("");
+    const withScript = site({
+      browser: collected([
+        visit({
+          viewport: "laptop",
+          scripts: [
+            {
+              url: `https://maps.example.com/js?key=${other}&senha=hunter2`,
+              body: `k="${FAKE.google}"`,
+              truncated: false,
+            },
+          ],
+        }),
+      ]),
+    });
+    const google = await byId(exposedKeysCheck, withScript, "frontend-errors/google-api-key");
+    expect(google.evidence).toBe("Google (chave de API) AIza…00 em https://maps.example.com/js.");
   });
 
   it("does not take a longer token or a test key for a live key", async () => {

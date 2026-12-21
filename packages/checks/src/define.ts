@@ -10,6 +10,8 @@ import {
   type SiteSnapshot,
 } from "@raio-x-site/core";
 
+import { maskKeys } from "./keys.js";
+
 /**
  * One thing a check verifies, with a stable id. The texts are for a site owner, in Portuguese (the
  * report is in Portuguese; the code is in English).
@@ -32,10 +34,11 @@ export const MAX_EVIDENCE_LENGTH = 500;
 /**
  * Evidence quotes the website (titles, header values, URLs): untrusted text that ends up on a
  * terminal and, later, on a web page. Control characters (terminal escape sequences included) are
- * replaced and the text is capped, so a hostile page cannot rewrite the reader's screen.
+ * replaced and the text is capped, so a hostile page cannot rewrite the reader's screen. Known API
+ * keys are masked before the cut: a report is shared, and a key quoted in it would leak again.
  */
 export const cleanEvidence = (text: string): string => {
-  const clean = stripControlCharacters(text);
+  const clean = maskKeys(stripControlCharacters(text));
   return clean.length > MAX_EVIDENCE_LENGTH ? `${clean.slice(0, MAX_EVIDENCE_LENGTH - 1)}…` : clean;
 };
 

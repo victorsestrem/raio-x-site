@@ -6,10 +6,10 @@ import {
   NO_HTML_PAGE,
   notChecked,
   passed,
-  pathOf,
   snapshotCheck,
   type Rule,
 } from "../define.js";
+import { KEY_FORMATS, maskKey, type KeyFormat } from "../keys.js";
 
 export const exposedSecretKey: Rule = {
   id: "frontend-errors/exposed-secret-key",
@@ -35,46 +35,11 @@ export const exposedGoogleKey: Rule = {
     "No Google Cloud Console, em Credenciais, restrinja a chave aos domínios do site (referenciadores HTTP) e às APIs que ele usa.",
 };
 
-interface KeyFormat {
-  readonly label: string;
-  readonly secret: boolean;
-  /**
-   * Linear patterns: a fixed prefix, one bounded character class, look-arounds of one character.
-   * No nested quantifier, so a hostile 2 MB page cannot make them backtrack.
-   */
-  readonly pattern: RegExp;
-}
-
-export const KEY_FORMATS: readonly KeyFormat[] = [
-  {
-    label: "Stripe (chave secreta)",
-    secret: true,
-    pattern: /(?<![A-Za-z0-9_])[sr]k_live_[0-9A-Za-z]{20,99}(?![0-9A-Za-z])/g,
-  },
-  {
-    label: "AWS (chave de acesso)",
-    secret: true,
-    pattern: /(?<![A-Z0-9])(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])/g,
-  },
-  {
-    label: "GitHub (token)",
-    secret: true,
-    pattern: /(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{36}(?![A-Za-z0-9])/g,
-  },
-  {
-    label: "Slack (token)",
-    secret: true,
-    pattern: /(?<![A-Za-z0-9])xox[abprs]-[A-Za-z0-9-]{10,200}/g,
-  },
-  {
-    label: "Google (chave de API)",
-    secret: false,
-    pattern: /(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])/g,
-  },
-];
-
-/** `AIza…3f`: enough to find it in the code, never enough to use it. */
-export const maskKey = (key: string): string => `${key.slice(0, 4)}…${key.slice(-2)}`;
+/** A script or page address without its query string, which may itself carry a key. */
+const withoutQuery = (url: string): string => {
+  const { origin, pathname } = new URL(url);
+  return `${origin}${pathname}`;
+};
 
 interface Source {
   readonly where: string;
@@ -89,7 +54,7 @@ interface Hit {
 
 const sourcesOf = (snapshot: SiteSnapshot): { sources: Source[]; scriptsRead: boolean } => {
   const sources: Source[] = htmlPages(snapshot).map(({ page }) => ({
-    where: pathOf(page.url),
+    where: new URL(page.url).pathname,
     text: page.html,
   }));
   const browser = snapshot.browser;
@@ -99,7 +64,7 @@ const sourcesOf = (snapshot: SiteSnapshot): { sources: Source[]; scriptsRead: bo
     for (const script of visit.scripts) {
       if (seen.has(script.url)) continue;
       seen.add(script.url);
-      sources.push({ where: script.url, text: script.body });
+      sources.push({ where: withoutQuery(script.url), text: script.body });
     }
   }
   return { sources, scriptsRead: true };
