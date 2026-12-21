@@ -244,7 +244,7 @@ SEO · `seo/www-unreachable`
 - **Ok** — Nenhuma chave de API do Google no código público
 - **Ok** — Nenhum comentário no código da página
 - **Não conferido** — A página mostra erros no console do navegador: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Não conferido** — Biblioteca com falha de segurança pública na versão usada: A base pública de falhas (OSV) não respondeu sobre jQuery 3.5.1.
+- **Não conferido** — Biblioteca com falha de segurança pública na versão usada: Sem versão no nome do arquivo ou da pasta, não dá para consultar sem adivinhar: jQuery (não conferido: versão por parâmetro).
 
 ## Informações (não entram na nota)
 
@@ -257,7 +257,7 @@ SEO · `seo/www-unreachable`
 ## Não conferido (não entra na nota)
 
 - **A página mostra erros no console do navegador** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Biblioteca com falha de segurança pública na versão usada** — A base pública de falhas (OSV) não respondeu sobre jQuery 3.5.1.
+- **Biblioteca com falha de segurança pública na versão usada** — Sem versão no nome do arquivo ou da pasta, não dá para consultar sem adivinhar: jQuery (não conferido: versão por parâmetro).
 - **O botão principal só aparece depois de rolar, no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **A página é mais larga que a tela do celular ou do tablet** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Uma janela tampa mais da metade da tela do celular ao abrir** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).

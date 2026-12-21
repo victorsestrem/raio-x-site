@@ -42,15 +42,19 @@ export const gatherEvidence = (snapshot: SiteSnapshot): Evidence => {
 export interface Detection {
   readonly name: string;
   readonly version: string | null;
+  /** The version came from a query parameter, which may describe something else. */
+  readonly versionFromQuery: boolean;
   readonly proof: string;
 }
 
 /** A fingerprint returns its proof (what was seen) or `null`. */
 export interface Fingerprint {
   readonly name: string;
-  readonly detect: (
-    evidence: Evidence,
-  ) => { readonly proof: string; readonly version?: string | null } | null;
+  readonly detect: (evidence: Evidence) => {
+    readonly proof: string;
+    readonly version?: string | null;
+    readonly versionFromQuery?: boolean;
+  } | null;
 }
 
 /** Proof from a header whose value matches. */
@@ -114,7 +118,14 @@ export const detectAll = (fingerprints: readonly Fingerprint[], evidence: Eviden
     const hit = fingerprint.detect(evidence);
     return hit === null
       ? []
-      : [{ name: fingerprint.name, version: hit.version ?? null, proof: hit.proof }];
+      : [
+          {
+            name: fingerprint.name,
+            version: hit.version ?? null,
+            versionFromQuery: (hit.version ?? null) !== null && hit.versionFromQuery === true,
+            proof: hit.proof,
+          },
+        ];
   });
 
 const MAX_TITLE = 120;

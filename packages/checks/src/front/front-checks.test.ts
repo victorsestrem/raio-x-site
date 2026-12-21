@@ -347,7 +347,7 @@ describe("frontend-errors/vulnerable-libraries", () => {
       vulnerabilities: db,
     });
     expect(noVersion).toMatchObject({ status: "not-checked" });
-    expect(noVersion.evidence).toContain("jQuery sem versão");
+    expect(noVersion.evidence).toContain("jQuery (sem versão)");
     const none = await byId(
       vulnerableLibrariesCheck,
       site({ pages: [page({ html: CLEAN_HTML })] }),
@@ -356,6 +356,26 @@ describe("frontend-errors/vulnerable-libraries", () => {
     );
     expect(none.status).toBe("passed");
     expect(db.asked).toEqual([]);
+  });
+
+  it("never sends a version that only a query parameter declares", async () => {
+    const db = fakeDb({ "jquery@1.4.2": JQUERY_ADVISORIES });
+    const theme = "/wp-content/themes/loja/js/jquery.min.js?ver=1.4.2";
+    const only = await byId(vulnerableLibrariesCheck, withScripts(theme), ID, {
+      vulnerabilities: db,
+    });
+    expect(only.status).toBe("not-checked");
+    expect(only.evidence).toContain("jQuery (não conferido: versão por parâmetro)");
+    expect(db.asked).toEqual([]);
+
+    const mixed = await byId(
+      vulnerableLibrariesCheck,
+      withScripts(theme, "/lodash/4.17.21/lodash.min.js"),
+      ID,
+      { vulnerabilities: db },
+    );
+    expect(db.asked).toEqual([{ ecosystem: "npm", name: "lodash", version: "4.17.21" }]);
+    expect(mixed.evidence).toContain("jQuery (não conferido: versão por parâmetro)");
   });
 
   it("is not checked where no vulnerability database is wired", async () => {
@@ -369,9 +389,9 @@ describe("frontend-errors/vulnerable-libraries", () => {
       "/jquery-1.12.4.js",
       "/jquery-ui-1.12.1.js",
       "/bootstrap-3.3.7.js",
-      "/lodash.js?ver=4.17.20",
-      "/moment.js?ver=2.29.1",
-      "/vue.global.js?ver=3.2.0",
+      "/lodash/4.17.20/lodash.js",
+      "/moment/2.29.1/moment.js",
+      "/vue@3.2.0/dist/vue.global.js",
     ];
     const db = fakeDb({});
     const finding = await byId(vulnerableLibrariesCheck, withScripts(...files), ID, {

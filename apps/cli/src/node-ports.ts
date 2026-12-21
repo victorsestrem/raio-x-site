@@ -35,8 +35,9 @@ const stderrLogger = (write: (text: string) => void): Logger => {
 
 /**
  * The real adapters, wired for Node.js: polite HTTP with both SSRF layers, DoH DNS, the TLS
- * certificate reader (Node only), the system clock and the public OSV database (used only with
- * `--full`, for the libraries the browser saw: it receives a library name and version, nothing else).
+ * certificate reader (Node only), the system clock and the public OSV database (asked in
+ * every run, with or without `--full`, about the libraries whose file address carries a version: it
+ * receives a library name and version, nothing else).
  */
 export const createNodePorts = (options: NodePortsOptions): Ports => {
   const guard = new NodeAddressGuard();

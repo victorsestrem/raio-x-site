@@ -58,13 +58,16 @@ export const worstSeverity = (vulnerabilities: readonly PublicVulnerability[]): 
     .map((v) => SEVERITY_OF[(v.severity ?? "").toUpperCase()] ?? "medium")
     .reduce<Severity>((worst, s) => (RANK[s] < RANK[worst] ? s : worst), "low");
 
+const BY_PARAMETER = "não conferido: versão por parâmetro";
+
 const nameOf = (v: PublicVulnerability): string =>
   v.aliases.find((a) => a.startsWith("CVE-")) ?? v.id;
 
 /**
- * Asks the vulnerability database about each library whose file name declares a version
- * (`tech-stack/libraries` detects them). The version is never guessed: a library without one is
- * listed as not checked.
+ * Asks the vulnerability database about each library whose file name or folder declares a version
+ * (`tech-stack/libraries` detects them). The version is never guessed: a library without one, or
+ * with one only in a query parameter (`?ver=`, which in WordPress may be the theme's version), is
+ * listed as not checked and never sent.
  */
 export const vulnerableLibrariesCheck: Check = {
   id: "frontend-errors/vulnerable-libraries",
@@ -75,9 +78,12 @@ export const vulnerableLibrariesCheck: Check = {
       (d) => NPM_PACKAGE[d.name] !== undefined,
     );
     const versioned = detections.filter(
-      (d): d is Detection & { version: string } => d.version !== null,
+      (d): d is Detection & { version: string } => d.version !== null && !d.versionFromQuery,
     );
-    const unversioned = detections.filter((d) => d.version === null).map((d) => d.name);
+    const unversioned = [
+      ...detections.filter((d) => d.version === null).map((d) => `${d.name} (sem versão)`),
+      ...detections.filter((d) => d.versionFromQuery).map((d) => `${d.name} (${BY_PARAMETER})`),
+    ];
     if (versioned.length === 0) {
       return ok([
         unversioned.length === 0
@@ -87,7 +93,7 @@ export const vulnerableLibrariesCheck: Check = {
             )
           : notChecked(
               vulnerableLibraries,
-              `${unversioned.join(", ")} sem versão no nome do arquivo: não dá para consultar sem adivinhar.`,
+              `Sem versão no nome do arquivo ou da pasta, não dá para consultar sem adivinhar: ${unversioned.join(", ")}.`,
             ),
       ]);
     }
