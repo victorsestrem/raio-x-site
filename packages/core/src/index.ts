@@ -2,8 +2,12 @@ export { AREAS, type Area } from "./area.js";
 export { describeError, notCheckedFinding, runCheck, runChecks, type Check } from "./check.js";
 export type { Finding, FindingStatus } from "./finding.js";
 export type {
+  AccessibilityAudit,
+  AccessibilityImpact,
+  AccessibilityRuleResult,
   AddressGuard,
   BrowserConsoleEntry,
+  BrowserCookie,
   BrowserEngine,
   BrowserPage,
   BrowserRequestRecord,
@@ -11,6 +15,7 @@ export type {
   BrowserVisit,
   BrowserVisitRequest,
   Clock,
+  CookieNotice,
   DnsResolver,
   HttpClient,
   HttpRequest,
@@ -18,6 +23,7 @@ export type {
   LayoutMeasures,
   Logger,
   MxRecord,
+  NoticeButton,
   Ports,
   PublicVulnerability,
   ScreenshotStore,
@@ -38,7 +44,13 @@ export {
 } from "./report.js";
 export { reportJsonSchema, reportSchema } from "./report-schema.js";
 export { err, ok, type DomainError, type Result } from "./result.js";
-export { AREA_ANCHOR, scoreArea, SEVERITY_PENALTY, type AreaScore } from "./score.js";
+export {
+  AREA_ANCHOR,
+  OUT_OF_OVERALL,
+  scoreArea,
+  SEVERITY_PENALTY,
+  type AreaScore,
+} from "./score.js";
 export { SEVERITIES, severityRank, type Severity } from "./severity.js";
 export type {
   BrowserSnapshot,
@@ -50,12 +62,14 @@ export type {
   LinkCheckSnapshot,
   LinkKind,
   LinkResult,
+  LinkText,
   PageDocument,
   PageSnapshot,
   RdapSnapshot,
   RedirectProbe,
   ResourceKind,
   ResourceRef,
+  SalesSignals,
   SiteSnapshot,
   SitemapSnapshot,
   TextResource,

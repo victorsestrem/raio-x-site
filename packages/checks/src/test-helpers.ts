@@ -155,7 +155,12 @@ export const visit = (
     }),
     console: [],
     requests: [],
+    requestsTruncated: false,
+    cookies: [],
+    cookiesTruncated: false,
+    cookieNotice: { kind: "none" },
     scripts: [],
+    accessibility: null,
     error: null,
     ...overrides,
   };

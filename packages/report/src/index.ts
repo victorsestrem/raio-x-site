@@ -1,6 +1,12 @@
 export { areaCounts, type AreaCounts } from "./counts.js";
-export { frontSection, mobileSection } from "./browser-sections.js";
-export { AREA_LABEL, PROJECT_URL, SEVERITY_LABEL, VIEWPORT_LABEL } from "./labels.js";
+export {
+  accessibilitySection,
+  frontSection,
+  mobileSection,
+  privacySection,
+  salesSection,
+} from "./area-sections.js";
+export { AREA_LABEL, AREA_NOTE, PROJECT_URL, SEVERITY_LABEL, VIEWPORT_LABEL } from "./labels.js";
 export {
   brasiliaDateTime,
   closingCard,

@@ -4,7 +4,7 @@ import {
   type Report,
   type Severity,
 } from "@raio-x-site/core";
-import { AREA_LABEL, areaCounts } from "@raio-x-site/report";
+import { AREA_LABEL, AREA_NOTE, areaCounts } from "@raio-x-site/report";
 
 const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
   critical: "CRÍTICO",
@@ -60,12 +60,31 @@ const notCheckedLines = (findings: readonly Finding[]): string[] => {
 
 const FOLD_FROM = 3;
 
+/**
+ * What to know before trusting these areas, and the facts they found that weigh nothing: a list of
+ * cookies or of doubts is worth reading even when no score changes.
+ */
+const goodToKnow = (report: Report): string[] =>
+  (["accessibility", "privacy", "sales"] as const).flatMap((area) => {
+    const seen = report.findings.filter((f) => f.area === area && f.status !== "not-checked");
+    const note = AREA_NOTE[area];
+    return [
+      ...(seen.length > 0 && note !== undefined ? [`  ${AREA_LABEL[area]}: ${note}`] : []),
+      ...seen
+        .filter((f) => f.severity === "info")
+        .map((f) => `  - ${safeLine(f.title)}\n${indent(safe(f.evidence), "    ")}`),
+    ];
+  });
+
 /** The human summary printed on the terminal, in Portuguese (the report language). */
 export const formatSummary = (report: Report): string => {
   const failed = report.findings.filter((f) => f.status === "failed" && f.severity !== "info");
   const builtWith = report.findings.filter((f) => f.area === "tech-stack" && f.status === "passed");
   const notChecked = report.findings.filter((f) => f.status === "not-checked");
   const scored = areaCounts(report).filter((a) => a.score !== null);
+
+  const labelWidth = Math.max(14, ...scored.map((a) => AREA_LABEL[a.area].length + 1));
+  const known = goodToKnow(report);
 
   const lines = [
     `Raio-X do Site — ${safeLine(report.targetUrl)}`,
@@ -74,7 +93,7 @@ export const formatSummary = (report: Report): string => {
     `Nota geral: ${report.overallScore === null ? "sem nota" : `${String(report.overallScore)}/100`}`,
     ...scored.map(
       (a) =>
-        `  ${AREA_LABEL[a.area].padEnd(14)}${`${String(a.score)}/100`.padStart(7)}   ${plural(a.failed, "problema", "problemas")} · ${String(a.passed)} ok`,
+        `  ${AREA_LABEL[a.area].padEnd(labelWidth)}${`${String(a.score)}/100`.padStart(7)}   ${plural(a.failed, "problema", "problemas")} · ${String(a.passed)} ok`,
     ),
     "",
   ];
@@ -87,6 +106,7 @@ export const formatSummary = (report: Report): string => {
   } else {
     lines.push("Problemas, do mais grave ao mais leve:", ...failed.map(problem), "");
   }
+  if (known.length > 0) lines.push("Bom saber:", ...known, "");
   if (notChecked.length > 0) {
     lines.push("Não conferido (não entra na nota):", ...notCheckedLines(notChecked), "");
   }

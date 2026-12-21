@@ -177,6 +177,7 @@ for (const { engine, inert, available } of ENGINES) {
         preferredEngine: engine,
         timeoutMs: 10_000,
         captureScripts: false,
+        auditAccessibility: false,
       });
 
     const opened = async (path: string): Promise<BrowserVisit> => {
@@ -238,7 +239,9 @@ for (const { engine, inert, available } of ENGINES) {
         if (engine === "chromium") {
           expect(created).toMatchObject({ ok: false, error: { kind: "unavailable" } });
           expect(JSON.stringify(created)).toContain("conecta direto");
-        } else if (created.ok) {
+        } else {
+          // Chromium is the fallback, so the browser itself must have started.
+          if (!created.ok) throw new Error(JSON.stringify(created.error));
           const visit = await created.value.visit({
             url: `${origin}/good/`,
             viewport: { width: 390, height: 844 },
@@ -246,8 +249,10 @@ for (const { engine, inert, available } of ENGINES) {
             preferredEngine: engine,
             timeoutMs: 10_000,
             captureScripts: false,
+            auditAccessibility: false,
           });
           expect(visit).toMatchObject({ ok: true, value: { engine: "chromium" } });
+          expect(visit.ok && visit.value.engineNote).toContain("WebKit não foi usado");
           expect(visit.ok && visit.value.engineNote).toContain("conecta direto");
         }
       } finally {

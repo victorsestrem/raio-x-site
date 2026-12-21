@@ -3,7 +3,7 @@ import type { Finding } from "./finding.js";
 import { maskKeys } from "./keys.js";
 import type { BrowserEngine } from "./ports.js";
 import type { ViewportId } from "./snapshot.js";
-import { scoreArea, type AreaScore } from "./score.js";
+import { overallScoreOf, scoreArea, type AreaScore } from "./score.js";
 import { severityRank } from "./severity.js";
 
 /**
@@ -74,9 +74,6 @@ const compareFindings = (a: Finding, b: Finding): number =>
  */
 export const buildReport = (input: BuildReportInput): Report => {
   const areas = AREAS.map((area) => scoreArea(area, input.findings));
-  const scored = areas.flatMap((a) => (a.score === null ? [] : [a.score]));
-  const overallScore =
-    scored.length === 0 ? null : Math.round(scored.reduce((sum, s) => sum + s, 0) / scored.length);
 
   return {
     schemaVersion: REPORT_SCHEMA_VERSION,
@@ -85,7 +82,7 @@ export const buildReport = (input: BuildReportInput): Report => {
     startedAt: input.startedAt.toISOString(),
     finishedAt: input.finishedAt.toISOString(),
     durationMs: Math.max(0, input.finishedAt.getTime() - input.startedAt.getTime()),
-    overallScore,
+    overallScore: overallScoreOf(areas),
     areas,
     findings: input.findings
       .map((f) => ({ ...f, evidence: maskKeys(f.evidence) }))

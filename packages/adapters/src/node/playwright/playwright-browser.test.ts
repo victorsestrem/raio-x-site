@@ -92,6 +92,7 @@ const request = (
   preferredEngine: "chromium",
   timeoutMs: 15_000,
   captureScripts: true,
+  auditAccessibility: false,
   ...overrides,
 });
 

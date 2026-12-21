@@ -14,6 +14,15 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
   "tech-stack": "De que é feito",
 };
 
+/** What a reader must know before trusting the score of an area. */
+export const AREA_NOTE: Readonly<Partial<Record<Area, string>>> = {
+  accessibility:
+    "A conferência automática (axe-core, regras WCAG 2.2 A e AA) acha perto de 57% dos problemas de acessibilidade, segundo a Deque, que a mantém. O resto só aparece testando com pessoas, teclado e leitor de tela.",
+  sales: "É oportunidade, não defeito, e não conta na nota geral.",
+  privacy:
+    "Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.",
+};
+
 export const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
   critical: "Crítico",
   high: "Alto",
