@@ -201,10 +201,22 @@ describe("the accessibility, privacy and sales sections", () => {
   });
 
   it("say how far an automatic check goes, and escape what came from the site", () => {
-    const text = accessibilitySection(report([contrast])).join("\n");
+    const audit = finding({
+      id: "accessibility/automated-audit",
+      area: "accessibility",
+      status: "passed",
+      title: "Conferência automática feita",
+    });
+    const text = accessibilitySection(report([contrast, audit])).join("\n");
     expect(text).toContain("## Acessibilidade");
     expect(text).toContain("perto de 57%");
     expect(text).toContain("&lt;b&gt;.preço&lt;/b&gt;");
+  });
+
+  it("leave out the note of an area that has no score: there is nothing to qualify", () => {
+    const text = accessibilitySection(report([contrast])).join("\n");
+    expect(text).toContain("## Acessibilidade");
+    expect(text).not.toContain("perto de 57%");
   });
 
   it("say the privacy part is not legal advice, and leave the facts to their own section", () => {

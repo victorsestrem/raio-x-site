@@ -96,13 +96,22 @@ const information = (report: Report): string[] => {
   ];
 };
 
+/** From this many items with the same reason, the reason is written once, as on the terminal. */
+const FOLD_FROM = 3;
+
 const notCheckedSection = (report: Report): string[] => {
   const skipped = report.findings.filter((f) => f.status === "not-checked");
   if (skipped.length === 0) return [];
+  const byReason = new Map<string, string[]>();
+  for (const f of skipped) byReason.set(f.evidence, [...(byReason.get(f.evidence) ?? []), f.title]);
   return [
     "## Não conferido (não entra na nota)",
     "",
-    ...skipped.map((f) => `- **${md(f.title)}** — ${md(f.evidence)}`),
+    ...[...byReason].flatMap(([evidence, titles]) =>
+      titles.length >= FOLD_FROM
+        ? [`- **${String(titles.length)} itens** (${titles.map(md).join("; ")}) — ${md(evidence)}`]
+        : titles.map((title) => `- **${md(title)}** — ${md(evidence)}`),
+    ),
     "",
   ];
 };

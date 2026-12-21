@@ -279,8 +279,6 @@ SEO · `seo/www-unreachable`
 
 ## Velocidade
 
-A nota vem do PageSpeed Insights, do Google: é uma medição de laboratório, um carregamento simulado que muda um pouco a cada rodada. Os dados de visitantes reais (Chrome, últimos 28 dias) aparecem à parte, quando o Google tem; ele avisa que pretende parar de mandá-los nesta API.
-
 - **Não conferido** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
 
 ## Celular
@@ -288,8 +286,6 @@ A nota vem do PageSpeed Insights, do Google: é uma medição de laboratório, u
 - **Não conferido** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 
 ## Acessibilidade
-
-A conferência automática (axe-core, regras WCAG 2.2 A e AA) acha perto de 57% dos problemas de acessibilidade, segundo a Deque, que a mantém. O resto só aparece testando com pessoas, teclado e leitor de tela.
 
 - **Não conferido** — Conferência automática de acessibilidade: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 
@@ -303,8 +299,6 @@ A conferência automática (axe-core, regras WCAG 2.2 A e AA) acha perto de 57% 
 - **Não conferido** — Biblioteca com falha de segurança pública na versão usada: Sem versão no nome do arquivo ou da pasta, não dá para consultar sem adivinhar: jQuery (não conferido: versão por parâmetro).
 
 ## Privacidade (LGPD)
-
-Este relatório não é parecer jurídico. Ele mostra o que a página faz antes de qualquer clique e compara com o guia de cookies da ANPD (v1.0, out/2022). A decisão final é de quem cuida da parte jurídica.
 
 - **Problema** — Sem link para uma política de privacidade em português: Nenhum link de política nas páginas lidas.
 - **Não conferido** — Rastreador de anúncio liga antes do aceite de cookies: Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
@@ -330,28 +324,9 @@ Este relatório não é parecer jurídico. Ele mostra o que a página faz antes 
 
 ## Não conferido (não entra na nota)
 
-- **Conferência automática de acessibilidade** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **A página mostra erros no console do navegador** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **11 itens** (Conferência automática de acessibilidade; A página mostra erros no console do navegador; O botão principal só aparece depois de rolar, no celular; A página é mais larga que a tela do celular ou do tablet; Uma janela tampa mais da metade da tela do celular ao abrir; Sem menu visível no celular; Botões e links pequenos demais para o dedo no celular; Letra pequena demais para ler no celular; Rastreador de anúncio liga antes do aceite de cookies; Medição de visitas liga antes do aceite de cookies; Aviso de cookies) — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
 - **Biblioteca com falha de segurança pública na versão usada** — Sem versão no nome do arquivo ou da pasta, não dá para consultar sem adivinhar: jQuery (não conferido: versão por parâmetro).
-- **O botão principal só aparece depois de rolar, no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **A página é mais larga que a tela do celular ou do tablet** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Uma janela tampa mais da metade da tela do celular ao abrir** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Sem menu visível no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Botões e links pequenos demais para o dedo no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Letra pequena demais para ler no celular** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Cache** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **Entrega do HTML** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **Velocidade para visitantes reais** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **Fontes** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **Imagens** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **LCP e CLS no teste de laboratório** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **Nota de velocidade (PageSpeed)** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **Peso da página** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **CSS não usado** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **JavaScript não usado** — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
-- **Rastreador de anúncio liga antes do aceite de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Medição de visitas liga antes do aceite de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
-- **Aviso de cookies** — Precisa de um navegador de verdade: rode o Raio-X com --full (veja o README para instalar o navegador).
+- **10 itens** (Cache; Entrega do HTML; Velocidade para visitantes reais; Fontes; Imagens; LCP e CLS no teste de laboratório; Nota de velocidade (PageSpeed); Peso da página; CSS não usado; JavaScript não usado) — Precisa de chave grátis do PageSpeed: crie em https://developers.google.com/speed/docs/insights/v5/get-started e rode com PAGESPEED\_API\_KEY=&lt;sua chave&gt; (passo a passo no README).
 
 <details>
 <summary>O que está certo (24 itens)</summary>

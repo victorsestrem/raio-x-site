@@ -106,7 +106,9 @@ const areaSection = (report: Report, area: Area): string[] => {
     (f) => f.severity !== "info" || f.status === "not-checked",
   );
   if (findings.length === 0) return [];
-  const note = AREA_NOTE[area];
+  // The note says how far to trust a score: an area without one has nothing to qualify.
+  const graded = report.areas.some((a) => a.area === area && a.score !== null);
+  const note = graded ? AREA_NOTE[area] : undefined;
   return [
     `## ${AREA_LABEL[area]}`,
     "",
