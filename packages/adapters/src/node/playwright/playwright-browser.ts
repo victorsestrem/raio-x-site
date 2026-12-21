@@ -30,7 +30,7 @@ import {
   type BrowserRequestGate,
 } from "../../net/browser-request-gate.js";
 import { measureLayoutScript, parseLayout } from "./measure-layout.js";
-import { connectsDirectly } from "./self-test.js";
+import { testIsolation, type SelfTestResult } from "./self-test.js";
 
 /** The Playwright release this adapter is written and tested against (`optionalDependencies`). */
 export const PLAYWRIGHT_VERSION = "1.66.1";
@@ -365,20 +365,23 @@ class PlaywrightBrowser implements BrowserPage {
     return launched;
   }
 
-  /** An engine that can go around the dead proxy is closed and never used. */
+  /** Only an engine that proved it cannot go around the dead proxy is used; any other is closed. */
   async #proven(engine: BrowserEngine, browser: Browser): Promise<Launched> {
+    let result: SelfTestResult;
     try {
-      if (!(await connectsDirectly(browser))) return { ok: true, browser };
+      result = await testIsolation(browser);
     } catch (thrown: unknown) {
       await browser.close().catch(() => undefined);
       throw thrown;
     }
+    if (result === "isolated") return { ok: true, browser };
     await browser.close().catch(() => undefined);
     const name = engine === "webkit" ? "WebKit" : "Chromium";
-    return {
-      ok: false,
-      reason: `o navegador ${name} não foi usado: ele conecta direto à rede, sem passar pela proteção`,
-    };
+    const why =
+      result === "connects"
+        ? "ele conecta direto à rede, sem passar pela proteção"
+        : "o teste da proteção não terminou a tempo";
+    return { ok: false, reason: `o navegador ${name} não foi usado: ${why}` };
   }
 
   #context(engine: BrowserEngine, browser: Browser, mobile: boolean): Promise<BrowserContext> {
