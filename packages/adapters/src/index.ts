@@ -28,3 +28,12 @@ export {
   OsvVulnerabilityDb,
   type OsvVulnerabilityDbOptions,
 } from "./osv/osv-vulnerability-db.js";
+export {
+  createPageSpeedClient,
+  DEFAULT_MAX_PAGESPEED_BYTES,
+  DEFAULT_PAGESPEED_TIMEOUT_MS,
+  PAGESPEED_ENDPOINT,
+  parsePageSpeedAnswer,
+  TOPIC_AUDITS,
+  type PageSpeedClientOptions,
+} from "./pagespeed/pagespeed-client.js";

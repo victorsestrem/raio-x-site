@@ -201,10 +201,34 @@ describe("the accessibility, privacy and sales sections", () => {
   });
 
   it("say how far an automatic check goes, and escape what came from the site", () => {
-    const text = accessibilitySection(report([contrast])).join("\n");
+    const audit = finding({
+      id: "accessibility/automated-audit",
+      area: "accessibility",
+      status: "passed",
+      title: "Conferência automática feita",
+    });
+    const text = accessibilitySection(report([contrast, audit])).join("\n");
     expect(text).toContain("## Acessibilidade");
     expect(text).toContain("perto de 57%");
     expect(text).toContain("&lt;b&gt;.preço&lt;/b&gt;");
+  });
+
+  it("leave out the note of an area that has no score: there is nothing to qualify", () => {
+    const text = accessibilitySection(report([contrast])).join("\n");
+    expect(text).toContain("## Acessibilidade");
+    expect(text).not.toContain("perto de 57%");
+  });
+
+  it("keep the legal note of privacy even when the area has no score", () => {
+    const policy = finding({
+      id: "privacy/policy-link",
+      area: "privacy",
+      severity: "low",
+      title: "Sem link para uma política de privacidade em português",
+    });
+    const rep = report([policy]);
+    expect(rep.areas.find((a) => a.area === "privacy")?.score).toBeNull();
+    expect(privacySection(rep).join("\n")).toContain("não é parecer jurídico");
   });
 
   it("say the privacy part is not legal advice, and leave the facts to their own section", () => {

@@ -105,7 +105,7 @@ const cli = async (argv: string[], deps: CliDeps = {}) => {
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   };
-  const code = await run(argv, io, { createPorts: fixturePorts, cwd, ...deps });
+  const code = await run(argv, io, { createPorts: fixturePorts, cwd, env: {}, ...deps });
   return { code, stdout, stderr };
 };
 

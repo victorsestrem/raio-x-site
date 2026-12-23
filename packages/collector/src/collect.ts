@@ -165,6 +165,7 @@ export const finishCollection = (
     rdap: state.rdap,
     links: null,
     browser: null,
+    performance: null,
     disallowedByRobots: state.disallowedByRobots,
     failures: state.failures,
   });

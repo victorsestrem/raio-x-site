@@ -9,7 +9,8 @@
 > **Status: in development.** The engine runs from the command line with the SEO, visible security,
 > broken links, sales and "built with" checks, and writes a Markdown or JSON report; with `--full` it also
 > opens the pages in a real browser for screenshots in six sizes, mobile layout, front-end errors,
-> accessibility and privacy. Speed and the web page land in the next phases. Nothing is published to npm yet.
+> accessibility and privacy, and with a free Google key of your own it grades speed through PageSpeed
+> Insights. The web page lands in Phase 3. Nothing is published to npm yet.
 
 A free, open source **website check-up**. Type an address and get a report on what can be improved —
 speed, SEO, broken links, front-end errors, visible security, mobile layout, accessibility, sales
@@ -47,6 +48,10 @@ verification, so the engine is deliberately limited:
   actions (log out, unsubscribe, add to cart, delete) are never requested, the whole link phase
   stops after 120 seconds, and a site that turns robots away (401, 403, 429, 999) is reported as not
   checked, never as broken.
+- **Speed, through Google:** with `PAGESPEED_API_KEY` set, the start page's address is sent to
+  Google's PageSpeed Insights twice (phone, then computer), only after it passes the same
+  public-address check as every other request; Google's servers then load the page. The key is read
+  from the environment and never written to a report, an error or a log.
 - **In a browser (`--full`), only looking:** the start page and at most two internal pages already
   read, in six screen sizes. The browser never clicks, types, scrolls to trigger anything, accepts a
   cookie banner or downloads a file; it waits a moment after the page loads, takes a screenshot and
@@ -85,6 +90,7 @@ fix it. What could not be checked is listed as such and never lowers a score.
 
 | Area          | Checks                                                                                                                                                                                                                                                                                                                                    |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Speed         | with a PageSpeed key: Google's lab score on a phone and a computer, LCP and CLS, page weight, images, fonts, unused JavaScript and CSS, how the HTML is delivered (compression, server, redirects), cache — and, apart, what real visitors saw in the last 28 days when Google has enough of them                                         |
 | SEO           | title and description, headings, `lang`, canonical, `noindex`, robots.txt, sitemap, https and www, Open Graph and X cards, favicon, structured data, duplicate titles and descriptions                                                                                                                                                    |
 | Security      | https and the http→https redirect, TLS certificate (expired, untrusted, expiring, old protocol), HSTS, CSP, frame protection, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, server version exposed, cookie flags (names only, never values), forms posting over http, mixed content, SPF, DMARC, domain expiry       |
 | Links         | broken internal and external links, files that do not load, pages that answer an error, redirect chains                                                                                                                                                                                                                                   |
@@ -104,6 +110,10 @@ as an error. The phone sizes open in WebKit — the engine of every browser on t
 others in Chromium; when WebKit is not installed, the phone sizes open in Chromium and the report says
 so. See [ADR 0005](docs/adr/0005-optional-browser-port-and-playwright.md), and
 [ADR 0006](docs/adr/0006-accessibility-privacy-and-sales-checks.md) for accessibility, privacy and sales.
+
+Without a PageSpeed key, the speed area is listed as not checked, with one line on how to get a key,
+and has no score, so the overall score does not change. See
+[ADR 0007](docs/adr/0007-pagespeed-port-and-speed-area.md).
 
 ## Architecture
 
@@ -141,16 +151,16 @@ flowchart LR
   REP --> CORE
 ```
 
-| Package / app        | Role                                                                                                              | Status     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
-| `packages/core`      | Domain: `Check`, `Finding`, `Severity`, scoring, `Result`, ports. No I/O, no Node APIs                            | ✅ Phase 0 |
-| `packages/collector` | Builds the snapshot in resumable batches: pages, robots.txt, sitemap, redirects, DNS, TLS, RDAP, links            | ✅ Phase 1 |
-| `packages/checks`    | One folder per area; each check is a pure function over a snapshot (speed is what is left)                        | Phase 1–2  |
-| `packages/adapters`  | Polite HTTP with two-layer SSRF protection, DNS over HTTPS, TLS reader, optional browser, OSV ✅; PageSpeed later | Phase 1–2  |
-| `packages/report`    | Markdown ✅ (JSON with schema lives in `core`); HTML later                                                        | Phase 1    |
-| `apps/cli`           | `raio-x-site <url>` with a summary, `--md`, `--json`, `--out` and `--full` (screenshots) ✅                       | Phase 1–2  |
-| `apps/worker`        | Cloudflare Worker running the engine in small batches                                                             | Phase 3    |
-| `apps/web`           | Static page on GitHub Pages                                                                                       | Phase 3    |
+| Package / app        | Role                                                                                                        | Status     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- | ---------- |
+| `packages/core`      | Domain: `Check`, `Finding`, `Severity`, scoring, `Result`, ports. No I/O, no Node APIs                      | ✅ Phase 0 |
+| `packages/collector` | Builds the snapshot in resumable batches: pages, robots.txt, sitemap, redirects, DNS, TLS, RDAP, links      | ✅ Phase 1 |
+| `packages/checks`    | One folder per area; each check is a pure function over a snapshot                                          | Phase 1–2  |
+| `packages/adapters`  | Polite HTTP with two-layer SSRF protection, DNS over HTTPS, TLS reader, optional browser, OSV, PageSpeed ✅ | Phase 1–2  |
+| `packages/report`    | Markdown ✅ (JSON with schema lives in `core`); HTML later                                                  | Phase 1    |
+| `apps/cli`           | `raio-x-site <url>` with a summary, `--md`, `--json`, `--out` and `--full` (screenshots) ✅                 | Phase 1–2  |
+| `apps/worker`        | Cloudflare Worker running the engine in small batches                                                       | Phase 3    |
+| `apps/web`           | Static page on GitHub Pages                                                                                 | Phase 3    |
 
 Why these choices: [ADR 0001 — Ports & Adapters monorepo](docs/adr/0001-ports-and-adapters-monorepo.md),
 [ADR 0002 — Free hosting on Cloudflare and GitHub Pages](docs/adr/0002-free-hosting-cloudflare-and-pages.md)
@@ -376,6 +386,41 @@ Bom saber:
 …
 6 prints salvos em raio-x-loja.test/prints
 ```
+
+### Speed: a free PageSpeed Insights key
+
+The speed area comes from Google's [PageSpeed Insights API](https://developers.google.com/speed/docs/insights/v5/get-started),
+which needs an API key of your own:
+
+1. Open the [get-started page](https://developers.google.com/speed/docs/insights/v5/get-started) and
+   use **Get a Key**, or create one on the
+   [Credentials page](https://console.cloud.google.com/apis/credentials) of the Google Cloud console.
+   You need a Google account and a Cloud project.
+2. Make sure the PageSpeed Insights API is enabled in that project. We suggest restricting the key to
+   that API only.
+3. **Check quota and billing on the console screen before you use it.** This project does not state
+   limits or prices, because Google's PageSpeed documentation we read does not.
+4. Pass the key in the environment, never in a file inside the repository. Typing it on the command
+   line (even after `export`) leaves it in your shell history; `read -rs` asks for it without
+   showing it or saving it there:
+
+```bash
+read -rs PAGESPEED_API_KEY && export PAGESPEED_API_KEY
+node apps/cli/dist/bin.js example.com --md --out r.md
+```
+
+Or keep it in a file outside the repository, readable only by you, and load it in each terminal:
+
+```bash
+# ~/.config/raio-x/pagespeed.env (chmod 600) holds one line: export PAGESPEED_API_KEY=...
+source ~/.config/raio-x/pagespeed.env
+```
+
+Each analysis makes two requests to the API, one after the other: phone first, then computer. If
+Google refuses the key or the quota is spent, the second one is not sent. A malformed key is ignored
+with one line on the terminal that does not repeat it. The report keeps Google's lab measure (one
+simulated load, which varies a little between runs) apart from real visitors' data; Google says on
+the same page that it plans to stop including real-world data in this API.
 
 The JSON report carries `schemaVersion`, every finding with `id`, `severity`, `status`, `evidence`,
 `whyItMatters` and `howToFix`, the score per area and, with `--full`, the `screenshots` (page, size,

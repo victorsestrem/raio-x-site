@@ -114,6 +114,17 @@ const cookieNoticeScript = String.raw`(() => {
         (el.tagName.includes("-") || (el.tagName === "DIV" && visible(el))))) {
       return { kind: "unreadable", where: "closed-shadow-root" };
     }
+    // A box on the screen that speaks of cookies, whose buttons we could not recognize (spans with a
+    // handler added by a script): "none" would deny what is in front of the visitor.
+    const apart = [];
+    for (const el of all) {
+      if (apart.length > MAX_CANDIDATES) return null;
+      if (!isPage(el) && (["fixed", "sticky"].includes(getComputedStyle(el).position) ||
+          el.matches('dialog, [role="dialog"], [role="alertdialog"]')) && visible(el)) apart.push(el);
+    }
+    if (apart.some((el) => { const text = textOf(el); return text.length <= MAX_TEXT && /cookie/i.test(text); })) {
+      return { kind: "unreadable", where: "no-buttons" };
+    }
     // Not everything was looked at: "none" would be a guess, and null is read as "could not tell".
     return candidates.length > MAX_CANDIDATES || all.length >= MAX_ELEMENTS ? null : { kind: "none" };
   }
@@ -184,6 +195,10 @@ const cookieNoticeScript = String.raw`(() => {
   const isClose = (el) => CLOSE.test(labelOf(el));
   const isKnown = (el) => isClose(el) || (!isReject(el) && (EXPLAINS.test(labelOf(el)) || SETTINGS.test(labelOf(el)))) || (own.includes(el) && (isAccept(el) || isReject(el)));
   const others = answers.filter((el) => !isKnown(el));
+  // "Rejeitar" written on a short visible leaf with no sign of being clicked (its handler may come
+  // from addEventListener): it may well be the refusal, so it is not missing.
+  const unmarkedReject = within.find((el) => el.childElementCount === 0 && !answers.some((a) => inside(el, a)) &&
+    visible(el) && cut(el.textContent, MAX_LABEL + 1).length <= MAX_LABEL && REJECT.test(cut(el.textContent, MAX_LABEL)));
   return {
     kind: "seen",
     tool,
@@ -193,6 +208,7 @@ const cookieNoticeScript = String.raw`(() => {
     others: others.map((el) => cut(labelOf(el), MAX_LABEL) || "botão sem texto").slice(0, 5),
     preTicked: choices.map(choiceOf).filter((label) => label !== "" && !NECESSARY.test(label)).slice(0, 10),
     necessaryOnly: NECESSARY_ONLY.test(textOf(box)),
+    unmarkedReject: unmarkedReject ? cut(unmarkedReject.textContent, MAX_LABEL) : null,
   };
 })()`;
 
@@ -205,7 +221,10 @@ const button = z
 /** The page could have replaced anything the script uses: nothing is trusted unchecked. */
 const noticeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("none") }),
-  z.object({ kind: z.literal("unreadable"), where: z.enum(["iframe", "closed-shadow-root"]) }),
+  z.object({
+    kind: z.literal("unreadable"),
+    where: z.enum(["iframe", "closed-shadow-root", "no-buttons"]),
+  }),
   z.object({
     kind: z.literal("seen"),
     tool: z.enum(TOOLS.map(([name]) => name)).nullable(),
@@ -215,6 +234,7 @@ const noticeSchema = z.discriminatedUnion("kind", [
     others: z.array(z.string().max(60)).max(5),
     preTicked: z.array(label).max(10),
     necessaryOnly: z.boolean(),
+    unmarkedReject: z.string().max(60).nullable(),
   }),
 ]);
 

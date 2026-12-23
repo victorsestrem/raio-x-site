@@ -1,4 +1,13 @@
-import { ok, type Ports, type TlsInspector } from "@raio-x-site/core";
+import {
+  err,
+  ok,
+  type PageSpeedClient,
+  type PageSpeedResult,
+  type PageSpeedStrategy,
+  type Ports,
+  type Result,
+  type TlsInspector,
+} from "@raio-x-site/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { startFixtureServer, type FixtureRoute, type FixtureServer } from "./test-helpers.js";
@@ -12,7 +21,7 @@ import {
   type CliDeps,
   type CliIo,
 } from "./main.js";
-import { createNodePorts } from "./node-ports.js";
+import { createNodePageSpeed, createNodePorts } from "./node-ports.js";
 
 const HTML = { "content-type": "text/html; charset=utf-8" };
 
@@ -186,7 +195,7 @@ const cli = async (
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   };
-  const code = await run(argv, io, { createPorts, ...deps });
+  const code = await run(argv, io, { createPorts, env: {}, ...deps });
   return { code, stdout, stderr };
 };
 
@@ -541,5 +550,133 @@ describe("raio-x-site — terminal safety", () => {
     expect(json).not.toMatch(/[\u007f-\u009f\u202E\u2028]/);
     expect(json).toContain("\\u009b");
     expect(JSON.parse(json)).toEqual(value);
+  });
+});
+
+/** A made-up key in the documented format. Not a real key. */
+const TEST_KEY = "TEST-only_key-1111111111111111111111";
+
+const speed = (strategy: PageSpeedStrategy): PageSpeedResult => ({
+  strategy,
+  finalUrl: "https://padaria.test/",
+  lighthouseVersion: "13.0.1",
+  lab: { score: strategy === "mobile" ? 38 : 91, lcpMs: 4800, cls: 0.02, totalBytes: 3_400_000 },
+  audits: [
+    {
+      topic: "images",
+      auditId: "image-delivery-insight",
+      score: 0,
+      displayValue: "Economia estimada de 1.200 KiB",
+    },
+    { topic: "cache", auditId: "use-cache-insight", score: 1, displayValue: null },
+  ],
+  field: null,
+});
+
+/** PageSpeed behind its port: records what it was asked, answers from a function. */
+const fakePageSpeed = (reply: (strategy: PageSpeedStrategy) => Result<PageSpeedResult>) => {
+  const asked: { key: string; url: string; strategy: PageSpeedStrategy }[] = [];
+  const create = (apiKey: string): Result<PageSpeedClient> =>
+    ok({
+      analyze: (url, strategy) => {
+        asked.push({ key: apiKey, url, strategy });
+        return Promise.resolve(reply(strategy));
+      },
+    });
+  return { create, asked };
+};
+
+describe("raio-x-site — speed (PageSpeed behind its port)", () => {
+  it("without a key, runs as before and says in one line how to get one", async () => {
+    const pagespeed = fakePageSpeed((s) => ok(speed(s)));
+    const { code, stdout, stderr } = await cli(["padaria.test"], fixturePorts, {
+      createPageSpeed: pagespeed.create,
+    });
+    expect(code).toBe(EXIT_OK);
+    expect(stderr).toBe("");
+    expect(pagespeed.asked).toEqual([]);
+    const lines = stdout.split("\n").filter((l) => l.includes("PAGESPEED_API_KEY"));
+    expect(lines).toHaveLength(1);
+    expect(stdout).not.toMatch(/^ {2}Velocidade/m);
+  });
+
+  it("with a key, asks about the start page on a phone and a computer and grades the area", async () => {
+    const pagespeed = fakePageSpeed((s) => ok(speed(s)));
+    const { code, stdout, stderr } = await cli(["padaria.test", "--md"], fixturePorts, {
+      env: { PAGESPEED_API_KEY: ` ${TEST_KEY}\n` },
+      createPageSpeed: pagespeed.create,
+    });
+    expect(code).toBe(EXIT_OK);
+    expect(pagespeed.asked).toEqual([
+      { key: TEST_KEY, url: "https://padaria.test/", strategy: "mobile" },
+      { key: TEST_KEY, url: "https://padaria.test/", strategy: "desktop" },
+    ]);
+    expect(stdout).toContain("## Velocidade");
+    expect(stdout).toContain("Página lenta no teste de velocidade do Google");
+    expect(stdout).toContain("Celular: 38/100 · Computador: 91/100");
+    expect(stdout).toMatch(/\| Velocidade \| \d+/);
+    expect(`${stdout}${stderr}`).not.toContain(TEST_KEY);
+  });
+
+  it("with a key and an exhausted quota (429), asks once and leaves the area not checked", async () => {
+    const pagespeed = fakePageSpeed(() =>
+      err({ kind: "blocked", reason: "o limite de pedidos do PageSpeed acabou (429)" }),
+    );
+    const { code, stdout } = await cli(["padaria.test", "--json"], fixturePorts, {
+      env: { PAGESPEED_API_KEY: TEST_KEY },
+      createPageSpeed: pagespeed.create,
+    });
+    expect(code).toBe(EXIT_OK);
+    expect(pagespeed.asked).toHaveLength(1);
+    const report = JSON.parse(stdout) as {
+      areas: { area: string; score: number | null }[];
+      findings: { area: string; status: string; evidence: string }[];
+    };
+    expect(report.areas.find((a) => a.area === "performance")?.score).toBeNull();
+    const speedFindings = report.findings.filter((f) => f.area === "performance");
+    expect(speedFindings.every((f) => f.status === "not-checked")).toBe(true);
+    expect(speedFindings[0]?.evidence).toContain("(429)");
+    expect(stdout).not.toContain(TEST_KEY);
+  });
+
+  it("ignores a malformed key with one line that does not repeat it", async () => {
+    const bad = "not a key & url=http://127.0.0.1/";
+    const { code, stderr, stdout } = await cli(["padaria.test"], fixturePorts, {
+      env: { PAGESPEED_API_KEY: bad },
+    });
+    expect(code).toBe(EXIT_OK);
+    expect(stderr).toMatch(/^Velocidade não conferida: .*PAGESPEED_API_KEY/);
+    expect(`${stdout}${stderr}`).not.toContain(bad);
+  });
+
+  it("lets a 3 MB answer through Google's client and stops one over 8 MB", async () => {
+    const guard = { assertPublic: () => Promise.resolve(ok(undefined)) };
+    const answer = (padding: number) =>
+      JSON.stringify({
+        lighthouseResult: {
+          categories: { performance: { score: 0.5 } },
+          audits: { "final-screenshot": { details: { data: "x".repeat(padding) } } },
+        },
+      });
+    const through = async (padding: number) => {
+      const body = answer(padding);
+      const created = createNodePageSpeed(TEST_KEY, "test", {
+        guard,
+        fetch: () => Promise.resolve(new Response(body, { status: 200 })),
+      });
+      if (!created.ok) throw new Error("test key refused");
+      return created.value.analyze("https://padaria.test/", "mobile");
+    };
+    const three = await through(3 * 1024 * 1024);
+    expect(three.ok && three.value.lab.score).toBe(50);
+    const nine = await through(9 * 1024 * 1024);
+    expect(nine).toEqual(
+      err({ kind: "unavailable", message: "a resposta do PageSpeed passou de 8 MB" }),
+    );
+  });
+
+  it("builds Google's client from a well-formed key", () => {
+    expect(createNodePageSpeed(TEST_KEY, "test").ok).toBe(true);
+    expect(createNodePageSpeed("x", "test").ok).toBe(false);
   });
 });

@@ -3,10 +3,18 @@ export {
   accessibilitySection,
   frontSection,
   mobileSection,
+  performanceSection,
   privacySection,
   salesSection,
 } from "./area-sections.js";
-export { AREA_LABEL, AREA_NOTE, PROJECT_URL, SEVERITY_LABEL, VIEWPORT_LABEL } from "./labels.js";
+export {
+  AREA_LABEL,
+  AREA_NOTE,
+  NOTE_ABOUT_SCORE,
+  PROJECT_URL,
+  SEVERITY_LABEL,
+  VIEWPORT_LABEL,
+} from "./labels.js";
 export {
   brasiliaDateTime,
   closingCard,

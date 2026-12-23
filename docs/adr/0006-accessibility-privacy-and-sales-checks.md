@@ -68,7 +68,7 @@ on the first screen, three things are read: a visible way to refuse, similar pro
 come ticked. Prominence is compared only by what anyone can check on the screen: whether both look like
 buttons, height (at least 75%) and letter size (at least 85%). Colors are not judged. A notice in an
 iframe or a closed shadow root, or a known consent tool that loaded without a notice we recognize, is
-"not checked", never "missing". The same goes for a missing refusal: it is reported only when every other button of the notice was recognized. "Dispensar" may be a refusal, so it is quoted and left "not checked", and so is a button without a readable label. A button that opens the preferences is not a refusal. Neither is one that closes the notice ("Fechar", "×"), since it does not say what was chosen: with "accept" beside it the finding states just that, and alone it is "not checked".
+"not checked", never "missing". The same goes for a missing refusal: it is reported only when every other button of the notice was recognized. "Dispensar" may be a refusal, so it is quoted and left "not checked", and so is a button without a readable label. A button that is not marked as one (a `<span>` or `<div>`) is recognized by a click attribute, a place in the tab order or the hand cursor. When a short visible text reads as a refusal ("Rejeitar") with none of the three, its handler may come from a script, so the refusal is "not checked", never missing; and a box fixed on the screen, or a dialog, whose text speaks of cookies, with no known tool and no button we recognize, is "not checked", never "nothing showed up" (phase 2c). A button that opens the preferences is not a refusal. Neither is one that closes the notice ("Fechar", "×"), since it does not say what was chosen: with "accept" beside it the finding states just that, and alone it is "not checked".
 
 **Tone.** Findings cite the guide _Cookies e proteção de dados pessoais_ (ANPD, v1.0, Oct 2022) with the page,
 and say "goes against the guidance" or "good practice". They never say "illegal", which a test enforces, and the
@@ -122,9 +122,6 @@ the report says it does not count. With no other area graded, there is no overal
   - TikTok (`analytics.tiktok.com/api/`, cookie `_ttp`) and LinkedIn (`px.ads.linkedin.com`);
   - the hosts of the consent tools, AdOpt (`goadopt.io`) and Privacy Tools (`privacytools.com.br`) among
     them, and the selector of every tool in `cookie-notice.ts`.
-- **A button that is not marked as one** (a `<span>` or `<div>`) is recognized by a click attribute, a place in the
-  tab order or the hand cursor. One with none of the three, whose handler was added by a script, is missed, and
-  a notice that has one is reported as having no refusal.
 - **A tracker proxied through the site's own domain** is recognized only for Google Analytics, by its
   path and property id, or by its cookies.
 - **A closed shadow root** is invisible: it is recognized by the name of its host element, when it has

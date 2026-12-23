@@ -1,6 +1,6 @@
 import type { Area, Finding, Report, ScreenshotRef, ViewportId } from "@raio-x-site/core";
 
-import { AREA_LABEL, AREA_NOTE, VIEWPORT_LABEL } from "./labels.js";
+import { AREA_LABEL, AREA_NOTE, NOTE_ABOUT_SCORE, VIEWPORT_LABEL } from "./labels.js";
 import { escapeMarkdown as md } from "./markdown-escape.js";
 
 /**
@@ -106,7 +106,8 @@ const areaSection = (report: Report, area: Area): string[] => {
     (f) => f.severity !== "info" || f.status === "not-checked",
   );
   if (findings.length === 0) return [];
-  const note = AREA_NOTE[area];
+  const graded = report.areas.some((a) => a.area === area && a.score !== null);
+  const note = graded || !NOTE_ABOUT_SCORE.has(area) ? AREA_NOTE[area] : undefined;
   return [
     `## ${AREA_LABEL[area]}`,
     "",
@@ -116,6 +117,7 @@ const areaSection = (report: Report, area: Area): string[] => {
   ];
 };
 
+export const performanceSection = (report: Report): string[] => areaSection(report, "performance");
 export const accessibilitySection = (report: Report): string[] =>
   areaSection(report, "accessibility");
 export const privacySection = (report: Report): string[] => areaSection(report, "privacy");

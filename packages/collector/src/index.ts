@@ -50,3 +50,4 @@ export {
   type BrowserVisitPlan,
   type ViewportSpec,
 } from "./browser.js";
+export { collectPerformanceSnapshot, PAGESPEED_STRATEGIES, pageSpeedReason } from "./pagespeed.js";
